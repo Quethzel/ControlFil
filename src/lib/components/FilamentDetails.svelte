@@ -1,0 +1,65 @@
+<script lang="ts">
+	import CopyButton from './CopyButton.svelte';
+	import { onMount } from 'svelte';
+	import type { Filament } from '#lib/server/search/catalog.js';
+	let { item, full = false }: { item: Filament; full?: boolean } = $props();
+	let timeZone = $state('UTC');
+	onMount(() => {
+		timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+	});
+	const date = (value: number) =>
+		new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(
+			value
+		);
+</script>
+
+<div
+	class="detail-swatch"
+	style:background-color={item.hexColor}
+	aria-label={`Muestra aproximada ${item.hexColor}`}
+></div>
+<div class="detail-content">
+	<p class="mono detail-code">{item.code}</p>
+	<h2>{item.colorName}</h2>
+	<p class="muted">{item.manufacturer} · {item.family}</p>
+	<div class="copy-actions">
+		<CopyButton value={item.code} label="ID" /><CopyButton value={item.hexColor} label="HEX" />
+	</div>
+	<dl class="specifications">
+		<div>
+			<dt>Material</dt>
+			<dd>{item.material}</dd>
+		</div>
+		{#if full}<div>
+				<dt>Acabado</dt>
+				<dd>{item.finish}</dd>
+			</div>{/if}
+		<div>
+			<dt>Disponibilidad</dt>
+			<dd>{item.available ? 'Disponible' : 'No disponible'}</dd>
+		</div>
+		{#if full}<div>
+				<dt>ID del fabricante</dt>
+				<dd>{item.externalId || 'Sin especificar'}</dd>
+			</div>{/if}
+	</dl>
+	{#if full}
+		<section class="notes">
+			<h3>Notas</h3>
+			<p>{item.notes || 'Sin notas adicionales.'}</p>
+		</section>
+		<dl class="specifications dates">
+			<div>
+				<dt>Creación</dt>
+				<dd>{date(item.createdAt)}</dd>
+			</div>
+			<div>
+				<dt>Última modificación</dt>
+				<dd>{date(item.updatedAt)}</dd>
+			</div>
+		</dl>
+	{/if}
+	<p class="color-note">
+		El color digital es aproximado. Consulta la muestra física para evaluar el material.
+	</p>
+</div>

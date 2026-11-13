@@ -1,0 +1,31 @@
+# Primera validación local
+
+12 de noviembre de 2026. Mac, Node.js 22.17.0. Rama `feat/local-foundation`.
+
+- `npm run check`: sin errores ni advertencias.
+- `npm test`: dos pruebas aprobadas, persistencia SQLite/Drizzle y hash/verificación Argon2id.
+- `npm run build`: compilación y adaptador Node correctos.
+- El servidor compilado escucha en `127.0.0.1:3000`; el de desarrollo en `127.0.0.1:5173`.
+- Las pruebas del navegador se ejecutan con Playwright y Chrome sin usar el perfil personal. Browser plugin not available.
+- Flujo comprobado: página inicial → enlace «Comprobar estado del servidor» → JSON de `/health`. Escritorio 1280 × 800 y móvil 390 × 844. Durante la prueba se detectó y corrigió un favicon faltante al abrir el JSON.
+- Repetición tras corregir el icono: aprobada en desarrollo y producción, sin errores de consola, sin pantalla de error del framework y sin desbordamiento horizontal en móvil.
+
+La página es un arranque provisional. Estas pruebas no cubren catálogo, administración, Docker ni Raspberry Pi.
+
+## Dependencias
+
+La auditoría inicial de npm reporta ocho entradas: cuatro bajas asociadas a `deepmerge` a través de las herramientas Svelte y cuatro moderadas asociadas a `esbuild` a través de Drizzle Kit. No hay alertas altas ni críticas en ese reporte. No se ejecutó `npm audit fix --force`: proponía versiones antiguas incompatibles. Reevaluar actualizaciones antes del despliegue.
+
+Referencias de instalación consultadas: [Svelte CLI](https://svelte.dev/docs/cli/overview), [adaptadores SvelteKit](https://svelte.dev/docs/kit/adapters), [Drizzle SQLite](https://orm.drizzle.team/docs/sqlite/get-started-sqlite) y [Argon2](https://www.npmjs.com/package/argon2).
+
+## Base de datos y catálogo público — 12 de noviembre de 2026
+
+- Instalación limpia con `npm ci`; comprobación de tipos sin errores ni advertencias; 16 pruebas automatizadas aprobadas; compilación Node correcta.
+- Pruebas de integridad, migraciones repetibles, nombres únicos, relaciones, validaciones, códigos FIL (incluido FIL-1000 y rollback), consultas y referencias OKLab.
+- Navegador Chrome: escritorio 1487 × 1058 y móvil 390 × 844. Revisión interactiva y regresión automática sin errores de consola. Búsqueda, filtros combinados, tabla, copia de HEX, ficha completa/regreso, fechas en America/Monterrey, orden global por color y paginación, estados sin coincidencias, cierre del diálogo, ausencia de desbordamiento horizontal.
+- Servidor compilado: base real vacía, sin aviso de demostración; `/health` responde 200 y ficha inexistente responde 404.
+- La regresión espera a que termine la carga del navegador antes de escribir en los controles. Una ejecución inicial interactuó antes de la hidratación; se corrigió la espera y la prueba completa pasó.
+- Referencia visual: `docs/design/catalog-reference.png`. Capturas revisadas: [escritorio](validation/catalog-desktop.png), [móvil](validation/catalog-mobile.png), [vista rápida móvil](validation/catalog-mobile-detail.png). Se conserva la composición de cuatro columnas y muestras planas que representan el HEX; datos, logo y paginación corresponden a la aplicación.
+- Guion de regresión: `scripts/browser-check.mjs`. Requiere Playwright y Chrome, demo en 5173 y compilación con base real vacía en 3000; Playwright no es dependencia de ejecución de ControlFil.
+
+No se han probado todavía administración, restauración, Docker ni hardware Raspberry Pi. No constituye liberación MVP.

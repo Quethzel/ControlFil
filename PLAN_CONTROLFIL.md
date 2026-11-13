@@ -17,7 +17,7 @@ Base aprobada: SvelteKit + TypeScript, SQLite, Drizzle ORM/Kit, sesiones persist
 - [Issues](https://github.com/Quethzel/ControlFil/issues): 20 tareas, sin duplicados en el repositorio recién creado.
 - [Milestones](https://github.com/Quethzel/ControlFil/milestones): cinco hitos, sin fechas.
 
-El repositorio se creó con README; no contiene implementación de la aplicación. El Project se verificó vacío antes de incorporar las tareas. Se conservan las vistas y estados existentes. Las tareas físicas CF-19 y CF-20 no tienen milestone hasta decidir si condicionan la liberación MVP.
+El repositorio se creó con README y ahora incorpora la primera implementación local de base de datos y catálogo público. El Project se verificó vacío antes de incorporar las tareas. Se conservan las vistas y estados existentes. Las tareas físicas CF-19 y CF-20 no tienen milestone hasta decidir si condicionan la liberación MVP.
 
 ## Roadmap propuesto
 
@@ -35,7 +35,7 @@ H3 y H4 pueden desarrollarse en paralelo tras H2; el orden de la tabla no impone
 
 ## Backlog candidato a GitHub Issues
 
-Se publicaron 20 Issues abiertos. No hay implementación previa en el repositorio recién creado. Los identificadores CF se conservan en los títulos para seguimiento.
+Se publicaron 20 Issues; se actualizan los existentes conforme avanza la implementación. Los identificadores CF se conservan en los títulos para seguimiento.
 
 | ID | Hito | Título candidato | Criterio de aceptación propuesto |
 |---|---|---|---|
@@ -101,3 +101,9 @@ Para futuras ampliaciones, buscar tareas abiertas y cerradas por intención ante
 - Determinar si la línea física es condición de salida del MVP.
 - Modelo y diseño recuperados en la documentación local; cotejar los requisitos funcionales restantes antes de cerrar CF-01.
 - Fechas, asignaciones y cualquier cambio de arquitectura quedan sin definir; no se asumen.
+
+## Avance de implementación local
+
+Base SvelteKit, esquema SQLite/migraciones, códigos FIL y validaciones, consultas, OKLab, cuadrícula/tabla, búsqueda/filtros y ficha pública implementados y verificados. CF-02, CF-04, CF-05, CF-06, CF-07, CF-08 y CF-10 cumplen los criterios de esta entrega local. CF-09 conserva pendiente el control administrativo de disponibilidad. CF-01 conserva pendiente el cotejo funcional restante. H1 no está completo: falta verificar Raspberry Pi (CF-03).
+
+Evidencia: [validación local](docs/VALIDACION_LOCAL.md). Administración, autenticación, respaldos y despliegue permanecen pendientes. La demostración contiene datos ficticios separados de la base real.

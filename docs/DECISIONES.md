@@ -1,0 +1,28 @@
+# Decisiones y límites de la primera entrega
+
+## Confirmado
+
+- SvelteKit y TypeScript; SQLite con Drizzle ORM/Kit.
+- Consulta de lectura y una única cuenta administrativa.
+- Argon2id, sesiones revocables persistentes de siete días y autorización en servidor.
+- Similitud cromática OKLab en servidor después de aplicar filtros; orden global antes de paginar.
+- Vitest para lógica crítica; pruebas manuales en computadora, iPad y teléfono.
+- Docker Compose, SQLite persistente y actualizaciones manuales con respaldo.
+- MVP en Raspberry Pi 4 Model B de 4 GB, Linux ARM64 y exclusivamente en red local; compatibilidad AMD64.
+- Desarrollo y pruebas inicialmente en el Mac. Prueba temprana de compatibilidad en Raspberry Pi antes de finalizar el MVP.
+
+Fuentes: [Diseñar catálogo digital](https://chatgpt.com/c/6acd2b56-e70c-83e8-bbc0-d09c295ceffa), [Implementación Hito 1](https://chatgpt.com/c/6ad028de-d2e0-83e8-9ac7-35674fde08dc) y confirmaciones de este chat.
+
+## Modelo y diseño recuperados
+
+La lectura conectada devolvía únicamente el tramo final. Se revisaron los mensajes anteriores mediante el navegador y se recuperaron el modelo conceptual congelado, AT-01, AT-02 y las decisiones UX-01 a UX-06. Ver [Modelo de datos y diseño V1.0](MODELO_Y_DISENO_V1.md) para campos, relaciones, restricciones, comportamiento y fuentes.
+
+La falta de acceso al modelo y al diseño ya no bloquea su implementación. El cierre de CF-01 requiere además cotejar el conjunto de requisitos funcionales; no se ha marcado cerrado por recuperar solamente estas dos áreas.
+
+## Alcance de esta entrega
+
+Base ejecutable de SvelteKit con adaptador Node, TypeScript y Vitest. Página provisional de arranque y ruta `/health` para comprobar que el servidor responde; no es el diseño final del catálogo ni una comprobación de disponibilidad de la base de datos.
+
+Las comprobaciones de SQLite y Argon2id validan las dependencias nativas en el Mac. No sustituyen las pruebas Linux ARM64 y AMD64 ni implementan autenticación o el modelo del catálogo.
+
+Docker no está instalado en el Mac al iniciar esta entrega. CF-03 y la validación en Raspberry Pi siguen pendientes. No se ha desplegado ni modificado la Raspberry Pi.
