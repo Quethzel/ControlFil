@@ -14,7 +14,7 @@ SvelteKit + TypeScript, SQLite, Drizzle, Vitest, una cuenta administrativa con s
 
 ## Estado
 
-Backlog publicado: 20 Issues, 18 de software repartidos entre cinco hitos y 2 de la línea física sin milestone. La base de datos y el catálogo público están implementados en la rama de desarrollo: cuadrícula, tabla, búsqueda, filtros, similitud OKLab, vista rápida y ficha completa. Administración y despliegue Raspberry Pi siguen pendientes.
+Backlog publicado: 20 Issues, 18 de software repartidos entre cinco hitos y 2 de la línea física sin milestone. La base de datos y el catálogo público están implementados en la rama de desarrollo: cuadrícula, tabla, búsqueda, filtros, similitud OKLab, vista rápida y ficha completa. La administración local permite crear cuenta, iniciar sesión, gestionar catálogos y crear/editar filamentos. Respaldos y despliegue Raspberry Pi siguen pendientes.
 
 El [modelo y diseño aprobados](docs/MODELO_Y_DISENO_V1.md) documenta las fuentes recuperadas. El backlog conserva separadas las decisiones originales, los criterios de implementación y las tareas aún pendientes.
 
@@ -28,7 +28,7 @@ npm run db:migrate
 npm run dev
 ```
 
-Abrir http://127.0.0.1:5173. El servidor de desarrollo solo escucha en el equipo local por defecto. La base predeterminada `data/controlfil.db` comienza vacía. La interfaz muestra el estado de catálogo vacío hasta que existan registros; no se cargan productos automáticamente.
+Abrir http://127.0.0.1:5173. El servidor de desarrollo solo escucha en el equipo local por defecto. La base predeterminada `data/controlfil.db` comienza vacía. La interfaz muestra el estado de catálogo vacío hasta que existan registros; no se cargan productos automáticamente. Para empezar a cargar tus datos, ejecuta `npm run admin:setup` y sigue el enlace privado. Consulta [Administración local](docs/ADMINISTRACION.md).
 
 Para probar con datos ficticios en una base separada:
 
@@ -45,7 +45,7 @@ npm test
 npm run build
 ```
 
-Las pruebas comprueban migraciones, persistencia, restricciones, numeración y rollback, búsqueda, filtros, paginación, referencias numéricas OKLab y Argon2id. Usan bases temporales y no crean una cuenta administrativa.
+Las pruebas comprueban migraciones, persistencia, restricciones, numeración y rollback, búsqueda, filtros, paginación, referencias numéricas OKLab y autenticación/sesiones, catálogos administrativos y edición. Usan bases temporales y no crean una cuenta administrativa.
 
 Para probar el servidor compilado:
 

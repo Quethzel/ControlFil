@@ -3,7 +3,7 @@
 	import '#lib/styles/app.css';
 	import type { LayoutProps } from './$types';
 
-	let { children }: LayoutProps = $props();
+	let { children, data }: LayoutProps = $props();
 </script>
 
 <svelte:head>
@@ -16,10 +16,13 @@
 			><img src={favicon} alt="" />ControlFil</a
 		>
 		<nav class="header-nav" aria-label="Principal">
-			<a href="/" class="nav-catalog">Catálogo</a><span
-				class="future-admin"
-				title="Disponible en el hito de administración">Administración · próximamente</span
-			>
+			<a href="/" class="nav-catalog">Catálogo</a>
+			{#if data.admin}<a href="/admin/filamentos/nuevo">Nuevo filamento</a><a
+					href="/admin/configuracion">Configuración</a
+				>
+				<form method="POST" action="/admin/logout">
+					<button class="text-button">Salir</button>
+				</form>{:else}<a href="/admin/login">Administración</a>{/if}
 		</nav>
 	</header>
 	{@render children()}

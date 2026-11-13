@@ -1,0 +1,38 @@
+# Administración local
+
+La administración usa la misma base que el catálogo. Para tus filamentos reales utiliza `data/controlfil.db`; los registros ficticios permanecen en `data/demo.db`. Cada base tiene su propia cuenta.
+
+## Primera cuenta
+
+Detén el servidor si está ejecutándose y abre una terminal en el repositorio:
+
+```sh
+npm run db:migrate
+npm run admin:setup
+npm run dev
+```
+
+Abre el enlace privado que imprimió `admin:setup`, crea una contraseña de 12 a 200 caracteres e inicia sesión desde Administración. El enlace caduca a los 30 minutos, solo permite la primera cuenta y no se almacena en texto claro. Volver a ejecutar el comando antes de crearla invalida el enlace anterior. Si la cuenta ya existe, el comando no la sustituye ni cambia su contraseña.
+
+El enlace utiliza `http://localhost:5173` por defecto. Si el servidor está en otra dirección, genera el enlace con `SETUP_ORIGIN=http://127.0.0.1:5180 npm run admin:setup`, ajustando dirección y puerto. No se guardan contraseñas en `.env` ni se crean credenciales universales. El usuario elige su contraseña; las pruebas no crean la cuenta real.
+
+Para usar datos reales, no inicies el servidor con `DATABASE_PATH=./data/demo.db DEMO_MODE=true`. Si tienes `.env`, verifica que `DATABASE_PATH=./data/controlfil.db` y `DEMO_MODE=false`.
+
+## Cargar filamentos
+
+1. Entra a Configuración y crea fabricantes, familias, materiales y acabados. También puedes crearlos desde «Nuevo filamento» sin perder los campos que ya escribiste.
+2. Abre Nuevo filamento. Busca/elige fabricante, una familia de ese fabricante, material y acabado. Escribe el nombre del color, el HEX o color visual y opcionalmente ID externo y notas.
+3. Guarda. Se asigna automáticamente el código FIL y se abre la ficha. Los posibles duplicados se advierten y necesitan confirmación; no se prohíben casos legítimos.
+4. Desde la ficha puedes editar los datos y cambiar la disponibilidad. Los filamentos nuevos comienzan disponibles; la edición no incluye otro control de disponibilidad. Nunca se elimina un filamento ni se modifica su código o fecha de creación.
+
+Renombrar valores de catálogo actualiza sus usos globalmente. Eliminar solo está permitido si no existen familias/filamentos que los referencien. El contador muestra familias para fabricantes y filamentos para los demás catálogos.
+
+## Acceso y sesiones
+
+- Contraseña con Argon2id; tokens aleatorios de 256 bits, guardados como SHA-256 en SQLite.
+- Cookie HttpOnly, SameSite Strict, Secure cuando el servidor usa HTTPS. El modo HTTP local es compatible con el entorno aprobado; no se han realizado pruebas de despliegue en Raspberry Pi.
+- Caducidad absoluta de siete días. Salir revoca la sesión en servidor. Cambiar contraseña en Configuración revoca todas las sesiones.
+- Máximo de cinco intentos de acceso por dirección en quince minutos, con contador persistente. Comprobación de origen en escrituras y autorización en rutas administrativas y disponibilidad.
+- Migración aditiva `0001_living_centennial.sql`: admin_account, sessions, setup_tokens y login_attempts. No elimina ni reinicia el catálogo o la numeración FIL.
+
+Respaldos/restauración JSON (CF-14), recuperación de contraseña olvidada y despliegue Docker/Raspberry Pi siguen pendientes. Esta entrega permite cargar datos reales en local; no es una versión MVP liberada.

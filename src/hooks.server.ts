@@ -1,0 +1,20 @@
+import { error, redirect } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
+import { getDatabase } from '#lib/server/db/runtime.js';
+import { authenticate } from '#lib/server/auth/service.js';
+export const handle: Handle = async ({ event, resolve }) => {
+	if (
+		!['GET', 'HEAD', 'OPTIONS'].includes(event.request.method) &&
+		event.request.headers.get('origin') !== event.url.origin
+	)
+		error(403, 'Origen de solicitud no válido.');
+	event.locals.admin = authenticate(getDatabase(), event.cookies.get('controlfil_session'));
+	const publicPaths = ['/admin/login', '/admin/setup'];
+	if (
+		event.url.pathname.startsWith('/admin') &&
+		!publicPaths.includes(event.url.pathname) &&
+		!event.locals.admin
+	)
+		redirect(303, '/admin/login');
+	return resolve(event);
+};

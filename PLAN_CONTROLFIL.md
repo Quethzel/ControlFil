@@ -107,3 +107,9 @@ Para futuras ampliaciones, buscar tareas abiertas y cerradas por intención ante
 Base SvelteKit, esquema SQLite/migraciones, códigos FIL y validaciones, consultas, OKLab, cuadrícula/tabla, búsqueda/filtros y ficha pública implementados y verificados. CF-02, CF-04, CF-05, CF-06, CF-07, CF-08 y CF-10 cumplen los criterios de esta entrega local. CF-09 conserva pendiente el control administrativo de disponibilidad. CF-01 conserva pendiente el cotejo funcional restante. H1 no está completo: falta verificar Raspberry Pi (CF-03).
 
 Evidencia: [validación local](docs/VALIDACION_LOCAL.md). Administración, autenticación, respaldos y despliegue permanecen pendientes. La demostración contiene datos ficticios separados de la base real.
+
+### Administración local
+
+Implementados CF-11 y CF-12 (cuenta única mediante enlace temporal local, Argon2id, sesiones persistentes, revocación, límite de intentos y origen) y CF-13 (catálogos y formulario compartido, creación en contexto, duplicados, conservación de datos y protección de relaciones). CF-09 incorpora edición y disponibilidad autenticadas desde la ficha completa. Los nuevos filamentos empiezan disponibles; el formulario de edición conserva disponibilidad y la ficha contiene su único control de cambio. No se eliminan filamentos.
+
+Las tareas permanecen abiertas hasta integrar la rama y registrar la evidencia de revisión. CF-14 y el despliegue permanecen pendientes. Guía: [Administración local](docs/ADMINISTRACION.md).

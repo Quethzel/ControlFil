@@ -95,3 +95,28 @@ export const filaments = sqliteTable(
 		)
 	]
 );
+
+export const adminAccount = sqliteTable(
+	'admin_account',
+	{
+		id: integer().primaryKey(),
+		passwordHash: text('password_hash').notNull()
+	},
+	(t) => [check('single_admin', sql`${t.id} = 1`)]
+);
+export const sessions = sqliteTable('sessions', {
+	tokenHash: text('token_hash').primaryKey(),
+	expiresAt: integer('expires_at').notNull(),
+	adminId: integer('admin_id')
+		.notNull()
+		.references(() => adminAccount.id, { onDelete: 'cascade' })
+});
+export const setupTokens = sqliteTable('setup_tokens', {
+	tokenHash: text('token_hash').primaryKey(),
+	expiresAt: integer('expires_at').notNull()
+});
+export const loginAttempts = sqliteTable('login_attempts', {
+	key: text().primaryKey(),
+	count: integer().notNull(),
+	resetsAt: integer('resets_at').notNull()
+});
