@@ -1,0 +1,103 @@
+# ControlFil — backlog y roadmap
+
+Fecha: 12 de noviembre de 2026. Estructura de repositorio privado, Project existente y cinco milestones sin fechas confirmada por el usuario.
+
+## Alcance y evidencia
+
+Fuentes consultadas: conversaciones «Diseñar catálogo digital» (6acd2b56-e70c-83e8-bbc0-d09c295ceffa), «Implementación Hito 1» (6ad028de-d2e0-83e8-9ac7-35674fde08dc), «Control de filamentos físicos» (6abd5716-e634-83e8-b1d4-b7fdbc4a4b7f) y «Crear backlog y roadmap» (6af67808-5be0-83e8-9538-2b1ce78182b6).
+
+La consulta disponible recuperó las decisiones técnicas finales, pero no el detalle completo de las etapas 01–06. Los criterios siguientes son una propuesta de descomposición, no nuevas decisiones aprobadas. Deben contrastarse con la documentación del repositorio antes de publicar.
+
+Base aprobada: SvelteKit + TypeScript, SQLite, Drizzle ORM/Kit, sesiones persistentes, Argon2id, Vitest para lógica crítica, Docker Compose, Raspberry Pi 4 Model B de 4 GB con Linux ARM64 y acceso exclusivamente local para el MVP. Compatibilidad AMD64. Consulta sin autenticación y una cuenta administrativa. Actualizaciones manuales y versionado semántico.
+
+## Publicación en GitHub
+
+- [Repositorio privado](https://github.com/Quethzel/ControlFil)
+- [Project privado existente](https://github.com/users/Quethzel/projects/2)
+- [Issues](https://github.com/Quethzel/ControlFil/issues): 20 tareas, sin duplicados en el repositorio recién creado.
+- [Milestones](https://github.com/Quethzel/ControlFil/milestones): cinco hitos, sin fechas.
+
+El repositorio se creó con README; no contiene implementación de la aplicación. El Project se verificó vacío antes de incorporar las tareas. Se conservan las vistas y estados existentes. Las tareas físicas CF-19 y CF-20 no tienen milestone hasta decidir si condicionan la liberación MVP.
+
+## Roadmap propuesto
+
+Los cinco hitos proceden de la conversación de arquitectura. Su uso como milestones sin fechas fue confirmado por el usuario. Sin responsables asignados.
+
+| Hito | Resultado verificable | Dependencia |
+|---|---|---|
+| H1 — Preparación del entorno | Aplicación base ejecutable y entorno de Raspberry Pi verificado | Ninguna |
+| H2 — Base de datos y lógica | Modelo persistente, validaciones e identificadores probados | H1 |
+| H3 — Catálogo público | Consulta, búsqueda y similitud cromática operativas | H2 |
+| H4 — Administración | Edición protegida y respaldo/restauración probados | H2; integración con H3 |
+| H5 — Despliegue y validación | MVP validado en Raspberry Pi, computadora, iPad y teléfono | H3 y H4 |
+
+H3 y H4 pueden desarrollarse en paralelo tras H2; el orden de la tabla no impone una dependencia artificial entre ambos.
+
+## Backlog candidato a GitHub Issues
+
+Se publicaron 20 Issues abiertos. No hay implementación previa en el repositorio recién creado. Los identificadores CF se conservan en los títulos para seguimiento.
+
+| ID | Hito | Título candidato | Criterio de aceptación propuesto |
+|---|---|---|---|
+| CF-01 | H1 | Registrar las decisiones V1.0 y verificar el alcance | Recuperar requisitos, modelo y UX completos; separar aprobaciones de propuestas; enlazar fuentes |
+| CF-02 | H1 | Preparar la aplicación SvelteKit y TypeScript | Instalación y ejecución reproducibles; compilación correcta; estructura conforme AT-01 |
+| CF-03 | H1 | Verificar Raspberry Pi y Docker Compose | Documentar Linux ARM64, Docker y Compose disponibles sin alterar otras aplicaciones |
+| CF-04 | H2 | Implementar esquema SQLite y migraciones | Tablas, restricciones y relaciones conformes AT-02; migraciones versionadas aplicables sin reconstruir datos |
+| CF-05 | H2 | Implementar identificadores FIL y validaciones | Secuencia sin duplicados; HEX, campos obligatorios y relaciones probados con Vitest |
+| CF-06 | H2 | Implementar consultas del catálogo | Búsqueda parcial sin distinguir mayúsculas sobre código, ID externo, fabricante, material, familia y nombre de color; filtros combinables |
+| CF-07 | H2 | Implementar similitud cromática OKLab | Calcular en servidor después de filtros; guardar HEX original; ordenar globalmente antes de paginar; pruebas de conversión y orden |
+| CF-08 | H3 | Construir cuadrícula y tabla del catálogo | Ambas vistas consultan datos y permiten recorrer todos los resultados; seguir UX aprobado |
+| CF-09 | H3 | Construir ficha individual de filamento | Mostrar campos aprobados; acceso directo estable a cada ficha y manejo de registro inexistente |
+| CF-10 | H3 | Integrar búsqueda, filtros y color | Conservar criterios en URL y orden de similitud entre páginas; estados vacíos y errores comprensibles |
+| CF-11 | H4 | Crear cuenta administrativa inicial | Una cuenta; sin credenciales universales; contraseña inicial fuera de configuración permanente |
+| CF-12 | H4 | Implementar autenticación y autorización | Argon2id; token de sesión aleatorio con hash en SQLite; caducidad máxima de siete días; revocación; cookies protegidas; límite de intentos y comprobación de origen |
+| CF-13 | H4 | Implementar gestión de filamentos y catálogos | Formularios y operaciones conforme requisitos originales; validación en servidor y acceso restringido |
+| CF-14 | H4 | Implementar exportación y restauración JSON | Validación y restauración íntegra verificadas; concretar formato y tratamiento de conflictos según decisión original |
+| CF-15 | H5 | Preparar imagen Docker y persistencia | ARM64 y AMD64; Compose; SQLite y auxiliares persisten al recrear contenedor; variables de entorno documentadas |
+| CF-16 | H5 | Documentar respaldo, actualización y recuperación | Respaldo SQLite consistente; actualización manual con migraciones; recuperación con versión y respaldo compatibles |
+| CF-17 | H5 | Validar MVP en dispositivos de la red local | Evidencia de catálogo y administración en computadora, iPad y teléfono conectados a Raspberry Pi |
+| CF-18 | H5 | Preparar versión MVP | Pruebas críticas aprobadas, versión semántica visible en configuración y guía de instalación reproducible |
+
+CF-04 depende de CF-01 y CF-02; CF-05/06/07 de CF-04; CF-08/09/10 de las consultas correspondientes. CF-13 y CF-14 dependen de CF-12 y del modelo. CF-17 y CF-18 requieren integración completa. Las pruebas críticas forman parte de cada entrega, no se posponen todas a H5.
+
+## Línea física vinculada — ubicación en roadmap por confirmar
+
+La tablilla está congelada en 50 × 65 × 2 mm, R3, marco de 1 mm, ventanas de 15 × 12 mm con espesores de 0.4, 0.8, 1.2 y 1.6 mm. Etiqueta de 46 × 12 mm, estilo Pantone + minimalismo industrial, con FIL-###, nombre comercial, material y QR que abre la ficha. La propuesta antigua de GitHub Pages queda superada por el despliegue local aprobado posteriormente.
+
+| ID | Título candidato | Criterio propuesto |
+|---|---|---|
+| CF-19 | Documentar y verificar tablilla V1.0 | Conservar geometría aprobada y verificar archivos físicos disponibles; no marcar fabricación como realizada sin evidencia |
+| CF-20 | Validar etiqueta y QR contra ficha local | Probar impresión a 46 × 12 mm, legibilidad del QR inicialmente de 10 mm y acceso desde teléfono en la red local; definir URL estable antes de imprimir lote |
+
+Confirmar si estos entregables forman parte de la liberación MVP de software o de una línea física independiente. La dirección estable local para QR todavía requiere concreción; no inventar dominio ni imprimir enlaces definitivos.
+
+## Índice de Issues
+
+- [CF-01 — #1](https://github.com/Quethzel/ControlFil/issues/1)
+- [CF-02 — #2](https://github.com/Quethzel/ControlFil/issues/2)
+- [CF-03 — #3](https://github.com/Quethzel/ControlFil/issues/3)
+- [CF-04 — #4](https://github.com/Quethzel/ControlFil/issues/4)
+- [CF-05 — #5](https://github.com/Quethzel/ControlFil/issues/5)
+- [CF-06 — #6](https://github.com/Quethzel/ControlFil/issues/6)
+- [CF-07 — #7](https://github.com/Quethzel/ControlFil/issues/7)
+- [CF-08 — #8](https://github.com/Quethzel/ControlFil/issues/8)
+- [CF-09 — #9](https://github.com/Quethzel/ControlFil/issues/9)
+- [CF-10 — #10](https://github.com/Quethzel/ControlFil/issues/10)
+- [CF-11 — #11](https://github.com/Quethzel/ControlFil/issues/11)
+- [CF-12 — #12](https://github.com/Quethzel/ControlFil/issues/12)
+- [CF-13 — #13](https://github.com/Quethzel/ControlFil/issues/13)
+- [CF-14 — #14](https://github.com/Quethzel/ControlFil/issues/14)
+- [CF-15 — #15](https://github.com/Quethzel/ControlFil/issues/15)
+- [CF-16 — #16](https://github.com/Quethzel/ControlFil/issues/16)
+- [CF-17 — #17](https://github.com/Quethzel/ControlFil/issues/17)
+- [CF-18 — #18](https://github.com/Quethzel/ControlFil/issues/18)
+- [CF-19 — #19](https://github.com/Quethzel/ControlFil/issues/19)
+- [CF-20 — #20](https://github.com/Quethzel/ControlFil/issues/20)
+
+Para futuras ampliaciones, buscar tareas abiertas y cerradas por intención antes de crear un Issue. Reutilizar los milestones y el Project existentes. Las dependencias se documentan con enlaces entre Issues; no son bloqueos automáticos de GitHub.
+
+## Decisiones pendientes antes de una estructura nueva
+
+- Determinar si la línea física es condición de salida del MVP.
+- Recuperar los detalles originales de requisitos, entidades y UX antes de completar criterios que dependan de ellos.
+- Fechas, asignaciones y cualquier cambio de arquitectura quedan sin definir; no se asumen.
