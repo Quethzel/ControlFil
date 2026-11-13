@@ -6,7 +6,7 @@ Fecha: 12 de noviembre de 2026. Estructura de repositorio privado, Project exist
 
 Fuentes consultadas: conversaciones «Diseñar catálogo digital» (6acd2b56-e70c-83e8-bbc0-d09c295ceffa), «Implementación Hito 1» (6ad028de-d2e0-83e8-9ac7-35674fde08dc), «Control de filamentos físicos» (6abd5716-e634-83e8-b1d4-b7fdbc4a4b7f) y «Crear backlog y roadmap» (6af67808-5be0-83e8-9538-2b1ce78182b6).
 
-La consulta disponible recuperó las decisiones técnicas finales, pero no el detalle completo de las etapas 01–06. Los criterios siguientes son una propuesta de descomposición, no nuevas decisiones aprobadas. Deben contrastarse con la documentación del repositorio antes de publicar.
+La primera consulta recuperó únicamente las decisiones técnicas finales. Posteriormente se revisaron mensajes anteriores desde el navegador y se documentaron modelo y diseño en [Modelo y diseño V1.0](docs/MODELO_Y_DISENO_V1.md). Los criterios siguientes siguen siendo una descomposición del trabajo, no nuevas decisiones de producto.
 
 Base aprobada: SvelteKit + TypeScript, SQLite, Drizzle ORM/Kit, sesiones persistentes, Argon2id, Vitest para lógica crítica, Docker Compose, Raspberry Pi 4 Model B de 4 GB con Linux ARM64 y acceso exclusivamente local para el MVP. Compatibilidad AMD64. Consulta sin autenticación y una cuenta administrativa. Actualizaciones manuales y versionado semántico.
 
@@ -52,7 +52,7 @@ Se publicaron 20 Issues abiertos. No hay implementación previa en el repositori
 | CF-11 | H4 | Crear cuenta administrativa inicial | Una cuenta; sin credenciales universales; contraseña inicial fuera de configuración permanente |
 | CF-12 | H4 | Implementar autenticación y autorización | Argon2id; token de sesión aleatorio con hash en SQLite; caducidad máxima de siete días; revocación; cookies protegidas; límite de intentos y comprobación de origen |
 | CF-13 | H4 | Implementar gestión de filamentos y catálogos | Formularios y operaciones conforme requisitos originales; validación en servidor y acceso restringido |
-| CF-14 | H4 | Implementar exportación y restauración JSON | Validación y restauración íntegra verificadas; concretar formato y tratamiento de conflictos según decisión original |
+| CF-14 | H4 | Implementar exportación y restauración JSON | JSON completo y versionado con contador; excluir secretos y sesiones; validar, resumir, confirmar y reemplazar atómicamente sin fusionar |
 | CF-15 | H5 | Preparar imagen Docker y persistencia | ARM64 y AMD64; Compose; SQLite y auxiliares persisten al recrear contenedor; variables de entorno documentadas |
 | CF-16 | H5 | Documentar respaldo, actualización y recuperación | Respaldo SQLite consistente; actualización manual con migraciones; recuperación con versión y respaldo compatibles |
 | CF-17 | H5 | Validar MVP en dispositivos de la red local | Evidencia de catálogo y administración en computadora, iPad y teléfono conectados a Raspberry Pi |
@@ -99,5 +99,5 @@ Para futuras ampliaciones, buscar tareas abiertas y cerradas por intención ante
 ## Decisiones pendientes antes de una estructura nueva
 
 - Determinar si la línea física es condición de salida del MVP.
-- Recuperar los detalles originales de requisitos, entidades y UX antes de completar criterios que dependan de ellos.
+- Modelo y diseño recuperados en la documentación local; cotejar los requisitos funcionales restantes antes de cerrar CF-01.
 - Fechas, asignaciones y cualquier cambio de arquitectura quedan sin definir; no se asumen.
