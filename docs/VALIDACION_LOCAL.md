@@ -45,3 +45,9 @@ No se han probado Raspberry Pi, HTTPS real, otros navegadores, respaldo/restaura
 ## Recuperación local de contraseña — 19 de noviembre de 2026
 
 Comando admin:reset-password y enlace privado temporal, sin contraseña predeterminada. Token separado del de primera cuenta, almacenado como hash y caducidad de 30 minutos. Al guardar, cambio atómico y revocación de sesiones/intentos, sin alterar catálogos. Pruebas de uso único, caducidad, invalidación de enlaces anteriores, separación de propósitos y conservación de datos. 20 pruebas aprobadas, tipos sin errores/advertencias y compilación correcta. Chrome con aplicación compilada en 390 × 844: abrir enlace, guardar nueva contraseña y acceder al catálogo, sin errores de ejecución. Browser plugin not available; Playwright/Chrome con base temporal. No se restablece la contraseña real del usuario durante las pruebas.
+
+## Selectores integrados y creación diferida — 19 de noviembre de 2026
+
+24 pruebas de servidor aprobadas, tipos sin errores/advertencias y compilación correcta. Nuevas pruebas de transacción con los cuatro catálogos, reutilización de nombres normalizados, rollback ante errores y advertencia de duplicado, confirmación posterior, familia por fabricante y conservación de identidad en edición.
+
+Chrome con aplicación compilada y SQLite temporal: cuatro controles únicos, búsqueda y selección con teclado, dependencia/cambio de fabricante, badge y aviso Nuevo, cancelación sin escrituras, error de HEX con conservación de campos y sin crear catálogos, guardado atómico, aviso de duplicado sin escrituras, confirmación, edición y móvil sin desbordamiento. Comprobados título, contenido significativo y ausencia de errores de ejecución/overlay. Escritorio 1440 × 1000 y móvil 390 × 844; capturas revisadas fuera del repositorio. Browser plugin not available; Playwright/Chrome. No se modifica la base real en las pruebas. Raspberry Pi y otros navegadores no probados.

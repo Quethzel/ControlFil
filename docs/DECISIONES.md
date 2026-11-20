@@ -26,3 +26,7 @@ Base ejecutable de SvelteKit con adaptador Node, TypeScript y Vitest. Página pr
 Las comprobaciones de SQLite y Argon2id validan las dependencias nativas en el Mac. No sustituyen las pruebas Linux ARM64 y AMD64 ni implementan autenticación o el modelo del catálogo.
 
 Docker no está instalado en el Mac al iniciar esta entrega. CF-03 y la validación en Raspberry Pi siguen pendientes. No se ha desplegado ni modificado la Raspberry Pi.
+
+## Ajuste de formulario aprobado — 19 de noviembre de 2026
+
+El usuario confirma búsqueda y selección en un solo control por campo y creación de valores nuevos desde ese mismo control. Al escribir un nombre sin coincidencia exacta se ofrece «Crear…»; elegirlo muestra «Nuevo» y el aviso de creación al guardar. Se retiran el botón general y el formulario auxiliar inferior. Familia depende del fabricante, incluso cuando este es nuevo. Los catálogos propuestos se resuelven/crean con el filamento en una transacción; cancelar, validación fallida o aviso de duplicado no crean valores sueltos. Se comprueban nombres nuevamente al guardar, sin distinguir mayúsculas, espacios exteriores ni representación Unicode.

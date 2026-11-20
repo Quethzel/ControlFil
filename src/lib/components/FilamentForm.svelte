@@ -9,10 +9,10 @@
 		errors?: Record<string, string>;
 		duplicate?: string[];
 		values?: {
-			manufacturerId: number;
-			familyId: number;
-			materialId: number;
-			finishId: number;
+			manufacturerId: string;
+			familyId: string;
+			materialId: string;
+			finishId: string;
 			colorName: string;
 			hexColor: string;
 			externalId: string;
@@ -35,15 +35,23 @@
 	let external = $state(initial.form?.values?.externalId ?? initial.data.item?.externalId ?? '');
 	let notes = $state(initial.form?.values?.notes ?? initial.data.item?.notes ?? '');
 	let dirty = $state(false),
-		saving = $state(false),
-		inlineOpen = $state(false),
-		inlineKind = $state('manufacturers');
+		saving = $state(false);
 	const familyOptions = $derived(
 		data.catalogs.families.filter((f) => String(f.manufacturerId) === manufacturer)
 	);
+	let previousManufacturer = $state(untrack(() => manufacturer));
+	const manufacturerName = $derived(
+		manufacturer.startsWith('new:')
+			? manufacturer.slice(4)
+			: data.catalogs.manufacturers.find((m) => String(m.id) === manufacturer)?.name || ''
+	);
 	$effect(() => {
-		if (family && !familyOptions.some((f) => String(f.id) === family)) family = '';
+		if (manufacturer !== previousManufacturer) {
+			family = '';
+			previousManufacturer = manufacturer;
+		}
 	});
+
 	beforeNavigate(({ cancel }) => {
 		if (dirty && !saving && !confirm('Tienes cambios sin guardar. ¿Quieres descartarlos?'))
 			cancel();
@@ -112,6 +120,8 @@
 						label="Familia"
 						name="familyId"
 						options={familyOptions}
+						disabled={!manufacturer}
+						context={manufacturerName}
 						bind:value={family}
 						error={form?.errors?.familyId}
 					/><CatalogSelect
@@ -128,9 +138,6 @@
 						error={form?.errors?.finishId}
 					/>
 				</div>
-				<button type="button" class="text-button" onclick={() => (inlineOpen = !inlineOpen)}
-					>+ Crear un valor de catálogo</button
-				>
 				<label
 					>Nombre comercial del color<input
 						name="colorName"
@@ -179,50 +186,6 @@
 					>{saving ? 'Guardando…' : 'Guardar filamento'}</button
 				>
 			</form>
-			{#if inlineOpen}<section class="inline-catalog">
-					<h2>Crear valor sin salir</h2>
-					<form
-						method="POST"
-						action="?/catalog"
-						class="admin-form"
-						use:enhance={() =>
-							async ({ result, update }) => {
-								await update({ reset: false });
-								if (result.type === 'success') {
-									const r = result.data?.inline as
-										{ kind: string; item?: { id: number } } | undefined;
-									if (r?.item) {
-										const id = String(r.item.id);
-										if (r.kind === 'manufacturers') {
-											manufacturer = id;
-											family = '';
-										}
-										if (r.kind === 'families') family = id;
-										if (r.kind === 'materials') material = id;
-										if (r.kind === 'finishes') finish = id;
-										dirty = true;
-										inlineOpen = false;
-									}
-								}
-							}}
-					>
-						<label
-							>Catálogo<select name="kind" aria-label="Catálogo" bind:value={inlineKind}
-								><option value="manufacturers">Fabricante</option><option value="families"
-									>Familia</option
-								><option value="materials">Material</option><option value="finishes">Acabado</option
-								></select
-							></label
-						>{#if inlineKind === 'families'}<input
-								type="hidden"
-								name="manufacturerId"
-								value={manufacturer}
-							/>
-							<p>Se creará para el fabricante seleccionado arriba.</p>{/if}<label
-							>Nombre<input name="name" required maxlength="200" /></label
-						><button class="primary">Crear valor</button>
-					</form>
-				</section>{/if}
 		</div>
 		<aside class="editor-preview">
 			<div
