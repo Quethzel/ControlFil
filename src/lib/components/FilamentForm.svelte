@@ -79,7 +79,7 @@
 	<p>
 		{data.item
 			? 'El código y las fechas de creación se conservan.'
-			: 'El código FIL se asignará al guardar. El filamento estará disponible por defecto.'}
+			: 'El filamento estará disponible por defecto.'}
 	</p>
 	<div class="filament-editor">
 		<div>

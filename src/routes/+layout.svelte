@@ -16,7 +16,6 @@
 			><img src={favicon} alt="" />ControlFil</a
 		>
 		<nav class="header-nav" aria-label="Principal">
-			<a href="/" class="nav-catalog">Catálogo</a>
 			{#if data.admin}<a href="/admin/filamentos/nuevo">Nuevo filamento</a><a
 					href="/admin/configuracion">Configuración</a
 				>
@@ -27,8 +26,6 @@
 	</header>
 	{@render children()}
 	<footer class="app-footer">
-		<span>ControlFil · Catálogo de filamentos</span><span
-			>El color digital es una referencia aproximada.</span
-		>
+		<span>ControlFil · Catálogo de filamentos</span>
 	</footer>
 </div>

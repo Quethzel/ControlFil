@@ -34,3 +34,7 @@ El usuario confirma búsqueda y selección en un solo control por campo y creaci
 ## Pulido del formulario aprobado — 19 de noviembre de 2026
 
 Tab confirma la opción activa o propone el nombre nuevo y avanza, incluida la habilitación inmediata de Familia. Se agrega × para vaciar cada selector con texto y conservar foco, sin introducirla como parada adicional de Tab. Se elimina «FIL · automático» de la vista previa de creación y se conserva el FIL real en edición. Confirmación de guardado flotante durante cuatro segundos y cierre manual, sin desplazar contenido ni reaparecer al recargar; errores y avisos que requieren decisión no se ocultan automáticamente.
+
+## Simplificación de ficha y navegación — 19 de noviembre de 2026
+
+Solicitud y confirmación del usuario: aviso en esquina superior derecha; switch de disponibilidad a la izquierda de Editar filamento y grupo alineado a la derecha; navegación al catálogo mediante la marca ControlFil, sin enlace Catálogo. Se simplifica la ayuda de Familia y se retira el texto sobre asignación del código al crear. Confirmada expresamente la vista rápida con indicador de estado de solo lectura y switch únicamente en ficha completa. Se muestra solo Última modificación en la interfaz, conservando Creación en SQLite. Se retira del footer la advertencia repetida sobre color y se mantiene su contexto en el detalle. No se modifica el modelo ni el alcance de autorización.

@@ -46,3 +46,9 @@ El comando debe utilizar la misma DATABASE_PATH que el servidor. Para la demostr
 ## Atajos y confirmaciones del formulario
 
 Tab confirma la opción resaltada con las flechas o propone el nombre nuevo escrito y pasa al siguiente campo. La × vacía el selector y conserva el foco; en Fabricante también limpia Familia. La vista previa de creación no muestra un código provisional, y la edición conserva el FIL real. «Filamento guardado» aparece como aviso flotante durante cuatro segundos, se puede cerrar y no vuelve al recargar. Los errores y las decisiones de duplicados siguen visibles hasta resolverlos.
+
+## Ficha, estado y navegación
+
+ControlFil en la cabecera siempre lleva al catálogo; se retira el enlace Catálogo del menú. En la ficha completa, el switch Disponible/No disponible se sitúa a la izquierda de Editar filamento, alineados a la derecha. Solo una sesión administrativa puede cambiarlo; se bloquea mientras guarda y conserva el estado anterior si falla la conexión. La vista rápida y la ficha pública usan un indicador de solo lectura.
+
+Los avisos de guardado aparecen arriba a la derecha, duran cuatro segundos y permiten cierre manual. La ficha muestra Última modificación; la fecha de creación permanece almacenada y no se elimina. El formulario omite la explicación del código automático y Familia indica «Elige primero un fabricante». El footer conserva la identificación de ControlFil y elimina la leyenda repetida del color; la advertencia contextual de la muestra permanece en el detalle.

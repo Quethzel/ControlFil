@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { afterNavigate, goto } from '$app/navigation';
 	import { X } from '@lucide/svelte';
-	import { enhance } from '$app/forms';
 	import { ArrowLeft, Info } from '@lucide/svelte';
+	import AvailabilitySwitch from '#lib/components/AvailabilitySwitch.svelte';
 	import FilamentDetails from '#lib/components/FilamentDetails.svelte';
 	import type { PageData } from './$types';
 	let savedVisible = $state(false);
@@ -29,12 +29,8 @@
 			<Info size={14} />Datos de demostración · producto ficticio
 		</p>{/if}
 	{#if data.admin}<div class="admin-actions">
+			<AvailabilitySwitch available={data.item.available} />
 			<a class="primary" href={`/admin/filamentos/${data.item.code}`}>Editar filamento</a>
-			<form method="POST" action="?/availability" use:enhance>
-				<input type="hidden" name="available" value={String(!data.item.available)} /><button
-					>{data.item.available ? 'Marcar no disponible' : 'Marcar disponible'}</button
-				>
-			</form>
 		</div>
 		{#if savedVisible}<div class="saved-toast" role="status">
 				<span>Filamento guardado.</span><button
@@ -43,14 +39,16 @@
 					onclick={() => (savedVisible = false)}><X size={17} /></button
 				>
 			</div>{/if}{/if}
-	{#if form?.message}<p class="notice" role="status">{form.message}</p>{/if}
+	{#if form?.message && !form.success}<p class="notice" role="status">{form.message}</p>{/if}
 	<div class="detail-page-body">
 		<div
 			class="detail-swatch"
 			style:background-color={data.item.hexColor}
 			aria-label={`Muestra aproximada ${data.item.hexColor}`}
 		></div>
-		<div class="full-details"><FilamentDetails item={data.item} full /></div>
+		<div class="full-details">
+			<FilamentDetails item={data.item} full showAvailability={!data.admin} />
+		</div>
 	</div>
 </main>
 

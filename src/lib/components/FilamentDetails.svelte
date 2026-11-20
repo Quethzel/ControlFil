@@ -2,7 +2,11 @@
 	import CopyButton from './CopyButton.svelte';
 	import { onMount } from 'svelte';
 	import type { Filament } from '#lib/server/search/catalog.js';
-	let { item, full = false }: { item: Filament; full?: boolean } = $props();
+	let {
+		item,
+		full = false,
+		showAvailability = true
+	}: { item: Filament; full?: boolean; showAvailability?: boolean } = $props();
 	let timeZone = $state('UTC');
 	onMount(() => {
 		timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -22,6 +26,9 @@
 	<p class="mono detail-code">{item.code}</p>
 	<h2>{item.colorName}</h2>
 	<p class="muted">{item.manufacturer} · {item.family}</p>
+	{#if showAvailability}<p class="availability-indicator" class:unavailable={!item.available}>
+			<span aria-hidden="true"></span>{item.available ? 'Disponible' : 'No disponible'}
+		</p>{/if}
 	<div class="copy-actions">
 		<CopyButton value={item.code} label="ID" /><CopyButton value={item.hexColor} label="HEX" />
 	</div>
@@ -34,10 +41,6 @@
 				<dt>Acabado</dt>
 				<dd>{item.finish}</dd>
 			</div>{/if}
-		<div>
-			<dt>Disponibilidad</dt>
-			<dd>{item.available ? 'Disponible' : 'No disponible'}</dd>
-		</div>
 		{#if full}<div>
 				<dt>ID del fabricante</dt>
 				<dd>{item.externalId || 'Sin especificar'}</dd>
@@ -49,10 +52,6 @@
 			<p>{item.notes || 'Sin notas adicionales.'}</p>
 		</section>
 		<dl class="specifications dates">
-			<div>
-				<dt>Creación</dt>
-				<dd>{date(item.createdAt)}</dd>
-			</div>
 			<div>
 				<dt>Última modificación</dt>
 				<dd>{date(item.updatedAt)}</dd>

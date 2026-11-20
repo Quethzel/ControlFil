@@ -146,7 +146,7 @@
 			aria-invalid={!!error}
 			aria-describedby={error ? errorId : pending || disabled ? helpId : undefined}
 			autocomplete="off"
-			placeholder={disabled ? 'Primero elige un fabricante' : 'Buscar o crear…'}
+			placeholder={disabled ? 'Seleccionar familia…' : 'Buscar o crear…'}
 			{disabled}
 			required
 			maxlength="200"
@@ -200,8 +200,6 @@
 				>Se creará {label === 'Familia' ? 'la' : 'el'}
 				{label.toLowerCase()} “{value.slice(4)}”{context ? ` en “${context}”` : ''} al guardar.</span
 			>
-		</p>{:else if disabled}<p id={helpId} class="muted">
-			Elige o propone primero el fabricante.
-		</p>{/if}
+		</p>{:else if disabled}<p id={helpId} class="muted">Elige primero un fabricante.</p>{/if}
 	{#if error}<span id={errorId} class="form-error" role="alert">{error}</span>{/if}
 </div>

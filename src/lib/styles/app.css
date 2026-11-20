@@ -1128,7 +1128,7 @@ pre {
 	position: fixed;
 	z-index: 100;
 	right: 24px;
-	bottom: 24px;
+	top: 24px;
 	display: flex;
 	align-items: center;
 	gap: 24px;
@@ -1159,8 +1159,97 @@ pre {
 @media (max-width: 540px) {
 	.saved-toast {
 		right: 20px;
-		bottom: 20px;
+		top: 20px;
 		left: 20px;
 		justify-content: space-between;
+	}
+}
+
+.admin-actions {
+	justify-content: flex-end;
+	align-items: center;
+	gap: 20px;
+}
+.availability-form {
+	margin: 0;
+}
+.admin-actions .availability-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 9px;
+	border: 0;
+	padding: 10px 0;
+	background: transparent;
+	color: inherit;
+	white-space: nowrap;
+	font-size: 14px;
+	cursor: pointer;
+}
+.switch-track {
+	display: inline-flex;
+	align-items: center;
+	width: 38px;
+	height: 22px;
+	padding: 3px;
+	border-radius: 20px;
+	background: #a7ada9;
+	transition: background 0.15s;
+	flex-shrink: 0;
+}
+.switch-track.checked {
+	background: #41634c;
+}
+.switch-thumb {
+	display: block;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: white;
+	box-shadow: 0 1px 3px #0003;
+	transition: transform 0.15s;
+}
+.switch-track.checked .switch-thumb {
+	transform: translateX(16px);
+}
+.availability-toggle:focus-visible {
+	outline: 2px solid #41634c;
+	outline-offset: 4px;
+	border-radius: 4px;
+}
+.availability-indicator {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	margin: 16px 0 0;
+	font-size: 13px;
+	color: #41634c;
+	line-height: 1.5;
+}
+.availability-indicator > span {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: currentColor;
+	flex-shrink: 0;
+}
+.availability-indicator.unavailable {
+	color: #77746b;
+}
+@media (max-width: 540px) {
+	.admin-actions {
+		gap: 12px;
+	}
+	.admin-actions .primary {
+		font-size: 14px;
+		padding: 12px;
+	}
+	.admin-actions .availability-toggle {
+		font-size: 13px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.switch-track,
+	.switch-thumb {
+		transition: none;
 	}
 }

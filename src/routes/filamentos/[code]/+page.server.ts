@@ -19,10 +19,10 @@ export const actions: import('./$types').Actions = {
 		if (!locals.admin) error(403, 'Inicia sesión para modificar filamentos.');
 		const f = await request.formData();
 		if (!['true', 'false'].includes(String(f.get('available'))))
-			return fail(400, { message: 'Disponibilidad no válida.' });
+			return fail(400, { message: 'Disponibilidad no válida.', success: false });
 		const { setAvailability } = await import('#lib/server/filaments/manage.js');
 		const item = setAvailability(getDatabase(), params.code, f.get('available') === 'true');
 		if (!item) error(404);
-		return { message: 'Disponibilidad actualizada.' };
+		return { message: 'Disponibilidad actualizada.', success: true };
 	}
 };
