@@ -111,3 +111,37 @@ export async function changePassword(c: Connection, current: string, next: strin
 		tx.delete(sessions).run();
 	});
 }
+
+// Recovery tokens use a separate hash namespace: setup links cannot reset an account.
+export function issuePasswordReset(c: Connection) {
+	if (!c.db.select().from(adminAccount).get())
+		throw new Error('No existe una cuenta. Ejecuta npm run admin:setup.');
+	const token = randomBytes(32).toString('hex');
+	c.db.transaction((tx) => {
+		tx.delete(setupTokens).run();
+		tx.insert(setupTokens)
+			.values({ tokenHash: 'reset:' + digest(token), expiresAt: Date.now() + 30 * 60_000 })
+			.run();
+	});
+	return token;
+}
+export async function resetPassword(c: Connection, token: string, password: string) {
+	if (!passwordValid(password)) throw new Error('Usa entre 12 y 200 caracteres.');
+	const tokenHash = 'reset:' + digest(token);
+	const initial = c.db.select().from(setupTokens).where(eq(setupTokens.tokenHash, tokenHash)).get();
+	if (!initial || initial.expiresAt <= Date.now() || !c.db.select().from(adminAccount).get())
+		throw new Error('Enlace inválido o caducado. Genera uno nuevo desde la terminal.');
+	const passwordHash = await hash(password, { type: argon2id });
+	c.db.transaction(
+		(tx) => {
+			const entry = tx.select().from(setupTokens).where(eq(setupTokens.tokenHash, tokenHash)).get();
+			if (!entry || entry.expiresAt <= Date.now() || !tx.select().from(adminAccount).get())
+				throw new Error('Enlace inválido o caducado. Genera uno nuevo desde la terminal.');
+			tx.update(adminAccount).set({ passwordHash }).where(eq(adminAccount.id, 1)).run();
+			tx.delete(sessions).run();
+			tx.delete(setupTokens).run();
+			tx.delete(loginAttempts).run();
+		},
+		{ behavior: 'immediate' }
+	);
+}

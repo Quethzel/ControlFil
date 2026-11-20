@@ -41,3 +41,7 @@ La prueba del navegador verifica creación de los cuatro catálogos desde el for
 Durante la validación se corrigieron la política de referencia del formulario de primera cuenta (conserva el origen para validar el POST), el patrón HTML del HEX y la cualificación SQL del contador de usos. La redirección de una acción sin sesión se comprueba usando el formato de respuesta JSON de SvelteKit 3 (HTTP 200 con type redirect/status 303); no es una escritura autorizada.
 
 No se han probado Raspberry Pi, HTTPS real, otros navegadores, respaldo/restauración ni recuperación de contraseña olvidada. No se cargan registros de prueba ni contraseñas en la base del usuario.
+
+## Recuperación local de contraseña — 19 de noviembre de 2026
+
+Comando admin:reset-password y enlace privado temporal, sin contraseña predeterminada. Token separado del de primera cuenta, almacenado como hash y caducidad de 30 minutos. Al guardar, cambio atómico y revocación de sesiones/intentos, sin alterar catálogos. Pruebas de uso único, caducidad, invalidación de enlaces anteriores, separación de propósitos y conservación de datos. 20 pruebas aprobadas, tipos sin errores/advertencias y compilación correcta. Chrome con aplicación compilada en 390 × 844: abrir enlace, guardar nueva contraseña y acceder al catálogo, sin errores de ejecución. Browser plugin not available; Playwright/Chrome con base temporal. No se restablece la contraseña real del usuario durante las pruebas.

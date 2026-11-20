@@ -21,7 +21,8 @@
     "db:migrate": "node --env-file-if-exists=.env --import tsx scripts/migrate.ts",
     "db:seed-demo": "node --env-file-if-exists=.env --import tsx scripts/seed-demo.ts",
     "format": "prettier --write src scripts drizzle.config.ts vite.config.ts",
-    "admin:setup": "node --env-file-if-exists=.env --import tsx scripts/admin-setup.ts"
+    "admin:setup": "node --env-file-if-exists=.env --import tsx scripts/admin-setup.ts",
+    "admin:reset-password": "node --env-file-if-exists=.env --import tsx scripts/admin-reset-password.ts"
   },
   "devDependencies": {
     "@sveltejs/adapter-node": "^6.0.0",

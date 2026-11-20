@@ -99,3 +99,26 @@ it('catalogs and edits preserve identity, reject mismatched families and warn du
 	expect(catalogLists(c).materials.find((m) => m.id === mat.id)?.uses).toBe(2);
 	expect(catalogLists(c).families.find((f) => f.id === family.id)?.uses).toBe(2);
 });
+
+it('recovery is isolated from setup, single-use, expires, invalidates sessions and preserves filaments', async () => {
+	const { issuePasswordReset, resetPassword } = await import('./service.js');
+	expect(() => issuePasswordReset(c)).toThrow();
+	const originalSetup = issueSetup(c);
+	await setup(c, originalSetup, 'original-password-123');
+	const active = newSession(c);
+	c.db.insert(manufacturers).values({ name: 'Marca real' }).run();
+	const obsolete = issuePasswordReset(c);
+	const token = issuePasswordReset(c);
+	await expect(resetPassword(c, obsolete, 'replacement-password-123')).rejects.toThrow();
+	await expect(resetPassword(c, originalSetup, 'replacement-password-123')).rejects.toThrow();
+	await expect(setup(c, token, 'replacement-password-123')).rejects.toThrow();
+	await resetPassword(c, token, 'replacement-password-123');
+	expect(authenticate(c, active.token)).toBe(false);
+	expect(await login(c, 'original-password-123', 'local')).not.toBeNull();
+	expect(await login(c, 'replacement-password-123', 'local')).toBeNull();
+	expect(c.db.select().from(manufacturers).get()!.name).toBe('Marca real');
+	await expect(resetPassword(c, token, 'other-password-123')).rejects.toThrow();
+	const expired = issuePasswordReset(c);
+	c.db.update(setupTokens).set({ expiresAt: 0 }).run();
+	await expect(resetPassword(c, expired, 'other-password-123')).rejects.toThrow();
+});

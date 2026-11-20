@@ -9,7 +9,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	)
 		error(403, 'Origen de solicitud no válido.');
 	event.locals.admin = authenticate(getDatabase(), event.cookies.get('controlfil_session'));
-	const publicPaths = ['/admin/login', '/admin/setup'];
+	const publicPaths = ['/admin/login', '/admin/setup', '/admin/reset-password'];
 	if (
 		event.url.pathname.startsWith('/admin') &&
 		!publicPaths.includes(event.url.pathname) &&
