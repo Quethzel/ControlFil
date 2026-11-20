@@ -192,7 +192,7 @@
 				class="preview-swatch"
 				style:background-color={/^#[0-9a-f]{6}$/i.test(hex) ? hex : '#ffffff'}
 			></div>
-			<p class="mono">{data.item?.code || 'FIL · automático'}</p>
+			{#if data.item}<p class="mono">{data.item.code}</p>{/if}
 			<h2>{colorName || 'Tu nuevo filamento'}</h2>
 			<p>{hex.toUpperCase()}</p>
 			<p class="muted">El color digital es aproximado. La muestra física es la referencia.</p>

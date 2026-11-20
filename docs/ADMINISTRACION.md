@@ -42,3 +42,7 @@ Respaldos/restauración JSON (CF-14), despliegue Docker/Raspberry Pi siguen pend
 Desde la carpeta del repositorio ejecuta `npm run admin:reset-password`. Abre el enlace privado generado y elige una nueva contraseña. El enlace caduca en 30 minutos, es de un solo uso y generar otro invalida el anterior. No se necesita conocer la contraseña anterior; solo se puede generar desde la terminal del equipo con acceso a la base. La cuenta y el catálogo se conservan. Al guardar se revocan todas las sesiones y se limpia el bloqueo de intentos de acceso.
 
 El comando debe utilizar la misma DATABASE_PATH que el servidor. Para la demostración: `DATABASE_PATH=./data/demo.db npm run admin:reset-password`. Para otra dirección del servidor utiliza SETUP_ORIGIN. Generar el enlace no modifica la contraseña hasta que se guarda una nueva.
+
+## Atajos y confirmaciones del formulario
+
+Tab confirma la opción resaltada con las flechas o propone el nombre nuevo escrito y pasa al siguiente campo. La × vacía el selector y conserva el foco; en Fabricante también limpia Familia. La vista previa de creación no muestra un código provisional, y la edición conserva el FIL real. «Filamento guardado» aparece como aviso flotante durante cuatro segundos, se puede cerrar y no vuelve al recargar. Los errores y las decisiones de duplicados siguen visibles hasta resolverlos.

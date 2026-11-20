@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack, tick } from 'svelte';
-	import { ChevronDown, Plus, Check } from '@lucide/svelte';
+	import { ChevronDown, Plus, Check, X } from '@lucide/svelte';
 	let {
 		label,
 		name,
@@ -59,7 +59,7 @@
 		open = true;
 		active = -1;
 	}
-	function choose(index: number) {
+	function choose(index: number, focus = true) {
 		const choice = choices[index];
 		if (!choice) return;
 		value = choice.value;
@@ -68,7 +68,7 @@
 		open = false;
 		active = -1;
 		input?.dispatchEvent(new Event('change', { bubbles: true }));
-		input?.focus();
+		if (focus) input?.focus();
 	}
 	async function keyboard(e: KeyboardEvent) {
 		if (e.key === 'Escape') {
@@ -98,7 +98,33 @@
 						? choices.findIndex((c) => c.value === String(exact.id))
 						: choices.length - 1
 			);
-		} else if (e.key === 'Tab') open = false;
+		} else if (e.key === 'Tab') {
+			if (open) {
+				const index =
+					active >= 0
+						? active
+						: exact
+							? choices.findIndex((c) => c.value === String(exact.id))
+							: canCreate
+								? choices.length - 1
+								: -1;
+				if (index >= 0) {
+					e.preventDefault();
+					choose(index, false);
+					await tick();
+					const controls = Array.from(
+						document.querySelectorAll<HTMLElement>(
+							'a[href],button,input,select,textarea,[tabindex]'
+						)
+					).filter(
+						(el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length > 0
+					);
+					const next = controls[controls.indexOf(input) + (e.shiftKey ? -1 : 1)];
+					next?.focus();
+				}
+			}
+			open = false;
+		}
 	}
 	function leave(e: FocusEvent) {
 		if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) open = false;
@@ -132,7 +158,17 @@
 			}}
 			onkeydown={keyboard}
 		/>
-		<ChevronDown class="combobox-chevron" size={16} />
+		{#if text && !disabled}<button
+				type="button"
+				class="combobox-clear"
+				tabindex="-1"
+				aria-label={`Borrar ${label.toLowerCase()}`}
+				onpointerdown={(e) => e.preventDefault()}
+				onclick={() => {
+					type('');
+					input.focus();
+				}}><X size={16} /></button
+			>{:else}<ChevronDown class="combobox-chevron" size={16} />{/if}
 	</div>
 	<input type="hidden" {name} value={disabled ? '' : value} />
 	{#if open && !disabled}<div
@@ -143,6 +179,7 @@
 		>
 			{#each choices as choice, i (choice.value)}<button
 					type="button"
+					tabindex="-1"
 					role="option"
 					id={uid + '-option-' + i}
 					aria-selected={value === choice.value}

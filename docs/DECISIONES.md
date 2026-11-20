@@ -30,3 +30,7 @@ Docker no está instalado en el Mac al iniciar esta entrega. CF-03 y la validaci
 ## Ajuste de formulario aprobado — 19 de noviembre de 2026
 
 El usuario confirma búsqueda y selección en un solo control por campo y creación de valores nuevos desde ese mismo control. Al escribir un nombre sin coincidencia exacta se ofrece «Crear…»; elegirlo muestra «Nuevo» y el aviso de creación al guardar. Se retiran el botón general y el formulario auxiliar inferior. Familia depende del fabricante, incluso cuando este es nuevo. Los catálogos propuestos se resuelven/crean con el filamento en una transacción; cancelar, validación fallida o aviso de duplicado no crean valores sueltos. Se comprueban nombres nuevamente al guardar, sin distinguir mayúsculas, espacios exteriores ni representación Unicode.
+
+## Pulido del formulario aprobado — 19 de noviembre de 2026
+
+Tab confirma la opción activa o propone el nombre nuevo y avanza, incluida la habilitación inmediata de Familia. Se agrega × para vaciar cada selector con texto y conservar foco, sin introducirla como parada adicional de Tab. Se elimina «FIL · automático» de la vista previa de creación y se conserva el FIL real en edición. Confirmación de guardado flotante durante cuatro segundos y cierre manual, sin desplazar contenido ni reaparecer al recargar; errores y avisos que requieren decisión no se ocultan automáticamente.
