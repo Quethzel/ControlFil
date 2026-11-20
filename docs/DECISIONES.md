@@ -38,3 +38,7 @@ Tab confirma la opción activa o propone el nombre nuevo y avanza, incluida la h
 ## Simplificación de ficha y navegación — 19 de noviembre de 2026
 
 Solicitud y confirmación del usuario: aviso en esquina superior derecha; switch de disponibilidad a la izquierda de Editar filamento y grupo alineado a la derecha; navegación al catálogo mediante la marca ControlFil, sin enlace Catálogo. Se simplifica la ayuda de Familia y se retira el texto sobre asignación del código al crear. Confirmada expresamente la vista rápida con indicador de estado de solo lectura y switch únicamente en ficha completa. Se muestra solo Última modificación en la interfaz, conservando Creación en SQLite. Se retira del footer la advertencia repetida sobre color y se mantiene su contexto en el detalle. No se modifica el modelo ni el alcance de autorización.
+
+## Detalle compacto y footer al fondo — 19 de noviembre de 2026
+
+Aprobado por el usuario: retirar «Ficha de filamento», renombrar la acción a «Editar» y mantener el footer al fondo de la ventana cuando el contenido es corto y después del contenido cuando la página es larga. No se fija ni superpone al contenido. El nombre del filamento ocupa el encabezado principal de la ficha, conservando su estilo visual y la jerarquía de la vista rápida.

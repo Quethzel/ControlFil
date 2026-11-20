@@ -24,7 +24,7 @@
 				</form>{:else}<a href="/admin/login">Administración</a>{/if}
 		</nav>
 	</header>
-	{@render children()}
+	<div class="page-content">{@render children()}</div>
 	<footer class="app-footer">
 		<span>ControlFil · Catálogo de filamentos</span>
 	</footer>

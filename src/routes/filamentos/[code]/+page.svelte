@@ -24,13 +24,12 @@
 <svelte:head><title>{data.item.colorName} · {data.item.code} · ControlFil</title></svelte:head>
 <main class="detail-page">
 	<a class="back-link" href={data.returnTo}><ArrowLeft size={17} />Volver al catálogo</a>
-	<h1 class="detail-page-title">Ficha de filamento</h1>
 	{#if data.demo}<p class="demo-note">
 			<Info size={14} />Datos de demostración · producto ficticio
 		</p>{/if}
 	{#if data.admin}<div class="admin-actions">
 			<AvailabilitySwitch available={data.item.available} />
-			<a class="primary" href={`/admin/filamentos/${data.item.code}`}>Editar filamento</a>
+			<a class="primary" href={`/admin/filamentos/${data.item.code}`}>Editar</a>
 		</div>
 		{#if savedVisible}<div class="saved-toast" role="status">
 				<span>Filamento guardado.</span><button

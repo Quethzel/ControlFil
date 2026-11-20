@@ -91,11 +91,20 @@ h3 {
 	border: 0;
 }
 .shell {
+	min-height: 100vh;
+	min-height: 100dvh;
+	display: flex;
+	flex-direction: column;
 	max-width: 1440px;
 	margin: auto;
 	padding: 0 60px;
 }
+.page-content {
+	flex: 1;
+	min-width: 0;
+}
 .app-header {
+	flex-shrink: 0;
 	height: 76px;
 	border-bottom: 1px solid var(--border);
 	display: flex;
@@ -454,6 +463,7 @@ h3 {
 	text-decoration: underline;
 }
 .app-footer {
+	flex-shrink: 0;
 	border-top: 1px solid var(--border);
 	padding: 22px 0 28px;
 	margin-top: 20px;
@@ -507,7 +517,11 @@ dialog::backdrop {
 	font-size: 13px;
 	margin-bottom: 8px;
 }
+.detail-content h1,
 .detail-content h2 {
+	font-size: 28px;
+	line-height: normal;
+	letter-spacing: -0.6px;
 	margin-bottom: 7px;
 }
 .detail-content > .muted {
@@ -590,10 +604,6 @@ dialog::backdrop {
 }
 .detail-page-body .detail-content {
 	padding: 0 0 0 24px;
-}
-.detail-page-title {
-	margin-bottom: 24px;
-	font-size: 28px;
 }
 .error-page {
 	padding: 90px 0;
@@ -736,9 +746,6 @@ dialog::backdrop {
 	}
 	.detail-page-body .detail-content {
 		padding: 24px 0 0;
-	}
-	.detail-page-title {
-		font-size: 25px;
 	}
 	.color-panel {
 		gap: 10px;

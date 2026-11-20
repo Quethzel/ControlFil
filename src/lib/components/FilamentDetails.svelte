@@ -24,7 +24,7 @@
 ></div>
 <div class="detail-content">
 	<p class="mono detail-code">{item.code}</p>
-	<h2>{item.colorName}</h2>
+	{#if full}<h1>{item.colorName}</h1>{:else}<h2>{item.colorName}</h2>{/if}
 	<p class="muted">{item.manufacturer} · {item.family}</p>
 	{#if showAvailability}<p class="availability-indicator" class:unavailable={!item.available}>
 			<span aria-hidden="true"></span>{item.available ? 'Disponible' : 'No disponible'}
