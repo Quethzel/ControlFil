@@ -231,17 +231,19 @@
 			{data.total === 1 ? 'filamento' : 'filamentos'}
 		</p>
 		<div class="view-controls">
-			<label class="line-field"
-				><select
+			<label class="line-field">
+				<select
 					class="sort-select"
 					value={data.query.sort}
 					disabled={!!data.query.color}
 					onchange={(e) => setParam('sort', e.currentTarget.value)}
-					><option value="recent">Más recientes</option><option value="name">Nombre de color</option
-					><option value="code">Identificador</option></select
-				><span class="field-label">Ordenar filamentos</span>
-				></label
-			>
+				>
+					<option value="recent">Más recientes</option>
+					<option value="name">Nombre de color</option>
+					<option value="code">Identificador</option>
+				</select>
+				<span class="field-label">Ordenar filamentos</span>
+			</label>
 			<div class="view-toggle" role="group" aria-label="Vista del catálogo">
 				<button
 					aria-label="Ver cuadrícula"
