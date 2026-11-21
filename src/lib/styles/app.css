@@ -565,7 +565,10 @@ dialog::backdrop {
 	color: var(--muted);
 	font-size: 12px;
 	line-height: 1.6;
-	margin: 24px 0 0;
+	margin: 10px 0 0;
+}
+.quick-detail .color-note {
+	margin-inline: 28px;
 }
 .quick-link {
 	display: flex;
@@ -601,8 +604,7 @@ dialog::backdrop {
 	height: 400px;
 	border-radius: 4px;
 }
-.filament-layout > .detail-swatch,
-.editor-preview {
+.filament-layout > .filament-sample {
 	position: sticky;
 	top: 24px;
 }
@@ -863,15 +865,9 @@ dialog::backdrop {
 	grid-template-columns: 1fr 1fr;
 	gap: 24px;
 }
-.filament-editor {
-	max-width: 950px;
-}
 .filament-editor .admin-form {
 	margin-top: 0;
 	min-width: 0;
-}
-.editor-preview h2 {
-	font-size: 24px;
 }
 .mono {
 	font-family: monospace;
@@ -965,15 +961,11 @@ pre {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 24px;
 	}
-	.filament-layout > .detail-swatch,
-	.editor-preview {
+	.filament-layout > .filament-sample {
 		position: static;
 	}
 	.filament-layout .detail-swatch {
 		height: 230px;
-	}
-	.editor-preview .muted {
-		display: none;
 	}
 	.form-grid {
 		gap: 18px;

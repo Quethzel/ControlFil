@@ -4,6 +4,7 @@
 	import { onMount, untrack } from 'svelte';
 	import CatalogSelect from './CatalogSelect.svelte';
 	import FilamentBreadcrumbs from './FilamentBreadcrumbs.svelte';
+	import FilamentSwatch from './FilamentSwatch.svelte';
 	import type { formLoad } from '#lib/server/filaments/form.js';
 	type FormState = {
 		message?: string;
@@ -72,22 +73,11 @@
 <svelte:head
 	><title>{data.item ? 'Editar filamento' : 'Nuevo filamento'} · ControlFil</title></svelte:head
 >
-<main class="admin-page filament-editor">
+<main class="detail-page filament-editor">
 	<FilamentBreadcrumbs code={data.item?.code} editing={!!data.item} />
 	<h1 class="sr-only">{data.item ? `Editar ${data.item.code}` : 'Nuevo filamento'}</h1>
 	<div class="filament-layout">
-		<aside class="editor-preview">
-			<div
-				class="detail-swatch"
-				style:background-color={/^#[0-9a-f]{6}$/i.test(hex) ? hex : '#ffffff'}
-				role="img"
-				aria-label={`Muestra aproximada ${hex.toUpperCase()}`}
-			></div>
-			{#if data.item}<p class="mono">{data.item.code}</p>{/if}
-			<h2>{colorName || 'Tu nuevo filamento'}</h2>
-			<p>{hex.toUpperCase()}</p>
-			<p class="muted">El color digital es aproximado. La muestra física es la referencia.</p>
-		</aside>
+		<FilamentSwatch {hex} />
 		<div>
 			<form
 				method="POST"
@@ -103,6 +93,19 @@
 					};
 				}}
 			>
+				<div>
+					{#if data.item}<p class="mono detail-code">{data.item.code}</p>{/if}
+					<label
+						>Nombre comercial del color<input
+							name="colorName"
+							bind:value={colorName}
+							required
+							maxlength="200"
+							aria-invalid={!!form?.errors?.colorName}
+						/>{#if form?.errors?.colorName}<span class="form-error">{form.errors.colorName}</span
+							>{/if}</label
+					>
+				</div>
 				{#if form?.message}<p
 						class="notice"
 						class:form-error={!!form?.errors || !!form?.duplicate}
@@ -144,16 +147,6 @@
 						error={form?.errors?.finishId}
 					/>
 				</div>
-				<label
-					>Nombre comercial del color<input
-						name="colorName"
-						bind:value={colorName}
-						required
-						maxlength="200"
-						aria-invalid={!!form?.errors?.colorName}
-					/>{#if form?.errors?.colorName}<span class="form-error">{form.errors.colorName}</span
-						>{/if}</label
-				>
 				<div class="color-fields">
 					<label
 						>Color visual<input
@@ -186,9 +179,7 @@
 						maxlength="10000"
 						rows="5"></textarea></label
 				>
-				{#if data.item}<p class="muted">
-						La disponibilidad se cambia desde la ficha completa.
-					</p>{/if}<button class="primary" disabled={saving}
+				<button class="primary" disabled={saving}
 					>{saving ? 'Guardando…' : 'Guardar filamento'}</button
 				>
 			</form>

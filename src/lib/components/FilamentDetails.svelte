@@ -1,5 +1,6 @@
 <script lang="ts">
 	import CopyButton from './CopyButton.svelte';
+	import FilamentSwatch from './FilamentSwatch.svelte';
 	import { onMount, type Snippet } from 'svelte';
 	import type { Filament } from '#lib/server/search/catalog.js';
 	let {
@@ -18,12 +19,7 @@
 		);
 </script>
 
-<div
-	class="detail-swatch"
-	style:background-color={item.hexColor}
-	role="img"
-	aria-label={`Muestra aproximada ${item.hexColor}`}
-></div>
+<FilamentSwatch hex={item.hexColor} />
 <div class="detail-content">
 	<p class="mono detail-code">{item.code}</p>
 	{#if full}<h1>{item.colorName}</h1>{:else}<h2>{item.colorName}</h2>{/if}
@@ -62,8 +58,5 @@
 			</div>
 		</dl>
 	{/if}
-	<p class="color-note">
-		El color digital es aproximado. Consulta la muestra física para evaluar el material.
-	</p>
 	{@render actions?.()}
 </div>
