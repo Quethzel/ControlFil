@@ -14,6 +14,51 @@ SvelteKit + TypeScript, SQLite, Drizzle, Vitest, una cuenta administrativa con s
 
 ## Estado
 
-Planificación inicial publicada: 20 Issues abiertos, 18 de software repartidos entre cinco hitos y 2 de la línea física sin milestone. Todavía no hay implementación de la aplicación en este repositorio.
+Backlog publicado: 20 Issues, 18 de software repartidos entre cinco hitos y 2 de la línea física sin milestone. La base de datos y el catálogo público están implementados en la rama de desarrollo: cuadrícula, tabla, búsqueda, filtros, similitud OKLab, vista rápida y ficha completa. La administración local permite crear cuenta, iniciar sesión, gestionar catálogos y crear/editar filamentos. Respaldos y despliegue Raspberry Pi siguen pendientes.
 
-Comenzar por [CF-01 — Registrar las decisiones V1.0 y verificar el alcance](https://github.com/Quethzel/ControlFil/issues/1) para recuperar los detalles completos del modelo, requisitos y UX antes de implementar. Los criterios derivados del plan se distinguen de las decisiones ya aprobadas.
+El [modelo y diseño aprobados](docs/MODELO_Y_DISENO_V1.md) documenta las fuentes recuperadas. El backlog conserva separadas las decisiones originales, los criterios de implementación y las tareas aún pendientes.
+
+## Desarrollo local (Mac)
+
+Requisitos: Node.js 22.17 o posterior compatible (ver `.nvmrc`) y npm. No se necesita Docker para desarrollar en el Mac.
+
+```sh
+npm ci
+npm run db:migrate
+npm run dev
+```
+
+Abrir http://127.0.0.1:5173. El servidor de desarrollo solo escucha en el equipo local por defecto. La base predeterminada `data/controlfil.db` comienza vacía. La interfaz muestra el estado de catálogo vacío hasta que existan registros; no se cargan productos automáticamente. Para empezar a cargar tus datos, ejecuta `npm run admin:setup` y sigue el enlace privado. Consulta [Administración local](docs/ADMINISTRACION.md).
+
+Para probar con datos ficticios en una base separada:
+
+```sh
+npm run db:seed-demo
+DATABASE_PATH=./data/demo.db DEMO_MODE=true npm run dev
+```
+
+La carga de demostración solo admite un archivo llamado `demo.db` y rechaza sobrescribirlo si ya contiene filamentos. Sus marcas y colores son ilustrativos, no datos comerciales verificados. `DEMO_MODE=true` muestra un aviso visible.
+
+```sh
+npm run check
+npm test
+npm run build
+```
+
+Las pruebas comprueban migraciones, persistencia, restricciones, numeración y rollback, búsqueda, filtros, paginación, referencias numéricas OKLab y autenticación/sesiones, catálogos administrativos y edición. Usan bases temporales y no crean una cuenta administrativa.
+
+Para probar el servidor compilado:
+
+```sh
+HOST=127.0.0.1 PORT=3000 ORIGIN=http://127.0.0.1:3000 npm start
+```
+
+Abrir http://127.0.0.1:3000 y `/health`. Esta última ruta solo verifica que el servidor responde.
+
+Los comandos de desarrollo, migración y arranque leen `.env` si existe; `.env.example` documenta sus variables sin secretos. Los datos locales y respaldos se excluyen de Git. No copiar `node_modules` ni binarios de macOS a la Raspberry Pi: se instalarán o construirán para Linux ARM64.
+
+Si npm 10.9.2 falla con `edgesOut` al resolver dependencias, puede usarse `npm exec --yes --package=npm@11 -- npm ci` sin actualizar npm globalmente.
+
+## Próximos pasos
+
+Ver [decisiones](docs/DECISIONES.md) y [base de datos](docs/BASE_DE_DATOS.md). CF-01 mantiene pendiente el cotejo de los requisitos funcionales restantes; modelo y diseño ya se recuperaron. Docker y las pruebas en Raspberry Pi están pendientes; la aplicación todavía no es el MVP.

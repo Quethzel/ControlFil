@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1794540737250,
+      "tag": "0000_real_peter_quill",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1794545447583,
+      "tag": "0001_living_centennial",
+      "breakpoints": true
+    }
+  ]
+}

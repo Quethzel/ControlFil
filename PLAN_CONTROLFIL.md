@@ -17,7 +17,7 @@ Base aprobada: SvelteKit + TypeScript, SQLite, Drizzle ORM/Kit, sesiones persist
 - [Issues](https://github.com/Quethzel/ControlFil/issues): 20 tareas, sin duplicados en el repositorio recién creado.
 - [Milestones](https://github.com/Quethzel/ControlFil/milestones): cinco hitos, sin fechas.
 
-El repositorio se creó con README; no contiene implementación de la aplicación. El Project se verificó vacío antes de incorporar las tareas. Se conservan las vistas y estados existentes. Las tareas físicas CF-19 y CF-20 no tienen milestone hasta decidir si condicionan la liberación MVP.
+El repositorio se creó con README y ahora incorpora la primera implementación local de base de datos y catálogo público. El Project se verificó vacío antes de incorporar las tareas. Se conservan las vistas y estados existentes. Las tareas físicas CF-19 y CF-20 no tienen milestone hasta decidir si condicionan la liberación MVP.
 
 ## Roadmap propuesto
 
@@ -35,7 +35,7 @@ H3 y H4 pueden desarrollarse en paralelo tras H2; el orden de la tabla no impone
 
 ## Backlog candidato a GitHub Issues
 
-Se publicaron 20 Issues abiertos. No hay implementación previa en el repositorio recién creado. Los identificadores CF se conservan en los títulos para seguimiento.
+Se publicaron 20 Issues; se actualizan los existentes conforme avanza la implementación. Los identificadores CF se conservan en los títulos para seguimiento.
 
 | ID | Hito | Título candidato | Criterio de aceptación propuesto |
 |---|---|---|---|
@@ -101,3 +101,19 @@ Para futuras ampliaciones, buscar tareas abiertas y cerradas por intención ante
 - Determinar si la línea física es condición de salida del MVP.
 - Modelo y diseño recuperados en la documentación local; cotejar los requisitos funcionales restantes antes de cerrar CF-01.
 - Fechas, asignaciones y cualquier cambio de arquitectura quedan sin definir; no se asumen.
+
+## Avance de implementación local
+
+Base SvelteKit, esquema SQLite/migraciones, códigos FIL y validaciones, consultas, OKLab, cuadrícula/tabla, búsqueda/filtros y ficha pública implementados y verificados. CF-02, CF-04, CF-05, CF-06, CF-07, CF-08 y CF-10 cumplen los criterios de esta entrega local. CF-09 incorpora ficha completa, edición y control administrativo de disponibilidad. CF-01 conserva pendiente el cotejo funcional restante. H1 no está completo: falta verificar Raspberry Pi (CF-03).
+
+Evidencia: [validación local](docs/VALIDACION_LOCAL.md). Administración y autenticación están implementadas; respaldos y despliegue permanecen pendientes. La demostración contiene datos ficticios separados de la base real.
+
+### Administración local
+
+Implementados CF-11 y CF-12 (cuenta única mediante enlace temporal local, Argon2id, sesiones persistentes, revocación, límite de intentos y origen) y CF-13 (catálogos y formulario compartido, creación en contexto, duplicados, conservación de datos y protección de relaciones). CF-09 incorpora edición y disponibilidad autenticadas desde la ficha completa. Los nuevos filamentos empiezan disponibles; el formulario de edición conserva disponibilidad y la ficha contiene su único control de cambio. La ficha completa permite a la administración eliminar filamentos con confirmación. La numeración FIL sigue avanzando tras cada eliminación.
+
+Las tareas permanecen abiertas hasta integrar la rama y registrar la evidencia de revisión. CF-14 y el despliegue permanecen pendientes. Guía: [Administración local](docs/ADMINISTRACION.md).
+
+### Ajuste UX de selectores — 19 de noviembre de 2026
+
+CF-13 incorpora la mejora aprobada: selector único con búsqueda y opción Crear, badge Nuevo y creación diferida con el filamento. Se elimina el formulario auxiliar inferior. Transacción completa, reutilización de coincidencias al guardar y rollback ante error o advertencia de duplicado. Las tareas y el PR siguen pendientes de revisión/integración.
