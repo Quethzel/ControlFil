@@ -10,7 +10,7 @@ Se revisó el listado completo de chats activos y archivados accesibles. Hay cua
 - **Diseño:** UX-01 a UX-06. Se comprobaron aprobaciones de navegación, tarjetas opción A, filtros, ficha y el cierre «Diseño UX/UI V1.0 — CONGELADO».
 - **Esquema físico:** AT-01 y AT-02, con confirmación posterior de AT-02 como aprobada. AT-04 añade las tablas técnicas de autenticación.
 - **Reglas relacionadas:** RF-04, AF-05, AF-06, AF-07 revisada y ET-01/ET-06.
-- [Control de filamentos físicos](https://chatgpt.com/c/6abd5716-e634-83e8-b1d4-b7fdbc4a4b7f) define la tablilla, etiqueta y QR. Sus ejemplos iniciales de inventario no sustituyen el alcance posterior del catálogo.
+- [Control de filamentos físicos](https://chatgpt.com/c/6abd5716-e634-83e8-b1d4-b7fdbc4a4b7f) documenta la tablilla y la etiqueta; la propuesta inicial de QR fue descartada para el MVP por depender de direcciones que pueden cambiar. Sus ejemplos iniciales de inventario no sustituyen el alcance posterior del catálogo.
 - [Implementación Hito 1](https://chatgpt.com/c/6ad028de-d2e0-83e8-9ac7-35674fde08dc) confirma el inicio de la implementación. [Crear backlog y roadmap](https://chatgpt.com/c/6af67808-5be0-83e8-9538-2b1ce78182b6) contiene la solicitud de planificación.
 
 ## 1. Modelo conceptual aprobado
@@ -119,7 +119,7 @@ Las seis tablas anteriores (`filaments`, cuatro auxiliares y `counters`) se comp
 | Vista | Presentación | Contenido y comportamiento |
 |---|---|---|
 | Rápida | Panel lateral en escritorio; pantalla completa en móvil | Color e identificación; copiar ID/HEX; abrir ficha completa |
-| Completa | Página independiente con URL permanente, p. ej. `/filamentos/FIL-001` | Todas las propiedades, notas y fechas; acceso directo desde QR |
+| Completa | Página independiente con URL permanente, p. ej. `/filamentos/FIL-001` | Todas las propiedades, notas y fechas; acceso desde búsqueda manual del identificador FIL-### en el MVP |
 
 La ficha completa agrupa identidad visual (color, nombre, código, fabricante y familia), especificaciones (material, acabado, ID externo, HEX y disponibilidad) e información adicional (notas y fechas).
 
@@ -160,5 +160,6 @@ Un repositorio SvelteKit. `src/routes` para páginas y sus operaciones; `src/lib
 - Formato exacto del ID técnico y unidad concreta de las marcas UTC: decisiones de implementación, respetando persistencia e inmutabilidad.
 - Tipografía, medidas y puntos de ruptura definitivos: previstos para ajuste durante construcción, no requisitos faltantes que obliguen a rediseñar el producto.
 - Revisar la interacción entre el campo «Disponible» del formulario compartido (UX-05) y el cambio de disponibilidad reservado a ficha completa (UX-04) al implementar edición. No introducir silenciosamente un segundo control de cambio fuera de la ficha.
-- URL estable de la instalación local antes de imprimir QR definitivos; compatibilidad real de las dependencias en Linux ARM64.
+- Etiqueta física sin QR durante el MVP: imprimir FIL-###, nombre comercial y material y comprobar la búsqueda manual en Filbase. No exigir URL/dominio/IP fijo para la etiqueta. Los QR solo podrán reevaluarse en una versión futura, sin compromiso actual.
+- Verificar compatibilidad real de las dependencias en Linux ARM64.
 - La evidencia recuperada permite continuar con el esquema y el catálogo. Este documento no declara cerrados todos los requisitos funcionales ni todos los Issues del Hito 1.
