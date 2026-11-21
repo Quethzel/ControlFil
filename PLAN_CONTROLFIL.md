@@ -33,6 +33,40 @@ Los cinco hitos proceden de la conversación de arquitectura. Su uso como milest
 
 H3 y H4 pueden desarrollarse en paralelo tras H2; el orden de la tabla no impone una dependencia artificial entre ambos.
 
+## Flujo de trabajo congelado — 21 de noviembre de 2026
+
+**Estados oficiales de trabajo:** `Backlog → Ready → In Progress → Done`. No se añade `Review` como estado independiente; revisión, PR y pruebas forman parte de `In Progress`.
+
+| Estado | Política de entrada y salida |
+|---|---|
+| **Backlog** | Trabajo identificado, aún no seleccionado, con decisiones o dependencias por resolver. |
+| **Ready** | Alcance, criterios de aceptación y dependencias definidos; tarea ejecutable sin decisiones bloqueantes. Pasar a `In Progress` únicamente al iniciar trabajo efectivo. |
+| **In Progress** | Implementación o validación en curso. Límite recomendado: **una tarea activa a la vez**. Si se pausa, volver a `Ready` si continúa preparada o a `Backlog` si deja de estarlo. |
+| **Done** | Criterios de aceptación verificados y cambios integrados en `main` cuando aplica. Una implementación local puede cerrar su Issue funcional sin afirmar que el MVP completo se desplegó en Raspberry Pi. |
+
+**Asignación acordada para GitHub Project:**
+
+- **Backlog:** CF-01, CF-16, CF-17, CF-18, CF-19, CF-20.
+- **Ready:** CF-03, CF-14, CF-15. CF-03 requiere acceso a la Raspberry Pi para ejecutarse; si no está disponible, se mantiene en Backlog hasta contar con el hardware. CF-15 tiene dependencias de software satisfechas, aunque su validación ARM64 puede requerir hardware.
+- **In Progress:** ninguno.
+- **Done:** CF-02, CF-04, CF-05, CF-06, CF-07, CF-08, CF-09, CF-10, CF-11, CF-12, CF-13.
+
+La asignación anterior es **la configuración objetivo** del campo Status en GitHub Project; no debe confundirse con el estado abierto/cerrado de Issues. Los 11 Issues terminados están cerrados; los restantes siguen abiertos hasta pasar los criterios.
+
+### Fechas objetivo de los hitos
+
+Las fechas siguientes son metas de planificación **orientativas, no compromisos ni fechas límite**. Sin fechas de día específicas: evitar precisión ficticia. Los hitos ya finalizados registran el mes de su realización.
+
+| Hito | Mes objetivo / realización | Estado |
+|---|---|---|
+| H1 — Preparación del entorno | Diciembre 2026 (objetivo) | Parcial: falta CF-01 y verificación de Raspberry Pi CF-03 |
+| H2 — Base de datos y lógica | Noviembre 2026 (realizado localmente) | Completado |
+| H3 — Catálogo público | Noviembre 2026 (realizado localmente) | Completado |
+| H4 — Administración | Diciembre 2026 (objetivo) | Parcial: CF-14 pendiente |
+| H5 — Despliegue y validación | Enero 2027 (objetivo) | Pendiente |
+
+El roadmap muestra meses objetivo; para usar el campo **Due date** de un milestone de GitHub sería necesario acordar un día concreto, que por ahora no se ha fijado. La próxima tarea de desarrollo es **CF-14**, que estará en `Ready` hasta su inicio explícito. No avanzar CF-14 solo por este cambio de planificación.
+
 ## Backlog publicado en GitHub Issues
 
 Se publicaron 20 Issues; se actualizan los existentes conforme avanza la implementación. Los identificadores CF se conservan en los títulos para seguimiento.
