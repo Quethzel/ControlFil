@@ -12,7 +12,7 @@ npm run admin:setup
 npm run dev
 ```
 
-Abre el enlace privado que imprimió `admin:setup`, crea una contraseña de 12 a 200 caracteres e inicia sesión desde Administración. El enlace caduca a los 30 minutos, solo permite la primera cuenta y no se almacena en texto claro. Volver a ejecutar el comando antes de crearla invalida el enlace anterior. Si la cuenta ya existe, el comando no la sustituye ni cambia su contraseña.
+Abre el enlace privado que imprimió `admin:setup`, confirma o cambia el usuario inicial `admin` y crea una contraseña de 12 a 200 caracteres. En Administración, inicia sesión con ambos datos. El enlace caduca a los 30 minutos, solo permite la primera cuenta y no se almacena en texto claro. Volver a ejecutar el comando antes de crearla invalida el enlace anterior. Si la cuenta ya existe, el comando no la sustituye ni cambia su contraseña.
 
 El enlace utiliza `http://localhost:5173` por defecto. Si el servidor está en otra dirección, genera el enlace con `SETUP_ORIGIN=http://127.0.0.1:5180 npm run admin:setup`, ajustando dirección y puerto. No se guardan contraseñas en `.env` ni se crean credenciales universales. El usuario elige su contraseña; las pruebas no crean la cuenta real.
 
@@ -31,15 +31,17 @@ Renombrar valores de catálogo actualiza sus usos globalmente. Eliminar solo est
 
 - Contraseña con Argon2id; tokens aleatorios de 256 bits, guardados como SHA-256 en SQLite.
 - Cookie HttpOnly, SameSite Strict, Secure cuando el servidor usa HTTPS. El modo HTTP local es compatible con el entorno aprobado; no se han realizado pruebas de despliegue en Raspberry Pi.
-- Caducidad absoluta de siete días. Salir revoca la sesión en servidor. Cambiar la contraseña desde Configuración → Cuenta revoca todas las sesiones.
+- Caducidad absoluta de siete días. Salir revoca la sesión en servidor. Cambiar el usuario o la contraseña desde Configuración → Cuenta revoca todas las sesiones. Para cambiar el usuario, confirma la contraseña actual. Al iniciar sesión, el nombre admite mayúsculas o minúsculas.
 - Máximo de cinco intentos de acceso por dirección en quince minutos, con contador persistente. Comprobación de origen en escrituras y autorización en rutas administrativas y disponibilidad.
 - Migración aditiva `0001_living_centennial.sql`: admin_account, sessions, setup_tokens y login_attempts. No elimina ni reinicia el catálogo o la numeración FIL.
 
 Respaldos/restauración JSON (CF-14), despliegue Docker/Raspberry Pi siguen pendientes. Esta entrega permite cargar datos reales en local; no es una versión MVP liberada.
 
-## Si olvidaste la contraseña
+Para actualizar una instalación existente, ejecuta `npm run db:migrate`. La migración `0002_admin_username.sql` asigna el usuario `admin` a la cuenta existente y conserva la contraseña y las sesiones.
 
-Desde la carpeta del repositorio ejecuta `npm run admin:reset-password`. Abre el enlace privado generado y elige una nueva contraseña. El enlace caduca en 30 minutos, es de un solo uso y generar otro invalida el anterior. No se necesita conocer la contraseña anterior; solo se puede generar desde la terminal del equipo con acceso a la base. La cuenta y el catálogo se conservan. Al guardar se revocan todas las sesiones y se limpia el bloqueo de intentos de acceso.
+## Si olvidaste el usuario o la contraseña
+
+Desde la carpeta del repositorio ejecuta `npm run admin:reset-password`. El enlace privado muestra tu usuario mientras esté vigente. Si necesitas cambiar la contraseña, elige una nueva ahí mismo. El enlace caduca en 30 minutos, es de un solo uso y generar otro invalida el anterior. No se necesita conocer la contraseña anterior; solo se puede generar desde la terminal del equipo con acceso a la base. La cuenta y el catálogo se conservan. Al guardar se revocan todas las sesiones y se limpia el bloqueo de intentos de acceso.
 
 El comando debe utilizar la misma DATABASE_PATH que el servidor. Para la demostración: `DATABASE_PATH=./data/demo.db npm run admin:reset-password`. Para otra dirección del servidor utiliza SETUP_ORIGIN. Generar el enlace no modifica la contraseña hasta que se guarda una nueva.
 
