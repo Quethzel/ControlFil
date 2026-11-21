@@ -27,10 +27,7 @@
 	{#if data.demo}<p class="demo-note">
 			<Info size={14} />Datos de demostración · producto ficticio
 		</p>{/if}
-	{#if data.admin}<div class="admin-actions">
-			<AvailabilitySwitch available={data.item.available} />
-			<a class="primary" href={`/admin/filamentos/${data.item.code}`}>Editar</a>
-		</div>
+	{#if data.admin}
 		{#if savedVisible}<div class="saved-toast" role="status">
 				<span>Filamento guardado.</span><button
 					type="button"
@@ -39,23 +36,20 @@
 				>
 			</div>{/if}{/if}
 	{#if form?.message && !form.success}<p class="notice" role="status">{form.message}</p>{/if}
-	<div class="detail-page-body">
-		<div
-			class="detail-swatch"
-			style:background-color={data.item.hexColor}
-			aria-label={`Muestra aproximada ${data.item.hexColor}`}
-		></div>
-		<div class="full-details">
-			<FilamentDetails item={data.item} full showAvailability={!data.admin} />
-		</div>
+	<div class="filament-layout">
+		{#if data.admin}
+			<FilamentDetails item={data.item} full>
+				{#snippet availability()}
+					<AvailabilitySwitch available={data.item.available} />
+				{/snippet}
+				{#snippet actions()}
+					<div class="detail-actions">
+						<a class="primary" href={`/admin/filamentos/${data.item.code}`}>Editar</a>
+					</div>
+				{/snippet}
+			</FilamentDetails>
+		{:else}
+			<FilamentDetails item={data.item} full />
+		{/if}
 	</div>
 </main>
-
-<style>
-	.full-details :global(.detail-content) {
-		padding-top: 0;
-	}
-	.full-details :global(.detail-swatch) {
-		display: none;
-	}
-</style>

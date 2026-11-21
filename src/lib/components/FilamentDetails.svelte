@@ -1,12 +1,13 @@
 <script lang="ts">
 	import CopyButton from './CopyButton.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import type { Filament } from '#lib/server/search/catalog.js';
 	let {
 		item,
 		full = false,
-		showAvailability = true
-	}: { item: Filament; full?: boolean; showAvailability?: boolean } = $props();
+		availability,
+		actions
+	}: { item: Filament; full?: boolean; availability?: Snippet; actions?: Snippet } = $props();
 	let timeZone = $state('UTC');
 	onMount(() => {
 		timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -20,13 +21,16 @@
 <div
 	class="detail-swatch"
 	style:background-color={item.hexColor}
+	role="img"
 	aria-label={`Muestra aproximada ${item.hexColor}`}
 ></div>
 <div class="detail-content">
 	<p class="mono detail-code">{item.code}</p>
 	{#if full}<h1>{item.colorName}</h1>{:else}<h2>{item.colorName}</h2>{/if}
 	<p class="muted">{item.manufacturer} · {item.family}</p>
-	{#if showAvailability}<p class="availability-indicator" class:unavailable={!item.available}>
+	{#if availability}
+		{@render availability()}
+	{:else}<p class="availability-indicator" class:unavailable={!item.available}>
 			<span aria-hidden="true"></span>{item.available ? 'Disponible' : 'No disponible'}
 		</p>{/if}
 	<div class="copy-actions">
@@ -42,7 +46,7 @@
 				<dd>{item.finish}</dd>
 			</div>{/if}
 		{#if full}<div>
-				<dt>ID del fabricante</dt>
+				<dt>Código de color del fabricante</dt>
 				<dd>{item.externalId || 'Sin especificar'}</dd>
 			</div>{/if}
 	</dl>
@@ -61,4 +65,5 @@
 	<p class="color-note">
 		El color digital es aproximado. Consulta la muestra física para evaluar el material.
 	</p>
+	{@render actions?.()}
 </div>

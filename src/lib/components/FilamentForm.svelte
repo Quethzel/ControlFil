@@ -71,7 +71,7 @@
 <svelte:head
 	><title>{data.item ? 'Editar filamento' : 'Nuevo filamento'} · ControlFil</title></svelte:head
 >
-<main class="admin-page">
+<main class="admin-page filament-editor">
 	<a class="back-link" href={data.item ? `/filamentos/${data.item.code}` : '/'}
 		>Volver sin guardar</a
 	>
@@ -81,7 +81,19 @@
 			? 'El código y las fechas de creación se conservan.'
 			: 'El filamento estará disponible por defecto.'}
 	</p>
-	<div class="filament-editor">
+	<div class="filament-layout">
+		<aside class="editor-preview">
+			<div
+				class="detail-swatch"
+				style:background-color={/^#[0-9a-f]{6}$/i.test(hex) ? hex : '#ffffff'}
+				role="img"
+				aria-label={`Muestra aproximada ${hex.toUpperCase()}`}
+			></div>
+			{#if data.item}<p class="mono">{data.item.code}</p>{/if}
+			<h2>{colorName || 'Tu nuevo filamento'}</h2>
+			<p>{hex.toUpperCase()}</p>
+			<p class="muted">El color digital es aproximado. La muestra física es la referencia.</p>
+		</aside>
 		<div>
 			<form
 				method="POST"
@@ -168,7 +180,7 @@
 					>
 				</div>
 				<label
-					>ID externo <span class="muted">(opcional)</span><input
+					>Código de color del fabricante <span class="muted">(opcional)</span><input
 						name="externalId"
 						bind:value={external}
 						maxlength="200"
@@ -187,15 +199,5 @@
 				>
 			</form>
 		</div>
-		<aside class="editor-preview">
-			<div
-				class="preview-swatch"
-				style:background-color={/^#[0-9a-f]{6}$/i.test(hex) ? hex : '#ffffff'}
-			></div>
-			{#if data.item}<p class="mono">{data.item.code}</p>{/if}
-			<h2>{colorName || 'Tu nuevo filamento'}</h2>
-			<p>{hex.toUpperCase()}</p>
-			<p class="muted">El color digital es aproximado. La muestra física es la referencia.</p>
-		</aside>
 	</div>
 </main>
