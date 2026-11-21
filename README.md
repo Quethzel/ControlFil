@@ -1,6 +1,10 @@
 # Filbase
 Catálogo de filamentos y muestras físicas. MVP local en Raspberry Pi.
 
+## Colaboración con agentes
+
+Para desarrollar Issues con Codex u otros agentes, consulta [AGENTS.md](AGENTS.md): reglas permanentes sobre arquitectura, seguridad de datos, ramas, PR, validaciones y fuentes de verdad. Los requisitos particulares siguen en los Issues.
+
 ## Plan y seguimiento
 
 - [Backlog y roadmap completos](PLAN_CONTROLFIL.md)
