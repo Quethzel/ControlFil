@@ -1,5 +1,6 @@
 <script lang="ts">
 	import CopyButton from './CopyButton.svelte';
+	import FilamentColorNote from './FilamentColorNote.svelte';
 	import FilamentSwatch from './FilamentSwatch.svelte';
 	import { onMount, type Snippet } from 'svelte';
 	import type { Filament } from '#lib/server/search/catalog.js';
@@ -19,7 +20,7 @@
 		);
 </script>
 
-<FilamentSwatch hex={item.hexColor} />
+<FilamentSwatch hex={item.hexColor} showNote={full} />
 <div class="detail-content">
 	<p class="mono detail-code">{item.code}</p>
 	{#if full}<h1>{item.colorName}</h1>{:else}<h2>{item.colorName}</h2>{/if}
@@ -58,5 +59,6 @@
 			</div>
 		</dl>
 	{/if}
+	{#if !full}<FilamentColorNote />{/if}
 	{@render actions?.()}
 </div>

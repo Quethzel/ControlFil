@@ -568,7 +568,7 @@ dialog::backdrop {
 	margin: 10px 0 0;
 }
 .quick-detail .color-note {
-	margin-inline: 28px;
+	margin-top: 24px;
 }
 .quick-link {
 	display: flex;
