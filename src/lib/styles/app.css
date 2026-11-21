@@ -786,7 +786,6 @@ dialog::backdrop {
 	margin-top: 28px;
 }
 .admin-form label,
-.catalog-row label,
 .catalog-select {
 	display: flex;
 	flex-direction: column;
@@ -795,9 +794,7 @@ dialog::backdrop {
 }
 .admin-form input,
 .admin-form select,
-.admin-form textarea,
-.catalog-row input,
-.catalog-row select {
+.admin-form textarea {
 	border: 1px solid #bfc2c6;
 	border-radius: 4px;
 	background: white;
@@ -820,10 +817,7 @@ dialog::backdrop {
 .admin-form input[type='search'] {
 	font-size: 13px;
 }
-.admin-form button,
-.catalog-row button,
-.catalog-entry button,
-.admin-tabs button {
+.admin-form button {
 	padding: 11px 15px;
 	border: 1px solid #bfc2c6;
 	border-radius: 4px;
@@ -904,41 +898,10 @@ dialog::backdrop {
 	border: 1px solid #ddd;
 	margin-top: 24px;
 }
-.admin-tabs {
-	display: flex;
-	gap: 10px;
-	flex-wrap: wrap;
-	margin-top: 30px;
-}
-.admin-tabs .active {
-	background: #202323;
-	color: white;
-}
 .admin-section {
 	margin-top: 32px;
 	border-top: 1px solid #ddd;
 	padding-top: 24px;
-}
-.catalog-row {
-	display: flex;
-	gap: 14px;
-	align-items: end;
-	flex-wrap: wrap;
-}
-.catalog-row label {
-	flex: 1;
-	min-width: 140px;
-}
-.catalog-entry {
-	padding: 22px 0;
-	border-bottom: 1px solid #e5e5e5;
-	display: flex;
-	align-items: end;
-	gap: 18px;
-	flex-wrap: wrap;
-}
-.catalog-entry > .catalog-row {
-	flex: 1;
 }
 .admin-form button:disabled,
 button:disabled {
@@ -976,9 +939,6 @@ pre {
 	.header-nav a,
 	.header-nav button {
 		font-size: 12px;
-	}
-	.catalog-entry {
-		align-items: start;
 	}
 	.admin-section.narrow {
 		max-width: none;
