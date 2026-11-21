@@ -17,9 +17,9 @@ Base aprobada: SvelteKit + TypeScript, SQLite, Drizzle ORM/Kit, sesiones persist
 - [Issues](https://github.com/Quethzel/ControlFil/issues): 20 tareas, sin duplicados en el repositorio recién creado.
 - [Milestones](https://github.com/Quethzel/ControlFil/milestones): cinco hitos, sin fechas.
 
-El repositorio se creó con README y ahora incorpora la primera implementación local de base de datos y catálogo público. El Project se verificó vacío antes de incorporar las tareas. Se conservan las vistas y estados existentes. Las tareas físicas CF-19 y CF-20 no tienen milestone hasta decidir si condicionan la liberación MVP.
+La implementación local de catálogo, autenticación y administración está integrada en `main` mediante PR #21 y #22. Las tareas cerradas corresponden a aceptación local, no a una instalación Raspberry Pi ni a la salida del MVP.
 
-## Roadmap propuesto
+## Roadmap vigente — corte 21 de noviembre de 2026
 
 Los cinco hitos proceden de la conversación de arquitectura. Su uso como milestones sin fechas fue confirmado por el usuario. Sin responsables asignados.
 
@@ -33,7 +33,7 @@ Los cinco hitos proceden de la conversación de arquitectura. Su uso como milest
 
 H3 y H4 pueden desarrollarse en paralelo tras H2; el orden de la tabla no impone una dependencia artificial entre ambos.
 
-## Backlog candidato a GitHub Issues
+## Backlog publicado en GitHub Issues
 
 Se publicaron 20 Issues; se actualizan los existentes conforme avanza la implementación. Los identificadores CF se conservan en los títulos para seguimiento.
 
@@ -102,7 +102,26 @@ Para futuras ampliaciones, buscar tareas abiertas y cerradas por intención ante
 - Modelo y diseño recuperados en la documentación local; cotejar los requisitos funcionales restantes antes de cerrar CF-01.
 - Fechas, asignaciones y cualquier cambio de arquitectura quedan sin definir; no se asumen.
 
-## Avance de implementación local
+## Estado sincronizado — 21 de noviembre de 2026
+
+Versión de desarrollo: **Filbase 0.1.0**, definida en `package.json` y mostrada en el footer del build. Es versionamiento de compilación, **no** una release MVP publicada. Últimos cambios: [PR #21](https://github.com/Quethzel/ControlFil/pull/21), [PR #22](https://github.com/Quethzel/ControlFil/pull/22), renombramiento a Filbase y versión visible incorporados en `main`.
+
+| Hito | Estado verificable | Issues |
+|---|---|---|
+| H1 — Preparación del entorno | Parcial: aplicación local lista, Raspberry Pi/Docker sin verificar | CF-02 cerrado; CF-01 y CF-03 abiertos |
+| H2 — Base de datos y lógica | Completado localmente y fusionado a `main` | CF-04 a CF-07 cerrados |
+| H3 — Catálogo público | Completado localmente y fusionado a `main` | CF-08 a CF-10 cerrados |
+| H4 — Administración | Parcial: cuenta, sesiones, autorización y gestión completadas; respaldo/restore no iniciado | CF-11 a CF-13 cerrados; **CF-14 abierto** |
+| H5 — Despliegue y validación | Pendiente: Docker, persistencia, Raspberry Pi, pruebas y release | CF-15 a CF-18 abiertos |
+| Línea física | Diseño aprobado; archivos físicos/QR no validados | CF-19 y CF-20 abiertos, sin milestone |
+
+**11 Issues cerrados; 9 abiertos** sobre 20. Los cierres significan implementación y pruebas locales registradas en [validación local](docs/VALIDACION_LOCAL.md). No implican validación en Raspberry Pi. El cierre de CF-01 exige cotejar alcance restante y CF-03 depende de verificación del hardware.
+
+**Orden recomendado de continuación:** CF-14 (JSON export/restore) → CF-15 (Docker/SQLite persistente), con CF-03 (verificación de Raspberry Pi) tan pronto se disponga del hardware → CF-16 (backup, actualizaciones y recuperación) → CF-17 (dispositivos LAN) → CF-18 (release MVP). CF-01 debe cerrarse tras cotejo funcional; no bloquear indebidamente trabajo ya implementado. CF-19/20 continúan independientes hasta resolver si condicionan el MVP.
+
+**Cambio respecto a notas históricas:** los párrafos inferiores reflejan evidencias obtenidas durante el desarrollo en rama `feat/local-foundation`; cuando dicen «pendiente de revisión/integración», están superados por su merge del 21 de noviembre de 2026. CF-14 aún no se ha implementado.
+
+## Historial de implementación local
 
 Base SvelteKit, esquema SQLite/migraciones, códigos FIL y validaciones, consultas, OKLab, cuadrícula/tabla, búsqueda/filtros y ficha pública implementados y verificados. CF-02, CF-04, CF-05, CF-06, CF-07, CF-08 y CF-10 cumplen los criterios de esta entrega local. CF-09 incorpora ficha completa, edición y control administrativo de disponibilidad. CF-01 conserva pendiente el cotejo funcional restante. H1 no está completo: falta verificar Raspberry Pi (CF-03).
 
