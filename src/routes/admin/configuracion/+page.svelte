@@ -57,6 +57,9 @@
 			cancel();
 			return;
 		}
+		// The form has a field named "id", which can shadow its DOM id property.
+		const formId = formElement.getAttribute('id');
+		const editedId = formId === 'catalog-edit' ? editing : null;
 		pending = true;
 		feedback = null;
 		networkError = false;
@@ -66,11 +69,10 @@
 					networkError = true;
 					return;
 				}
-				await update({ reset: result.type === 'success' && formElement.id === 'catalog-new' });
+				await update({ reset: result.type === 'success' && formId === 'catalog-new' });
 				feedback = form;
 				pending = false;
-				if (result.type === 'success' && formElement.id === 'catalog-edit' && editing !== null)
-					await editRow(editing, false);
+				if (result.type === 'success' && editedId !== null) await editRow(editedId, false);
 			} finally {
 				pending = false;
 			}
@@ -101,11 +103,7 @@
 			{ label: 'Configuración de filamentos' }
 		]}
 	/>
-	<h1>Configuración de filamentos</h1>
-	<p>
-		Organiza los valores que utilizarás al crear filamentos. Renombrarlos actualiza todo el
-		catálogo.
-	</p>
+	<h1 class="sr-only">Configuración de filamentos</h1>
 	<div class="segments" role="tablist" aria-label="Catálogos">
 		{#each sections as tab, index (tab.key)}
 			<button
@@ -123,6 +121,10 @@
 			>
 		{/each}
 	</div>
+	<p class="color-note catalog-help">
+		Organiza los valores que utilizarás al crear filamentos. Renombrarlos actualiza todo el
+		catálogo.
+	</p>
 
 	{#if feedback?.message && !feedback.error}
 		{#key feedback}<SavedToast message={feedback.message} />{/key}
@@ -137,7 +139,7 @@
 		{/if}
 		{#key section.key}
 			<!-- svelte-ignore a11y_no_redundant_roles (Preserve table semantics when rows stack on mobile) -->
-			<table role="table" class="catalog-table">
+			<table role="table" class="catalog-table settings-grid">
 				<!-- svelte-ignore a11y_no_redundant_roles (Preserve table semantics when rows stack on mobile) -->
 				<thead role="rowgroup"
 					><!-- svelte-ignore a11y_no_redundant_roles (Preserve table semantics when rows stack on mobile) -->
@@ -184,7 +186,7 @@
 										maxlength="200"
 										required
 									/>
-								{:else}{item.name}{/if}
+								{:else}<span class="table-name">{item.name}</span>{/if}
 							</td>
 							{#if families}
 								<td role="cell">
@@ -252,7 +254,6 @@
 			</table>
 		{/key}
 	</div>
-	<p class="muted">ControlFil 0.0.1 · Respaldos: pendientes de implementación.</p>
 </main>
 
 <style>
@@ -261,7 +262,7 @@
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: 3px;
 		padding: 4px;
-		margin: 24px 0 18px;
+		margin: 0;
 		background: var(--soft);
 		border: 1px solid var(--border);
 		border-radius: 8px;
@@ -281,21 +282,15 @@
 		background: #202323;
 		color: white;
 	}
-	.catalog-table {
-		width: 100%;
-		border-collapse: collapse;
-		margin-bottom: 24px;
+	.admin-page > .catalog-help {
+		color: var(--muted);
+		margin-bottom: 18px;
 	}
-	th,
-	td {
-		padding: 12px;
-		border-bottom: 1px solid var(--border);
-		text-align: left;
-		vertical-align: bottom;
+	.settings-grid {
+		min-width: 0;
+	}
+	.settings-grid td {
 		overflow-wrap: anywhere;
-	}
-	th {
-		font-size: 13px;
 	}
 	.count {
 		font-variant-numeric: tabular-nums;
@@ -351,7 +346,7 @@
 			padding: 12px 0;
 			border-bottom: 1px solid var(--border);
 		}
-		td {
+		.settings-grid td {
 			padding: 0;
 			border: 0;
 		}
