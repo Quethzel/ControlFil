@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { getDatabase } from '#lib/server/db/runtime.js';
 import { adminAccount } from '#lib/server/db/schema.js';
-import { login, newSession } from '#lib/server/auth/service.js';
+import { login } from '#lib/server/auth/service.js';
 import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = ({ locals }) => {
 	if (locals.admin) redirect(303, '/');
@@ -10,10 +10,16 @@ export const load: PageServerLoad = ({ locals }) => {
 export const actions: Actions = {
 	default: async ({ request, cookies, url, getClientAddress }) => {
 		const f = await request.formData();
-		const c = getDatabase();
-		const message = await login(c, String(f.get('password') || ''), getClientAddress());
-		if (message) return fail(400, { message });
-		const s = newSession(c);
+		const username = String(f.get('username') || '')
+			.trim()
+			.slice(0, 64);
+		const s = await login(
+			getDatabase(),
+			username,
+			String(f.get('password') || ''),
+			getClientAddress()
+		);
+		if (typeof s === 'string') return fail(400, { message: s, username: username.slice(0, 64) });
 		cookies.set('controlfil_session', s.token, {
 			path: '/',
 			httpOnly: true,

@@ -4,16 +4,28 @@
 </script>
 
 <svelte:head
-	><title>Crear contraseña · ControlFil</title><meta
+	><title>Crear cuenta · ControlFil</title><meta
 		name="referrer"
 		content="same-origin"
 	/></svelte:head
 >
 <main class="admin-page narrow">
-	<h1>Crea tu contraseña</h1>
+	<h1>Crea tu cuenta</h1>
 	<p>Esta será la única cuenta administrativa de ControlFil.</p>
 	<form method="POST" class="admin-form">
-		<input type="hidden" name="token" value={data.token} /><label class="line-field"
+		<input type="hidden" name="token" value={data.token} /><label class="line-field">
+			<input
+				name="username"
+				placeholder=" "
+				autocomplete="username"
+				autocapitalize="none"
+				spellcheck={false}
+				value={form?.username ?? 'admin'}
+				maxlength="64"
+				required
+			/>
+			<span class="field-label">Usuario</span>
+		</label><label class="line-field"
 			><input
 				placeholder=" "
 				name="password"

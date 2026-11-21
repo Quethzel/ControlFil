@@ -14,31 +14,44 @@
 	<p>
 		Elige una contraseña nueva. Tus filamentos se conservarán y se cerrarán las sesiones anteriores.
 	</p>
-	<form method="POST" class="admin-form">
-		<input type="hidden" name="token" value={data.token} /><label class="line-field"
-			><input
-				placeholder=" "
-				name="password"
-				type="password"
-				minlength="12"
-				maxlength="200"
-				autocomplete="new-password"
-				required
-			/><span class="field-label">Contraseña nueva</span></label
-		><label class="line-field"
-			><input
-				placeholder=" "
-				name="confirm"
-				type="password"
-				minlength="12"
-				maxlength="200"
-				autocomplete="new-password"
-				required
-			/><span class="field-label">Repite la contraseña</span></label
-		>
-		<p>Usa al menos 12 caracteres.</p>
-		{#if form?.message}<p class="form-error" role="alert">{form.message}</p>{/if}<button
-			class="primary">Guardar contraseña</button
-		>
-	</form>
+	{#if data.username}<form method="POST" class="admin-form">
+			<input type="hidden" name="token" value={data.token} /><label class="line-field">
+				<input
+					name="username"
+					placeholder=" "
+					autocomplete="username"
+					autocapitalize="none"
+					spellcheck={false}
+					value={data.username}
+					readonly
+				/>
+				<span class="field-label">Usuario</span>
+			</label><label class="line-field"
+				><input
+					placeholder=" "
+					name="password"
+					type="password"
+					minlength="12"
+					maxlength="200"
+					autocomplete="new-password"
+					required
+				/><span class="field-label">Contraseña nueva</span></label
+			><label class="line-field"
+				><input
+					placeholder=" "
+					name="confirm"
+					type="password"
+					minlength="12"
+					maxlength="200"
+					autocomplete="new-password"
+					required
+				/><span class="field-label">Repite la contraseña</span></label
+			>
+			<p>Usa al menos 12 caracteres.</p>
+			{#if form?.message}<p class="form-error" role="alert">{form.message}</p>{/if}<button
+				class="primary">Guardar contraseña</button
+			>
+		</form>{:else}<p role="alert">
+			Enlace inválido o caducado. Genera uno nuevo desde la terminal.
+		</p>{/if}
 </main>

@@ -1,0 +1,1 @@
+ALTER TABLE `admin_account` ADD `username` text DEFAULT 'admin' NOT NULL;

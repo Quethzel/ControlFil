@@ -100,7 +100,8 @@ export const adminAccount = sqliteTable(
 	'admin_account',
 	{
 		id: integer().primaryKey(),
-		passwordHash: text('password_hash').notNull()
+		passwordHash: text('password_hash').notNull(),
+		username: text().notNull().default('admin')
 	},
 	(t) => [check('single_admin', sql`${t.id} = 1`)]
 );
