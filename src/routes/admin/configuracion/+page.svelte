@@ -80,9 +80,8 @@
 	};
 </script>
 
-{#snippet manufacturerField(formId: string, id: string, selected?: number)}
-	<label class="field" for={id}>
-		<span class="sr-only">Fabricante</span>
+{#snippet manufacturerField(formId: string, id: string, selected?: number, floating = false)}
+	<label class="field" class:floating for={id}>
 		<select {id} form={formId} name="manufacturerId" required>
 			<option value="" selected={selected === undefined}>Seleccionar fabricante</option>
 			{#each data.catalogs.manufacturers as manufacturer (manufacturer.id)}
@@ -91,6 +90,7 @@
 				>
 			{/each}
 		</select>
+		<span class:sr-only={!floating}>Fabricante</span>
 	</label>
 {/snippet}
 
@@ -155,13 +155,20 @@
 					<!-- svelte-ignore a11y_no_redundant_roles (Preserve table semantics when rows stack on mobile) -->
 					<tr role="row">
 						<td role="cell"
-							><label class="field" for="new-name"
-								>{section.add}
-								<input id="new-name" name="name" form="catalog-new" maxlength="200" required />
+							><label class="field" class:floating={families} for="new-name">
+								<input
+									id="new-name"
+									name="name"
+									form="catalog-new"
+									maxlength="200"
+									placeholder={families ? ' ' : undefined}
+									required
+								/>
+								<span>{section.add}</span>
 							</label></td
 						>
 						{#if families}<td role="cell"
-								>{@render manufacturerField('catalog-new', 'new-manufacturer')}</td
+								>{@render manufacturerField('catalog-new', 'new-manufacturer', undefined, true)}</td
 							>{/if}
 						<td role="cell" class="count">—</td>
 						<td role="cell" class="actions"
@@ -317,6 +324,36 @@
 		border-radius: 4px;
 		background: white;
 		font: inherit;
+	}
+	.field:not(.floating) span {
+		grid-row: 1;
+	}
+	.floating {
+		position: relative;
+	}
+	.catalog-table .floating input:not([type='hidden']),
+	.catalog-table .floating select {
+		min-height: 48px;
+		padding-top: 19px;
+		padding-bottom: 5px;
+	}
+	.floating select:invalid {
+		color: transparent;
+	}
+	.floating option {
+		color: var(--ink, #202323);
+	}
+	.floating span {
+		position: absolute;
+		inset: 50% auto auto 11px;
+		transform: translateY(-50%);
+		color: var(--muted);
+		pointer-events: none;
+	}
+	.floating :is(input:focus, input:not(:placeholder-shown), select:focus, select:valid) + span {
+		inset-block-start: 5px;
+		transform: none;
+		font-size: 11px;
 	}
 	.mobile-count {
 		display: none;
