@@ -138,12 +138,15 @@
 			</div>{/if}
 	</section>
 	<div class="search-toolbar">
-		<label class="search-field"
-			><Search size={20} /><span class="sr-only">Buscar filamentos</span><input
+		<label class="search-field line-field"
+			><input
 				type="search"
-				placeholder="Buscar color, filamento, fabricante…"
+				placeholder=" "
 				bind:value={searchText}
 				oninput={(e) => textChanged(e.currentTarget.value)}
+			/><span class="field-label">Buscar filamentos</span><Search
+				size={20}
+				aria-hidden="true"
 			/></label
 		><button
 			class="outline-button"
@@ -181,16 +184,18 @@
 					colorText = e.currentTarget.value.toUpperCase();
 					colorChanged(colorText);
 				}}
-			/><label for="hex-input" class="sr-only">Color HEX</label><input
-				id="hex-input"
-				class="hex-input"
-				placeholder="#A5B9AC"
-				bind:value={colorText}
-				oninput={(e) => colorChanged(e.currentTarget.value)}
-				maxlength={9}
-				aria-invalid={!!data.query.colorError}
-				aria-describedby={data.query.colorError ? 'color-error' : undefined}
-			/>{#if data.query.colorInput}<button
+			/><label class="line-field hex-field"
+				><input
+					id="hex-input"
+					class="hex-input"
+					placeholder=" "
+					bind:value={colorText}
+					oninput={(e) => colorChanged(e.currentTarget.value)}
+					maxlength={9}
+					aria-invalid={!!data.query.colorError}
+					aria-describedby={data.query.colorError ? 'color-error' : undefined}
+				/><span class="field-label">Color HEX</span></label
+			>{#if data.query.colorInput}<button
 					class="icon-button"
 					aria-label="Quitar búsqueda por color"
 					onclick={() => {
@@ -226,14 +231,15 @@
 			{data.total === 1 ? 'filamento' : 'filamentos'}
 		</p>
 		<div class="view-controls">
-			<label
-				><span class="sr-only">Ordenar filamentos</span><select
+			<label class="line-field"
+				><select
 					class="sort-select"
 					value={data.query.sort}
 					disabled={!!data.query.color}
 					onchange={(e) => setParam('sort', e.currentTarget.value)}
 					><option value="recent">Más recientes</option><option value="name">Nombre de color</option
 					><option value="code">Identificador</option></select
+				><span class="field-label">Ordenar filamentos</span>
 				></label
 			>
 			<div class="view-toggle" role="group" aria-label="Vista del catálogo">

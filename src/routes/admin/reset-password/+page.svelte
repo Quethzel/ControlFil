@@ -15,24 +15,26 @@
 		Elige una contraseña nueva. Tus filamentos se conservarán y se cerrarán las sesiones anteriores.
 	</p>
 	<form method="POST" class="admin-form">
-		<input type="hidden" name="token" value={data.token} /><label
-			>Contraseña nueva<input
+		<input type="hidden" name="token" value={data.token} /><label class="line-field"
+			><input
+				placeholder=" "
 				name="password"
 				type="password"
 				minlength="12"
 				maxlength="200"
 				autocomplete="new-password"
 				required
-			/></label
-		><label
-			>Repite la contraseña<input
+			/><span class="field-label">Contraseña nueva</span></label
+		><label class="line-field"
+			><input
+				placeholder=" "
 				name="confirm"
 				type="password"
 				minlength="12"
 				maxlength="200"
 				autocomplete="new-password"
 				required
-			/></label
+			/><span class="field-label">Repite la contraseña</span></label
 		>
 		<p>Usa al menos 12 caracteres.</p>
 		{#if form?.message}<p class="form-error" role="alert">{form.message}</p>{/if}<button

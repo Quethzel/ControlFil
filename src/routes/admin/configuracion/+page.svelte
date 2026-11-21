@@ -80,8 +80,8 @@
 	};
 </script>
 
-{#snippet manufacturerField(formId: string, id: string, selected?: number, floating = false)}
-	<label class="field" class:floating for={id}>
+{#snippet manufacturerField(formId: string, id: string, selected?: number)}
+	<label class="line-field" for={id}>
 		<select {id} form={formId} name="manufacturerId" required>
 			<option value="" selected={selected === undefined}>Seleccionar fabricante</option>
 			{#each data.catalogs.manufacturers as manufacturer (manufacturer.id)}
@@ -90,7 +90,7 @@
 				>
 			{/each}
 		</select>
-		<span class:sr-only={!floating}>Fabricante</span>
+		<span class="field-label">Fabricante</span>
 	</label>
 {/snippet}
 
@@ -155,20 +155,20 @@
 					<!-- svelte-ignore a11y_no_redundant_roles (Preserve table semantics when rows stack on mobile) -->
 					<tr role="row">
 						<td role="cell"
-							><label class="field" class:floating={families} for="new-name">
+							><label class="line-field" for="new-name">
 								<input
 									id="new-name"
 									name="name"
 									form="catalog-new"
 									maxlength="200"
-									placeholder={families ? ' ' : undefined}
+									placeholder=" "
 									required
 								/>
-								<span>{section.add}</span>
+								<span class="field-label">{section.add}</span>
 							</label></td
 						>
 						{#if families}<td role="cell"
-								>{@render manufacturerField('catalog-new', 'new-manufacturer', undefined, true)}</td
+								>{@render manufacturerField('catalog-new', 'new-manufacturer')}</td
 							>{/if}
 						<td role="cell" class="count">—</td>
 						<td role="cell" class="actions"
@@ -184,16 +184,18 @@
 						<tr role="row">
 							<td role="cell">
 								{#if editing === item.id}
-									<input
-										id={`name-${item.id}`}
-										aria-label={`Nombre de ${item.name}`}
-										name="name"
-										form="catalog-edit"
-										value={item.name}
-										maxlength="200"
-										required
-									/>
-								{:else}<span class="table-name">{item.name}</span>{/if}
+									<label class="line-field"
+										><input
+											placeholder=" "
+											id={`name-${item.id}`}
+											name="name"
+											form="catalog-edit"
+											value={item.name}
+											maxlength="200"
+											required
+										/>
+										<span class="field-label">Nombre</span></label
+									>{:else}<span class="table-name">{item.name}</span>{/if}
 							</td>
 							{#if families}
 								<td role="cell">
@@ -309,51 +311,6 @@
 	.actions form {
 		display: inline-flex;
 		gap: 6px;
-	}
-	.field {
-		display: grid;
-		gap: 6px;
-		font-size: 13px;
-	}
-	.catalog-table input:not([type='hidden']),
-	.catalog-table select {
-		width: 100%;
-		min-width: 0;
-		padding: 9px 10px;
-		border: 1px solid var(--border);
-		border-radius: 4px;
-		background: white;
-		font: inherit;
-	}
-	.field:not(.floating) span {
-		grid-row: 1;
-	}
-	.floating {
-		position: relative;
-	}
-	.catalog-table .floating input:not([type='hidden']),
-	.catalog-table .floating select {
-		min-height: 48px;
-		padding-top: 19px;
-		padding-bottom: 5px;
-	}
-	.floating select:invalid {
-		color: transparent;
-	}
-	.floating option {
-		color: var(--ink, #202323);
-	}
-	.floating span {
-		position: absolute;
-		inset: 50% auto auto 11px;
-		transform: translateY(-50%);
-		color: var(--muted);
-		pointer-events: none;
-	}
-	.floating :is(input:focus, input:not(:placeholder-shown), select:focus, select:valid) + span {
-		inset-block-start: 5px;
-		transform: none;
-		font-size: 11px;
 	}
 	.mobile-count {
 		display: none;

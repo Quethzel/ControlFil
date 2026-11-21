@@ -132,8 +132,7 @@
 </script>
 
 <div class="catalog-combobox" onfocusout={leave}>
-	<label for={uid}>{label}</label>
-	<div class="combobox-control">
+	<div class="combobox-control line-field">
 		<input
 			id={uid}
 			bind:this={input}
@@ -146,7 +145,7 @@
 			aria-invalid={!!error}
 			aria-describedby={error ? errorId : pending || disabled ? helpId : undefined}
 			autocomplete="off"
-			placeholder={disabled ? 'Seleccionar familia…' : 'Buscar o crear…'}
+			placeholder=" "
 			{disabled}
 			required
 			maxlength="200"
@@ -158,6 +157,7 @@
 			}}
 			onkeydown={keyboard}
 		/>
+		<label class="field-label" for={uid}>{label}</label>
 		{#if text && !disabled}<button
 				type="button"
 				class="combobox-clear"
@@ -169,32 +169,33 @@
 					input.focus();
 				}}><X size={16} /></button
 			>{:else}<ChevronDown class="combobox-chevron" size={16} />{/if}
+		{#if open && !disabled}<div
+				id={uid + '-list'}
+				class="combobox-options"
+				role="listbox"
+				aria-label={`Opciones de ${label.toLowerCase()}`}
+			>
+				{#each choices as choice, i (choice.value)}<button
+						type="button"
+						tabindex="-1"
+						role="option"
+						id={uid + '-option-' + i}
+						aria-selected={value === choice.value}
+						class:highlighted={active === i}
+						class:create-option={choice.new}
+						onpointerdown={(e) => e.preventDefault()}
+						onclick={() => choose(i)}
+					>
+						{#if choice.new}<Plus size={15} /><span
+								>Crear {label.toLowerCase()} “{choice.name}”</span
+							>{:else}<span>{choice.name}</span>{#if value === choice.value}<Check
+									size={15}
+								/>{/if}{/if}
+					</button>{/each}
+				{#if !choices.length}<p>Escribe un nombre para buscar o crear.</p>{/if}
+			</div>{/if}
 	</div>
 	<input type="hidden" {name} value={disabled ? '' : value} />
-	{#if open && !disabled}<div
-			id={uid + '-list'}
-			class="combobox-options"
-			role="listbox"
-			aria-label={`Opciones de ${label.toLowerCase()}`}
-		>
-			{#each choices as choice, i (choice.value)}<button
-					type="button"
-					tabindex="-1"
-					role="option"
-					id={uid + '-option-' + i}
-					aria-selected={value === choice.value}
-					class:highlighted={active === i}
-					class:create-option={choice.new}
-					onpointerdown={(e) => e.preventDefault()}
-					onclick={() => choose(i)}
-				>
-					{#if choice.new}<Plus size={15} /><span>Crear {label.toLowerCase()} “{choice.name}”</span
-						>{:else}<span>{choice.name}</span>{#if value === choice.value}<Check
-								size={15}
-							/>{/if}{/if}
-				</button>{/each}
-			{#if !choices.length}<p>Escribe un nombre para buscar o crear.</p>{/if}
-		</div>{/if}
 	{#if pending}<p id={helpId} class="pending-catalog" aria-live="polite">
 			<span class="new-badge">Nuevo</span><span
 				>Se creará {label === 'Familia' ? 'la' : 'el'}

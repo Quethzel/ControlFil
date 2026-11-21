@@ -9,14 +9,15 @@
 	<h1>Administración</h1>
 	{#if data.configured}<p>Accede para gestionar tus filamentos.</p>
 		<form method="POST" class="admin-form">
-			<label
-				>Contraseña<input
+			<label class="line-field"
+				><input
+					placeholder=" "
 					name="password"
 					type="password"
 					autocomplete="current-password"
 					required
 					maxlength="200"
-				/></label
+				/><span class="field-label">Contraseña</span></label
 			>{#if form?.message}<p class="form-error" role="alert">{form.message}</p>{/if}<button
 				class="primary">Iniciar sesión</button
 			>

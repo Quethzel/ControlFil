@@ -163,33 +163,16 @@ h3 {
 	align-items: stretch;
 }
 .search-field {
-	display: flex;
-	gap: 12px;
-	align-items: center;
-	border: 1px solid #bfc3c4;
-	border-radius: 5px;
-	padding: 0 15px;
 	flex: 1;
 	min-width: 0;
-	min-height: 46px;
+	--field-start: 42px;
 }
-.search-field input {
-	width: 100%;
-	min-width: 0;
-	border: 0;
-	outline: 0;
-	background: transparent;
-	padding: 13px 0;
-	color: #202324;
-	font-size: 14px;
-}
-.search-field:focus-within {
-	outline: 2px solid var(--focus);
-	outline-offset: 2px;
-}
-.search-field button {
-	padding: 4px;
-	display: flex;
+.search-field svg {
+	position: absolute;
+	inset-inline-start: 12px;
+	inset-block-start: 50%;
+	transform: translateY(-50%);
+	pointer-events: none;
 }
 .outline-button {
 	display: inline-flex;
@@ -259,11 +242,10 @@ h3 {
 .color-panel label {
 	font-size: 13px;
 }
-.hex-input {
-	border: 1px solid #bfc3c4;
-	border-radius: 4px;
-	padding: 10px;
+.hex-field {
 	width: 135px;
+}
+.hex-input {
 	font-family: ui-monospace, monospace;
 }
 .color-picker {
@@ -313,14 +295,8 @@ h3 {
 	align-items: center;
 	gap: 18px;
 }
-.sort-select {
-	border: 1px solid var(--border);
-	background: white;
-	border-radius: 4px;
-	padding: 9px 30px 9px 12px;
+.line-field > .sort-select {
 	min-width: 180px;
-	font-size: 13px;
-	color: #343939;
 }
 .view-toggle {
 	display: flex;
@@ -710,10 +686,9 @@ dialog::backdrop {
 		flex-direction: column;
 		align-items: flex-end;
 	}
-	.sort-select {
+	.line-field > .sort-select {
 		font-size: 12px;
 		min-width: 145px;
-		padding: 8px;
 	}
 	.view-toggle button {
 		padding: 6px 10px;
@@ -751,7 +726,7 @@ dialog::backdrop {
 	.color-panel {
 		gap: 10px;
 	}
-	.hex-input {
+	.hex-field {
 		width: 120px;
 	}
 }
@@ -792,30 +767,98 @@ dialog::backdrop {
 	gap: 8px;
 	font-size: 14px;
 }
-.admin-form input,
-.admin-form select,
-.admin-form textarea {
-	border: 1px solid #bfc2c6;
-	border-radius: 4px;
-	background: white;
-	padding: 11px 12px;
-	min-width: 0;
-	font: inherit;
-	color: inherit;
-	width: 100%;
-}
-.admin-form input[type='checkbox'] {
-	width: auto;
-}
-.admin-form textarea {
-	resize: vertical;
-}
 .admin-form input[type='color'] {
+	width: 100%;
 	height: 46px;
 	padding: 4px;
 }
-.admin-form input[type='search'] {
-	font-size: 13px;
+.line-field {
+	position: relative;
+	display: block;
+	min-width: 0;
+}
+.line-field > :is(input, select, textarea) {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	min-height: 48px;
+	border: 0;
+	border-bottom: 1px solid #8a9292;
+	border-radius: 0;
+	background: white;
+	padding: 19px 10px 5px var(--field-start, 10px);
+	font: inherit;
+	font-size: 14px;
+	color: inherit;
+}
+.line-field > select {
+	appearance: none;
+	padding-inline-end: 28px;
+}
+.line-field:has(> select)::after {
+	content: '';
+	position: absolute;
+	inset-inline-end: 12px;
+	inset-block-start: 23px;
+	width: 7px;
+	height: 7px;
+	border-right: 1px solid var(--muted);
+	border-bottom: 1px solid var(--muted);
+	transform: rotate(45deg);
+	pointer-events: none;
+}
+.line-field:has(> select) > .field-label,
+.combobox-control > .field-label {
+	inset-inline-end: 30px;
+}
+.line-field > select:disabled {
+	background: var(--soft);
+	color: var(--muted);
+	cursor: not-allowed;
+}
+.line-field > select:required:invalid {
+	color: transparent;
+}
+.line-field > select option {
+	color: #202324;
+}
+.line-field > textarea {
+	resize: vertical;
+}
+.line-field > :is(input, select, textarea):focus {
+	outline: none;
+	border-bottom-color: var(--focus);
+	box-shadow: inset 0 -1px var(--focus);
+}
+.line-field > [aria-invalid='true'] {
+	border-bottom-color: #a12720;
+}
+.line-field > [aria-invalid='true']:focus {
+	box-shadow: inset 0 -1px #a12720;
+}
+.line-field > .field-label {
+	position: absolute;
+	inset-block-start: 24px;
+	inset-inline: var(--field-start, 10px) 10px;
+	transform: translateY(-50%);
+	color: var(--muted);
+	font-size: 14px;
+	line-height: 1.2;
+	pointer-events: none;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.line-field
+	> :is(:focus, input:not(:placeholder-shown), textarea:not(:placeholder-shown), select:valid)
+	+ .field-label {
+	inset-block-start: 5px;
+	transform: none;
+	font-size: 11px;
+}
+.field-optional {
+	font-size: inherit;
 }
 .admin-form button {
 	padding: 11px 15px;
@@ -908,9 +951,6 @@ button:disabled {
 	opacity: 0.5;
 	cursor: not-allowed;
 }
-.admin-form [aria-invalid='true'] {
-	border-color: #a12720;
-}
 pre {
 	white-space: pre-wrap;
 	background: #f3f3f0;
@@ -952,13 +992,10 @@ pre {
 	flex-direction: column;
 	gap: 8px;
 }
-.catalog-combobox > label {
-	font-size: 14px;
-}
 .combobox-control {
 	position: relative;
 }
-.combobox-control input {
+.combobox-control > input {
 	padding-right: 36px;
 }
 .combobox-control input:disabled {
@@ -979,7 +1016,7 @@ pre {
 	z-index: 20;
 	left: 0;
 	right: 0;
-	top: 76px;
+	top: calc(100% + 4px);
 	max-height: 240px;
 	overflow: auto;
 	border: 1px solid #bfc2c6;

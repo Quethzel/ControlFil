@@ -95,14 +95,16 @@
 			>
 				<div>
 					{#if data.item}<p class="mono detail-code">{data.item.code}</p>{/if}
-					<label
-						>Nombre comercial del color<input
+					<label class="line-field"
+						><input
+							placeholder=" "
 							name="colorName"
 							bind:value={colorName}
 							required
 							maxlength="200"
 							aria-invalid={!!form?.errors?.colorName}
-						/>{#if form?.errors?.colorName}<span class="form-error">{form.errors.colorName}</span
+						/><span class="field-label">Nombre comercial del color</span
+						>{#if form?.errors?.colorName}<span class="form-error">{form.errors.colorName}</span
 							>{/if}</label
 					>
 				</div>
@@ -154,30 +156,30 @@
 							value={/^#[0-9a-f]{6}$/i.test(hex) ? hex : '#A5B9AC'}
 							oninput={(e) => (hex = e.currentTarget.value.toUpperCase())}
 						/></label
-					><label
-						>Color HEX<input
+					><label class="line-field"
+						><input
+							placeholder=" "
 							name="hexColor"
 							bind:value={hex}
 							required
 							pattern={'#[0-9a-fA-F]{6}'}
 							maxlength="7"
 							aria-invalid={!!form?.errors?.hexColor}
-						/>{#if form?.errors?.hexColor}<span class="form-error">{form.errors.hexColor}</span
+						/><span class="field-label">Color HEX</span>{#if form?.errors?.hexColor}<span
+								class="form-error">{form.errors.hexColor}</span
 							>{/if}</label
 					>
 				</div>
-				<label
-					><span>Código de color del fabricante <span class="muted">(opcional)</span></span><input
-						name="externalId"
-						bind:value={external}
-						maxlength="200"
-					/></label
-				><label
-					><span>Notas <span class="muted">(opcional)</span></span><textarea
-						name="notes"
-						bind:value={notes}
-						maxlength="10000"
-						rows="5"></textarea></label
+				<label class="line-field"
+					><input placeholder=" " name="externalId" bind:value={external} maxlength="200" /><span
+						class="field-label"
+						>Código de color del fabricante <span class="field-optional">(opcional)</span></span
+					></label
+				><label class="line-field"
+					><textarea placeholder=" " name="notes" bind:value={notes} maxlength="10000" rows="5"
+					></textarea><span class="field-label"
+						>Notas <span class="field-optional">(opcional)</span></span
+					></label
 				>
 				<button class="primary" disabled={saving}
 					>{saving ? 'Guardando…' : 'Guardar filamento'}</button
