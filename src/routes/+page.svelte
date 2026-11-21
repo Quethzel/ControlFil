@@ -257,7 +257,7 @@
 		</div>
 	</div>
 	{#if !data.items.length}<section class="empty-state">
-			<h2>{data.catalogTotal ? 'Sin coincidencias' : 'Tu catálogo empieza aquí'}</h2>
+			{#if data.catalogTotal}<h2>Sin coincidencias</h2>{/if}
 			<p>
 				{data.catalogTotal
 					? 'Prueba con otro texto, color o combinación de filtros.'
@@ -272,7 +272,7 @@
 						desiredSearch = null;
 						goto('/');
 					}}>Mostrar todos los filamentos</button
-				>{/if}
+				>{:else if data.admin}<a href="/admin/filamentos/nuevo">Agregar nuevo filamento</a>{/if}
 		</section>
 	{:else if data.query.view === 'grid'}<section class="filament-grid" aria-label="Filamentos">
 			{#each data.items as item (item.code)}<button
