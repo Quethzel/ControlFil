@@ -3,9 +3,19 @@ import { getDatabase } from '#lib/server/db/runtime.js';
 import { adminAccount } from '#lib/server/db/schema.js';
 import { login } from '#lib/server/auth/service.js';
 import type { Actions, PageServerLoad } from './$types';
-export const load: PageServerLoad = ({ locals }) => {
+export const load: PageServerLoad = ({ locals, cookies, setHeaders, url }) => {
 	if (locals.admin) redirect(303, '/');
-	return { configured: !!getDatabase().db.select().from(adminAccount).get() };
+	const change = cookies.get('controlfil_account_change');
+	if (change)
+		cookies.delete('controlfil_account_change', {
+			path: '/admin/login',
+			secure: url.protocol === 'https:'
+		});
+	setHeaders({ 'cache-control': 'no-store' });
+	return {
+		configured: !!getDatabase().db.select().from(adminAccount).get(),
+		accountChange: change === 'username' || change === 'password' ? change : null
+	};
 };
 export const actions: Actions = {
 	default: async ({ request, cookies, url, getClientAddress }) => {

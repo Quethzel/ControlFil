@@ -1,12 +1,31 @@
-import { fail, redirect } from '@sveltejs/kit';
+import { fail, redirect, type Cookies } from '@sveltejs/kit';
 import { getDatabase } from '#lib/server/db/runtime.js';
 import { changePassword, changeUsername, getAdminUsername } from '#lib/server/auth/service.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = () => ({ username: getAdminUsername(getDatabase()) });
+export const load: PageServerLoad = ({ url }) => {
+	const edit = url.searchParams.get('edit');
+	return {
+		username: getAdminUsername(getDatabase()),
+		edit: edit === 'username' || edit === 'password' ? edit : null
+	};
+};
+
+function returnToLogin(cookies: Cookies, url: URL, field: 'username' | 'password') {
+	const secure = url.protocol === 'https:';
+	cookies.delete('controlfil_session', { path: '/', secure });
+	cookies.set('controlfil_account_change', field, {
+		path: '/admin/login',
+		httpOnly: true,
+		secure,
+		sameSite: 'strict',
+		maxAge: 60
+	});
+	redirect(303, '/admin/login');
+}
 
 export const actions: Actions = {
-	username: async ({ request, cookies }) => {
+	username: async ({ request, cookies, url }) => {
 		const form = await request.formData();
 		const username = String(form.get('username') || '');
 		try {
@@ -18,10 +37,9 @@ export const actions: Actions = {
 				message: e instanceof Error ? e.message : 'No se pudo cambiar el usuario.'
 			});
 		}
-		cookies.delete('controlfil_session', { path: '/' });
-		redirect(303, '/admin/login');
+		returnToLogin(cookies, url, 'username');
 	},
-	password: async ({ request, cookies }) => {
+	password: async ({ request, cookies, url }) => {
 		const f = await request.formData();
 		if (f.get('next') !== f.get('confirm'))
 			return fail(400, { message: 'Las contraseñas no coinciden.', field: 'password' });
@@ -37,7 +55,6 @@ export const actions: Actions = {
 				field: 'password'
 			});
 		}
-		cookies.delete('controlfil_session', { path: '/' });
-		redirect(303, '/admin/login');
+		returnToLogin(cookies, url, 'password');
 	}
 };

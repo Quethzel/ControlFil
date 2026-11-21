@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SavedToast from '#lib/components/SavedToast.svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 </script>
@@ -7,6 +8,13 @@
 <main class="admin-page narrow">
 	<a class="back-link" href="/">Volver al catálogo</a>
 	<h1>Administración</h1>
+	{#if data.accountChange && !form}
+		<SavedToast
+			message={data.accountChange === 'username'
+				? 'Usuario actualizado. Vuelve a iniciar sesión.'
+				: 'Contraseña actualizada. Vuelve a iniciar sesión.'}
+		/>
+	{/if}
 	{#if data.configured}<p>Accede para gestionar tus filamentos.</p>
 		<form method="POST" class="admin-form">
 			<label class="line-field">
