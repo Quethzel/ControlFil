@@ -10,7 +10,7 @@
 	] as const;
 </script>
 
-<svelte:head><title>Cuenta · ControlFil</title></svelte:head>
+<svelte:head><title>Cuenta · Filbase</title></svelte:head>
 <main class="admin-page">
 	<Breadcrumbs
 		items={[{ label: 'Catálogo', href: '/' }, { label: 'Configuración' }, { label: 'Cuenta' }]}

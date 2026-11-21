@@ -18,7 +18,7 @@
 	let { data, form }: { data: PageData; form: import('./$types').ActionData } = $props();
 </script>
 
-<svelte:head><title>{data.item.colorName} · {data.item.code} · ControlFil</title></svelte:head>
+<svelte:head><title>{data.item.colorName} · {data.item.code} · Filbase</title></svelte:head>
 <main class="detail-page">
 	<FilamentBreadcrumbs catalogHref={data.returnTo} code={data.item.code} />
 	{#if data.demo}<p class="demo-note">

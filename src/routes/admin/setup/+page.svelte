@@ -4,14 +4,14 @@
 </script>
 
 <svelte:head
-	><title>Crear cuenta · ControlFil</title><meta
+	><title>Crear cuenta · Filbase</title><meta
 		name="referrer"
 		content="same-origin"
 	/></svelte:head
 >
 <main class="admin-page narrow">
 	<h1>Crea tu cuenta</h1>
-	<p>Esta será la única cuenta administrativa de ControlFil.</p>
+	<p>Esta será la única cuenta administrativa de Filbase.</p>
 	<form method="POST" class="admin-form">
 		<input type="hidden" name="token" value={data.token} /><label class="line-field">
 			<input

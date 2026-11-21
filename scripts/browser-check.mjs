@@ -8,7 +8,7 @@ try {
  page.on('console',m=>{if(m.type()==='error') errors.push(m.text());});
  const status= async text=>page.waitForFunction(t=>document.querySelector('.results-count')?.textContent.replace(/\s+/g,' ').trim()===t,text);
  await page.goto('http://127.0.0.1:5173/?sort=code'); await page.waitForLoadState('networkidle'); await status('16 filamentos');
- assert.equal(await page.title(),'Catálogo de filamentos · ControlFil');
+ assert.equal(await page.title(),'Catálogo de filamentos · Filbase');
  assert.equal(await page.locator('.filament-card').count(),12);
  await page.screenshot({path:'/tmp/controlfil-catalog-desktop.png',fullPage:true});
  await page.getByRole('searchbox',{name:'Buscar filamentos',exact:true}).fill('Salvia');await status('1 filamento');
@@ -47,7 +47,7 @@ try {
  await page.goto('http://127.0.0.1:3000/');await page.getByRole('heading',{name:'Tu catálogo empieza aquí',exact:true}).waitFor();
  assert.equal(await page.getByText('Datos de demostración',{exact:false}).count(),0);
  const health=await page.request.get('http://127.0.0.1:3000/health');assert.equal(health.status(),200);
- assert.deepEqual(await health.json(),{status:'ok',application:'ControlFil'});
+ assert.deepEqual(await health.json(),{status:'ok',application:'Filbase'});
  const missing=await page.request.get('http://127.0.0.1:3000/filamentos/FIL-999999');assert.equal(missing.status(),404);
  console.log('PASS: búsqueda, filtros, tabla, copia HEX, ficha y regreso, fechas locales, OKLab, paginación global, sin coincidencias, móvil, diálogo/escape, producción vacía, health y 404. Sin errores de consola.');
 } finally {await browser.close();}

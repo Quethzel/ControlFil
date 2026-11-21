@@ -1,4 +1,4 @@
-# ControlFil — Modelo de datos y diseño aprobados V1.0
+# Filbase — Modelo de datos y diseño aprobados V1.0
 
 Recuperación: 12 de noviembre de 2026. Documento de referencia para continuar el desarrollo local; no introduce decisiones nuevas ni acredita que estas funciones estén implementadas.
 
@@ -15,7 +15,7 @@ Se revisó el listado completo de chats activos y archivados accesibles. Hay cua
 
 ## 1. Modelo conceptual aprobado
 
-ControlFil es un catálogo de filamentos y muestras, no un inventario de bobinas.
+Filbase es un catálogo de filamentos y muestras, no un inventario de bobinas.
 
 | Entidad | Relación |
 |---|---|
@@ -99,7 +99,7 @@ Las seis tablas anteriores (`filaments`, cuatro auxiliares y `counters`) se comp
 ### UX-02 — Tarjetas: opción A aprobada
 
 - Muestra de color dominante y amplia; información compacta debajo, en fondo neutro.
-- Datos visibles: nombre comercial, ID ControlFil, fabricante y material.
+- Datos visibles: nombre comercial, ID Filbase, fabricante y material.
 - Indicador discreto de indisponibilidad; el registro no desaparece.
 - Familia y acabado en el detalle, además de estar disponibles como filtros.
 - El HEX escrito no se repite en todas las tarjetas: se consulta y copia desde el detalle.
@@ -130,7 +130,7 @@ Cerrar la vista rápida conserva búsqueda, filtros y posición. Ir a ficha comp
 - Un formulario compartido para crear y editar, en una página dedicada, no en un panel lateral estrecho.
 - Fabricante, familia, material y acabado con selectores buscables y creación de valores sin abandonar el formulario. Familias dependientes del fabricante.
 - Selector visual y campo HEX sincronizados, con muestra que se actualiza durante la edición.
-- ID ControlFil automático al guardar; ID externo y notas opcionales; disponible por defecto.
+- ID Filbase automático al guardar; ID externo y notas opcionales; disponible por defecto.
 - Errores junto al campo; conservar datos tras fallos; confirmar antes de descartar cambios.
 - Advertencia de posibles duplicados no bloqueante.
 - Tras guardar, confirmación y apertura de la ficha completa.

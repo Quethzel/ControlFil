@@ -124,7 +124,7 @@
 </script>
 
 <svelte:head
-	><title>Catálogo de filamentos · ControlFil</title><meta
+	><title>Catálogo de filamentos · Filbase</title><meta
 		name="description"
 		content="Explora filamentos por color, fabricante, material y acabado."
 	/></svelte:head

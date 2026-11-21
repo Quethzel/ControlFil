@@ -1,4 +1,4 @@
-# ControlFil
+# Filbase
 Catálogo de filamentos y muestras físicas. MVP local en Raspberry Pi.
 
 ## Plan y seguimiento

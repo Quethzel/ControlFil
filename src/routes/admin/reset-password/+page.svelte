@@ -4,7 +4,7 @@
 </script>
 
 <svelte:head
-	><title>Restablecer contraseña · ControlFil</title><meta
+	><title>Restablecer contraseña · Filbase</title><meta
 		name="referrer"
 		content="same-origin"
 	/></svelte:head

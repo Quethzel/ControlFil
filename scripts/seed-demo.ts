@@ -66,7 +66,7 @@ try {
 				externalId: `DEMO-${String(i + 1).padStart(3, '0')}`,
 				available: i !== 6 && i !== 11,
 				notes:
-					'Registro ficticio para probar ControlFil. El color y los datos comerciales no están verificados.'
+					'Registro ficticio para probar Filbase. El color y los datos comerciales no están verificados.'
 			})
 		);
 	});

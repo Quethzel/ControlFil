@@ -13,8 +13,8 @@
 
 <div class="shell">
 	<header class="app-header">
-		<a href="/" class="wordmark" aria-label="ControlFil, catálogo"
-			><img src={favicon} alt="" />ControlFil</a
+		<a href="/" class="wordmark" aria-label="Filbase, catálogo"
+			><img src={favicon} alt="" />Filbase</a
 		>
 		<nav class="header-nav" aria-label="Principal">
 			{#if data.admin}<a href="/admin/filamentos/nuevo">Nuevo filamento</a><SettingsMenu />
@@ -25,6 +25,6 @@
 	</header>
 	<div class="page-content">{@render children()}</div>
 	<footer class="app-footer">
-		<span>ControlFil · Catálogo de filamentos</span>
+		<span>Filbase · Catálogo de filamentos</span>
 	</footer>
 </div>

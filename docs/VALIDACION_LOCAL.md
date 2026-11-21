@@ -26,7 +26,7 @@ Referencias de instalación consultadas: [Svelte CLI](https://svelte.dev/docs/cl
 - Servidor compilado: base real vacía, sin aviso de demostración; `/health` responde 200 y ficha inexistente responde 404.
 - La regresión espera a que termine la carga del navegador antes de escribir en los controles. Una ejecución inicial interactuó antes de la hidratación; se corrigió la espera y la prueba completa pasó.
 - Referencia visual: `docs/design/catalog-reference.png`. Capturas revisadas: [escritorio](validation/catalog-desktop.png), [móvil](validation/catalog-mobile.png), [vista rápida móvil](validation/catalog-mobile-detail.png). Se conserva la composición de cuatro columnas y muestras planas que representan el HEX; datos, logo y paginación corresponden a la aplicación.
-- Guion de regresión: `scripts/browser-check.mjs`. Requiere Playwright y Chrome, demo en 5173 y compilación con base real vacía en 3000; Playwright no es dependencia de ejecución de ControlFil.
+- Guion de regresión: `scripts/browser-check.mjs`. Requiere Playwright y Chrome, demo en 5173 y compilación con base real vacía en 3000; Playwright no es dependencia de ejecución de Filbase.
 
 No se han probado todavía administración, restauración, Docker ni hardware Raspberry Pi. No constituye liberación MVP.
 

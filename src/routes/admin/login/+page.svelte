@@ -4,7 +4,7 @@
 	let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Administración · ControlFil</title></svelte:head>
+<svelte:head><title>Administración · Filbase</title></svelte:head>
 <main class="admin-page narrow">
 	<a class="back-link" href="/">Volver al catálogo</a>
 	<h1>Administración</h1>
@@ -43,7 +43,7 @@
 			>
 		</form>
 	{:else}<p>Primero crea tu cuenta desde un enlace privado de configuración.</p>
-		<p>En la terminal de ControlFil ejecuta:</p>
+		<p>En la terminal de Filbase ejecuta:</p>
 		<pre>npm run admin:setup</pre>
 		<p>Abre el enlace que aparezca. Caduca en 30 minutos y solo funciona una vez.</p>{/if}
 </main>

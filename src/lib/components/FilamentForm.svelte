@@ -71,7 +71,7 @@
 </script>
 
 <svelte:head
-	><title>{data.item ? 'Editar filamento' : 'Nuevo filamento'} · ControlFil</title></svelte:head
+	><title>{data.item ? 'Editar filamento' : 'Nuevo filamento'} · Filbase</title></svelte:head
 >
 <main class="detail-page filament-editor">
 	<FilamentBreadcrumbs code={data.item?.code} editing={!!data.item} />

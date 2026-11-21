@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 </script>
 
-<svelte:head><title>{page.status} · ControlFil</title></svelte:head>
+<svelte:head><title>{page.status} · Filbase</title></svelte:head>
 <main class="error-page">
 	<h1>{page.status === 404 ? 'No encontramos esta ficha' : 'No se pudo abrir el catálogo'}</h1>
 	<p>

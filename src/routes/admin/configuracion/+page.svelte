@@ -94,7 +94,7 @@
 	</label>
 {/snippet}
 
-<svelte:head><title>Configuración de filamentos · ControlFil</title></svelte:head>
+<svelte:head><title>Configuración de filamentos · Filbase</title></svelte:head>
 <main class="admin-page">
 	<Breadcrumbs
 		items={[
