@@ -5,7 +5,8 @@
 
 	const links = [
 		{ href: '/admin/configuracion', label: 'Filamentos' },
-		{ href: '/admin/configuracion/cuenta', label: 'Cuenta' }
+		{ href: '/admin/configuracion/cuenta', label: 'Cuenta' },
+		{ href: '/admin/configuracion/respaldo', label: 'Respaldos' }
 	];
 	let menu: HTMLDetailsElement;
 	let trigger: HTMLElement;
