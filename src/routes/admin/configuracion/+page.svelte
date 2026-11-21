@@ -100,7 +100,7 @@
 		items={[
 			{ label: 'Catálogo', href: '/' },
 			{ label: 'Configuración' },
-			{ label: 'Configuración de filamentos' }
+			{ label: 'Filamentos' }
 		]}
 	/>
 	<h1 class="sr-only">Configuración de filamentos</h1>

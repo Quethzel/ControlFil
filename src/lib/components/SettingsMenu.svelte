@@ -4,7 +4,7 @@
 	import { ChevronDown } from '@lucide/svelte';
 
 	const links = [
-		{ href: '/admin/configuracion', label: 'Configuración de filamentos' },
+		{ href: '/admin/configuracion', label: 'Filamentos' },
 		{ href: '/admin/configuracion/cuenta', label: 'Cuenta' }
 	];
 	let menu: HTMLDetailsElement;

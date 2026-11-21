@@ -142,13 +142,15 @@ h3 {
 	color: var(--muted);
 }
 .catalog-heading {
-	padding-top: 38px;
-	margin-bottom: 26px;
+	padding-top: 24px;
+	margin-bottom: 16px;
 }
-.catalog-heading > p {
-	color: var(--muted);
-	font-size: 15px;
-	margin-bottom: 14px;
+.catalog-heading h1 {
+	font-size: 24px;
+	margin-bottom: 0;
+}
+.catalog-heading .demo-note {
+	margin-top: 8px;
 }
 .demo-note {
 	display: flex;
@@ -643,18 +645,9 @@ dialog::backdrop {
 	.future-admin {
 		font-size: 11px;
 	}
-	.catalog-heading {
-		padding-top: 30px;
-		margin-bottom: 22px;
-	}
 	h1 {
 		font-size: 29px;
 		letter-spacing: -0.8px;
-	}
-	.catalog-heading > p {
-		font-size: 14px;
-		line-height: 1.5;
-		max-width: 280px;
 	}
 	.search-toolbar {
 		display: grid;

@@ -131,8 +131,7 @@
 >
 <main id="catalogo">
 	<section class="catalog-heading">
-		<h1>Catálogo de filamentos</h1>
-		<p>Muestras de color para tus próximos proyectos.</p>
+		<h1>Catálogo</h1>
 		{#if data.demo}<div class="demo-note">
 				<Info size={14} /><span>Datos de demostración · colores y productos ficticios</span>
 			</div>{/if}
