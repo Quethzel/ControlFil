@@ -3,6 +3,7 @@
 	import { beforeNavigate } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
 	import CatalogSelect from './CatalogSelect.svelte';
+	import FilamentBreadcrumbs from './FilamentBreadcrumbs.svelte';
 	import type { formLoad } from '#lib/server/filaments/form.js';
 	type FormState = {
 		message?: string;
@@ -72,15 +73,8 @@
 	><title>{data.item ? 'Editar filamento' : 'Nuevo filamento'} · ControlFil</title></svelte:head
 >
 <main class="admin-page filament-editor">
-	<a class="back-link" href={data.item ? `/filamentos/${data.item.code}` : '/'}
-		>Volver sin guardar</a
-	>
-	<h1>{data.item ? `Editar ${data.item.code}` : 'Nuevo filamento'}</h1>
-	<p>
-		{data.item
-			? 'El código y las fechas de creación se conservan.'
-			: 'El filamento estará disponible por defecto.'}
-	</p>
+	<FilamentBreadcrumbs code={data.item?.code} editing={!!data.item} />
+	<h1 class="sr-only">{data.item ? `Editar ${data.item.code}` : 'Nuevo filamento'}</h1>
 	<div class="filament-layout">
 		<aside class="editor-preview">
 			<div
@@ -180,13 +174,13 @@
 					>
 				</div>
 				<label
-					>Código de color del fabricante <span class="muted">(opcional)</span><input
+					><span>Código de color del fabricante <span class="muted">(opcional)</span></span><input
 						name="externalId"
 						bind:value={external}
 						maxlength="200"
 					/></label
 				><label
-					>Notas <span class="muted">(opcional)</span><textarea
+					><span>Notas <span class="muted">(opcional)</span></span><textarea
 						name="notes"
 						bind:value={notes}
 						maxlength="10000"

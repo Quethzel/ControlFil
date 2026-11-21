@@ -866,9 +866,6 @@ dialog::backdrop {
 .filament-editor {
 	max-width: 950px;
 }
-.filament-editor .filament-layout {
-	margin-top: 30px;
-}
 .filament-editor .admin-form {
 	margin-top: 0;
 	min-width: 0;

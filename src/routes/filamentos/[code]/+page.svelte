@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { afterNavigate, goto } from '$app/navigation';
 	import { X } from '@lucide/svelte';
-	import { ArrowLeft, Info } from '@lucide/svelte';
+	import { Info } from '@lucide/svelte';
 	import AvailabilitySwitch from '#lib/components/AvailabilitySwitch.svelte';
+	import FilamentBreadcrumbs from '#lib/components/FilamentBreadcrumbs.svelte';
 	import FilamentDetails from '#lib/components/FilamentDetails.svelte';
 	import type { PageData } from './$types';
 	let savedVisible = $state(false);
@@ -23,7 +24,7 @@
 
 <svelte:head><title>{data.item.colorName} · {data.item.code} · ControlFil</title></svelte:head>
 <main class="detail-page">
-	<a class="back-link" href={data.returnTo}><ArrowLeft size={17} />Volver al catálogo</a>
+	<FilamentBreadcrumbs catalogHref={data.returnTo} code={data.item.code} />
 	{#if data.demo}<p class="demo-note">
 			<Info size={14} />Datos de demostración · producto ficticio
 		</p>{/if}
