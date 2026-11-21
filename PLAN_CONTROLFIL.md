@@ -62,14 +62,14 @@ CF-04 depende de CF-01 y CF-02; CF-05/06/07 de CF-04; CF-08/09/10 de las consult
 
 ## Línea física vinculada — ubicación en roadmap por confirmar
 
-La tablilla está congelada en 50 × 65 × 2 mm, R3, marco de 1 mm, ventanas de 15 × 12 mm con espesores de 0.4, 0.8, 1.2 y 1.6 mm. Etiqueta de 46 × 12 mm, estilo Pantone + minimalismo industrial, con FIL-###, nombre comercial, material y QR que abre la ficha. La propuesta antigua de GitHub Pages queda superada por el despliegue local aprobado posteriormente.
+La tablilla está congelada en 50 × 65 × 2 mm, R3, marco de 1 mm, ventanas de 15 × 12 mm con espesores de 0.4, 0.8, 1.2 y 1.6 mm. Etiqueta de 46 × 12 mm, estilo Pantone + minimalismo industrial, con FIL-###, nombre comercial y material, **sin QR en el MVP**. La consulta digital se realiza buscando manualmente el identificador FIL-### desde la aplicación local. Se descarta la propuesta de enlace impreso a GitHub Pages o a una dirección local cambiante.
 
 | ID | Título candidato | Criterio propuesto |
 |---|---|---|
 | CF-19 | Documentar y verificar tablilla V1.0 | Conservar geometría aprobada y verificar archivos físicos disponibles; no marcar fabricación como realizada sin evidencia |
-| CF-20 | Validar etiqueta y QR contra ficha local | Probar impresión a 46 × 12 mm, legibilidad del QR inicialmente de 10 mm y acceso desde teléfono en la red local; definir URL estable antes de imprimir lote |
+| CF-20 | Validar etiqueta física sin QR y correspondencia con catálogo | Probar impresión a 46 × 12 mm, legibilidad de FIL-###, nombre comercial y material; buscar manualmente FIL-### en Filbase y comprobar que la ficha corresponde a la muestra |
 
-Confirmar si estos entregables forman parte de la liberación MVP de software o de una línea física independiente. La dirección estable local para QR todavía requiere concreción; no inventar dominio ni imprimir enlaces definitivos.
+Confirmar si estos entregables forman parte de la liberación MVP de software o de una línea física independiente. **Decisión vigente:** no incluir QR en el MVP por dependencia de dominio/IP/URL, que podría cambiar después de imprimir las etiquetas. Los QR quedan solo como opción futura sin compromiso ni tarea de implementación.
 
 ## Índice de Issues
 
@@ -113,7 +113,7 @@ Versión de desarrollo: **Filbase 0.1.0**, definida en `package.json` y mostrada
 | H3 — Catálogo público | Completado localmente y fusionado a `main` | CF-08 a CF-10 cerrados |
 | H4 — Administración | Parcial: cuenta, sesiones, autorización y gestión completadas; respaldo/restore no iniciado | CF-11 a CF-13 cerrados; **CF-14 abierto** |
 | H5 — Despliegue y validación | Pendiente: Docker, persistencia, Raspberry Pi, pruebas y release | CF-15 a CF-18 abiertos |
-| Línea física | Diseño aprobado; archivos físicos/QR no validados | CF-19 y CF-20 abiertos, sin milestone |
+| Línea física | Diseño aprobado; tablilla y etiqueta sin QR aún no validadas físicamente | CF-19 y CF-20 abiertos, sin milestone |
 
 **11 Issues cerrados; 9 abiertos** sobre 20. Los cierres significan implementación y pruebas locales registradas en [validación local](docs/VALIDACION_LOCAL.md). No implican validación en Raspberry Pi. El cierre de CF-01 exige cotejar alcance restante y CF-03 depende de verificación del hardware.
 
