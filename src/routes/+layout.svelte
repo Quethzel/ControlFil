@@ -25,6 +25,6 @@
 	</header>
 	<div class="page-content">{@render children()}</div>
 	<footer class="app-footer">
-		<span>Filbase · Catálogo de filamentos</span>
+		<span>Filbase · Catálogo de filamentos · v{__APP_VERSION__}</span>
 	</footer>
 </div>

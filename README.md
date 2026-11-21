@@ -59,6 +59,14 @@ Los comandos de desarrollo, migración y arranque leen `.env` si existe; `.env.e
 
 Si npm 10.9.2 falla con `edgesOut` al resolver dependencias, puede usarse `npm exec --yes --package=npm@11 -- npm ci` sin actualizar npm globalmente.
 
+## Versionamiento y releases
+
+La versión se define en `package.json`. Vite la incorpora al compilar y el pie de página muestra la versión del build en uso.
+
+1. Al preparar una liberación, ejecuta `npm version patch --no-git-tag-version` para una corrección o `npm version minor --no-git-tag-version` para una funcionalidad del MVP. Incluye `package.json` y `package-lock.json` en el commit de liberación.
+2. Una vez integrado el cambio en `main`, crea y publica un tag que coincida con la versión, por ejemplo `v0.1.1`, sobre el commit que vas a liberar. Crea la release de GitHub desde ese tag y resume los cambios.
+3. Compila desde ese tag y despliega el build. La versión del pie cambia al servir la nueva compilación.
+
 ## Próximos pasos
 
 Ver [decisiones](docs/DECISIONES.md) y [base de datos](docs/BASE_DE_DATOS.md). CF-01 mantiene pendiente el cotejo de los requisitos funcionales restantes; modelo y diseño ya se recuperaron. Docker y las pruebas en Raspberry Pi están pendientes; la aplicación todavía no es el MVP.
