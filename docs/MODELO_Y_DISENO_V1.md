@@ -65,7 +65,7 @@ Material y acabado son clasificaciones independientes de la familia. Cada filame
 
 - Fechas almacenadas como marcas de tiempo UTC y mostradas en la zona horaria del usuario; no se editan manualmente.
 - No se incluyen fechas de compra/consumo, cantidad restante, historial completo de modificaciones ni `created_by`/`updated_by`.
-- No se permite eliminar filamentos en el MVP; se modifica su disponibilidad y permanecen en el catálogo.
+- La administración puede eliminar definitivamente un filamento desde su ficha, con confirmación. Los códigos eliminados no se reutilizan. Marcar un filamento como no disponible conserva su ficha.
 
 ## 3. Catálogos auxiliares e integridad — MI-06 y AT-02
 

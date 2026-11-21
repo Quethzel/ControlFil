@@ -110,7 +110,7 @@ Evidencia: [validación local](docs/VALIDACION_LOCAL.md). Administración y aute
 
 ### Administración local
 
-Implementados CF-11 y CF-12 (cuenta única mediante enlace temporal local, Argon2id, sesiones persistentes, revocación, límite de intentos y origen) y CF-13 (catálogos y formulario compartido, creación en contexto, duplicados, conservación de datos y protección de relaciones). CF-09 incorpora edición y disponibilidad autenticadas desde la ficha completa. Los nuevos filamentos empiezan disponibles; el formulario de edición conserva disponibilidad y la ficha contiene su único control de cambio. No se eliminan filamentos.
+Implementados CF-11 y CF-12 (cuenta única mediante enlace temporal local, Argon2id, sesiones persistentes, revocación, límite de intentos y origen) y CF-13 (catálogos y formulario compartido, creación en contexto, duplicados, conservación de datos y protección de relaciones). CF-09 incorpora edición y disponibilidad autenticadas desde la ficha completa. Los nuevos filamentos empiezan disponibles; el formulario de edición conserva disponibilidad y la ficha contiene su único control de cambio. La ficha completa permite a la administración eliminar filamentos con confirmación. La numeración FIL sigue avanzando tras cada eliminación.
 
 Las tareas permanecen abiertas hasta integrar la rama y registrar la evidencia de revisión. CF-14 y el despliegue permanecen pendientes. Guía: [Administración local](docs/ADMINISTRACION.md).
 

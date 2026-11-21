@@ -1,6 +1,8 @@
 import { beforeEach, afterEach, it, expect } from 'vitest';
 import { openDatabase, migrateDatabase, type Connection } from '../db/connection.js';
 import { manufacturers, families, materials, finishes, filaments, counters } from '../db/schema.js';
+import { deleteCatalog } from '../catalogs/manage.js';
+import { deleteFilament } from './manage.js';
 import { saveWithCatalogs } from './deferred-catalogs.js';
 let c: Connection;
 const proposed = {
@@ -75,4 +77,15 @@ it('families stay within their manufacturer; edits preserve identity and availab
 	expect(edit.id).toBe(first.id);
 	expect(edit.createdAt).toBe(first.createdAt);
 	expect(edit.available).toBe(first.available);
+});
+
+it('frees catalog relationships without reusing a deleted filament code', () => {
+	const first = saveWithCatalogs(c, undefined, proposed).item!;
+	const manufacturer = c.db.select().from(manufacturers).get()!;
+	expect(() => deleteCatalog(c, 'families', first.familyId)).toThrow();
+	expect(deleteFilament(c, first.code)?.code).toBe(first.code);
+	expect(deleteFilament(c, first.code)).toBeUndefined();
+	expect(deleteCatalog(c, 'families', first.familyId).changes).toBe(1);
+	expect(deleteCatalog(c, 'manufacturers', manufacturer.id).changes).toBe(1);
+	expect(saveWithCatalogs(c, undefined, proposed).item!.code).toBe('FIL-002');
 });

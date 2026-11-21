@@ -23,7 +23,7 @@ Para usar datos reales, no inicies el servidor con `DATABASE_PATH=./data/demo.db
 1. Entra a Configuración y crea fabricantes, familias, materiales y acabados. También puedes proponerlos desde cada selector de «Nuevo filamento»: escribe el nombre y elige «Crear…». El badge «Nuevo» indica que se creará al guardar el filamento; cancelar o fallar la validación no deja valores sueltos.
 2. Abre Nuevo filamento. En un único control por campo, busca/elige fabricante, una familia de ese fabricante, material y acabado, o propone un valor nuevo. Escribe el nombre del color, el HEX o color visual y opcionalmente ID externo y notas.
 3. Guarda. Se asigna automáticamente el código FIL y se abre la ficha. Los posibles duplicados se advierten y necesitan confirmación; no se prohíben casos legítimos.
-4. Desde la ficha puedes editar los datos y cambiar la disponibilidad. Los filamentos nuevos comienzan disponibles; la edición no incluye otro control de disponibilidad. Nunca se elimina un filamento ni se modifica su código o fecha de creación.
+4. Desde la ficha puedes editar los datos y cambiar la disponibilidad. Los filamentos nuevos comienzan disponibles; la edición no incluye otro control de disponibilidad. Usa Eliminar filamento en la ficha para borrar un registro de forma definitiva. La confirmación muestra su nombre y código. El código eliminado no se reutiliza. La edición conserva el código y la fecha de creación.
 
 Renombrar valores de catálogo actualiza sus usos globalmente. Eliminar solo está permitido si no existen familias/filamentos que los referencien. El contador muestra familias para fabricantes y filamentos para los demás catálogos.
 

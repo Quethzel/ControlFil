@@ -60,3 +60,11 @@ export function setAvailability(c: Connection, code: string, available: boolean)
 		.returning()
 		.get();
 }
+
+export function deleteFilament(c: Connection, code: string) {
+	return c.db
+		.delete(filaments)
+		.where(eq(filaments.code, code))
+		.returning({ code: filaments.code })
+		.get();
+}

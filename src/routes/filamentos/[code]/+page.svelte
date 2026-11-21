@@ -7,6 +7,7 @@
 	import SavedToast from '#lib/components/SavedToast.svelte';
 	import type { PageData } from './$types';
 	let saveCount = $state(0);
+	let deleteDialog = $state<HTMLDialogElement>();
 	afterNavigate(() => {
 		const url = new URL(window.location.href);
 		if (!data.admin || !url.searchParams.has('saved')) return;
@@ -36,6 +37,13 @@
 				{#snippet actions()}
 					<div class="detail-actions">
 						<a class="primary" href={`/admin/filamentos/${data.item.code}`}>Editar</a>
+						<button
+							type="button"
+							class="outline-button delete-button"
+							onclick={() => deleteDialog?.showModal()}
+						>
+							Eliminar filamento
+						</button>
 					</div>
 				{/snippet}
 			</FilamentDetails>
@@ -43,4 +51,45 @@
 			<FilamentDetails item={data.item} full />
 		{/if}
 	</div>
+	{#if data.admin}
+		<dialog
+			bind:this={deleteDialog}
+			aria-labelledby="delete-title"
+			aria-describedby="delete-description"
+		>
+			<h2 id="delete-title">Eliminar filamento</h2>
+			<p id="delete-description">
+				Se eliminará definitivamente <strong>{data.item.colorName}</strong> ({data.item.code}).
+			</p>
+			<div class="delete-actions">
+				<form method="dialog"><button class="outline-button">Cancelar</button></form>
+				<form method="POST" action={`?/remove&returnTo=${encodeURIComponent(data.returnTo)}`}>
+					<input type="hidden" name="confirmCode" value={data.item.code} />
+					<button class="outline-button delete-button">Eliminar definitivamente</button>
+				</form>
+			</div>
+		</dialog>
+	{/if}
 </main>
+
+<style>
+	.detail-actions,
+	.delete-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+	dialog {
+		width: min(440px, calc(100% - 32px));
+		padding: 24px;
+		border: 1px solid var(--border);
+		border-radius: 4px;
+		color: inherit;
+	}
+	dialog h2 {
+		font-size: 22px;
+	}
+	.delete-button {
+		color: #a12720;
+	}
+</style>
