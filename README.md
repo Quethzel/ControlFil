@@ -14,7 +14,7 @@ SvelteKit + TypeScript, SQLite, Drizzle, Vitest, una cuenta administrativa con s
 
 ## Estado
 
-Backlog publicado: 20 Issues, 18 de software repartidos entre cinco hitos y 2 de la línea física sin milestone. La base de datos y el catálogo público están implementados en la rama de desarrollo: cuadrícula, tabla, búsqueda, filtros, similitud OKLab, vista rápida y ficha completa. La administración local permite crear cuenta, iniciar sesión, gestionar catálogos y crear/editar filamentos. Respaldos y despliegue Raspberry Pi siguen pendientes.
+Backlog publicado: 20 Issues, 18 de software repartidos entre cinco hitos y 2 de la línea física sin milestone. La base de datos y el catálogo público están integrados en `main`: cuadrícula, tabla, búsqueda, filtros, similitud OKLab, vista rápida y ficha completa. La administración local permite crear cuenta, iniciar sesión, gestionar catálogos y crear/editar filamentos. 11 Issues de funcionalidades implementadas y verificadas localmente están cerrados; 9 siguen abiertos. CF-14 (respaldo/restauración JSON), Docker y despliegue en Raspberry Pi siguen pendientes.
 
 El [modelo y diseño aprobados](docs/MODELO_Y_DISENO_V1.md) documenta las fuentes recuperadas. El backlog conserva separadas las decisiones originales, los criterios de implementación y las tareas aún pendientes.
 
@@ -69,4 +69,4 @@ La versión se define en `package.json`. Vite la incorpora al compilar y el pie 
 
 ## Próximos pasos
 
-Ver [decisiones](docs/DECISIONES.md) y [base de datos](docs/BASE_DE_DATOS.md). CF-01 mantiene pendiente el cotejo de los requisitos funcionales restantes; modelo y diseño ya se recuperaron. Docker y las pruebas en Raspberry Pi están pendientes; la aplicación todavía no es el MVP.
+Ver [decisiones](docs/DECISIONES.md) y [base de datos](docs/BASE_DE_DATOS.md). CF-01 mantiene pendiente el cotejo de los requisitos funcionales restantes; modelo y diseño ya se recuperaron. CF-02 y CF-04 a CF-13 ya están completados e integrados en `main`. CF-01 (cotejo restante), CF-03 (verificación Raspberry Pi), CF-14 (respaldo/restauración), CF-15 a CF-18 (despliegue y release), CF-19 y CF-20 (línea física) permanecen abiertos. Próxima prioridad: CF-14, sin iniciar todavía su implementación. Docker y las pruebas en Raspberry Pi están pendientes; la aplicación todavía no es el MVP.
