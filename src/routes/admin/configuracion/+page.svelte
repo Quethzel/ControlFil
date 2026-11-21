@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import Breadcrumbs from '#lib/components/Breadcrumbs.svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	const sections = [
@@ -11,10 +12,16 @@
 	let active = $state('manufacturers');
 </script>
 
-<svelte:head><title>Configuración · ControlFil</title></svelte:head>
+<svelte:head><title>Configuración de filamentos · ControlFil</title></svelte:head>
 <main class="admin-page">
-	<a class="back-link" href="/">Volver al catálogo</a>
-	<h1>Configuración</h1>
+	<Breadcrumbs
+		items={[
+			{ label: 'Catálogo', href: '/' },
+			{ label: 'Configuración' },
+			{ label: 'Configuración de filamentos' }
+		]}
+	/>
+	<h1>Configuración de filamentos</h1>
 	<p>
 		Organiza los valores que utilizarás al crear filamentos. Renombrarlos actualiza todo el
 		catálogo.
@@ -90,38 +97,5 @@
 						</form>
 					</div>{/each}
 			</section>{/if}{/each}
-	<section class="admin-section narrow">
-		<h2>Cambiar contraseña</h2>
-		<p>Al cambiarla se cerrarán todas las sesiones.</p>
-		<form method="POST" action="?/password" class="admin-form">
-			<label
-				>Contraseña actual<input
-					type="password"
-					name="current"
-					autocomplete="current-password"
-					required
-					maxlength="200"
-				/></label
-			><label
-				>Contraseña nueva<input
-					type="password"
-					name="next"
-					autocomplete="new-password"
-					required
-					minlength="12"
-					maxlength="200"
-				/></label
-			><label
-				>Repite la nueva contraseña<input
-					type="password"
-					name="confirm"
-					autocomplete="new-password"
-					required
-					minlength="12"
-					maxlength="200"
-				/></label
-			><button>Cambiar contraseña</button>
-		</form>
-	</section>
 	<p class="muted">ControlFil 0.0.1 · Respaldos: pendientes de implementación.</p>
 </main>

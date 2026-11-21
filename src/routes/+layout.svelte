@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SettingsMenu from '#lib/components/SettingsMenu.svelte';
 	import favicon from '#lib/assets/favicon.svg';
 	import '#lib/styles/app.css';
 	import type { LayoutProps } from './$types';
@@ -16,9 +17,7 @@
 			><img src={favicon} alt="" />ControlFil</a
 		>
 		<nav class="header-nav" aria-label="Principal">
-			{#if data.admin}<a href="/admin/filamentos/nuevo">Nuevo filamento</a><a
-					href="/admin/configuracion">Configuración</a
-				>
+			{#if data.admin}<a href="/admin/filamentos/nuevo">Nuevo filamento</a><SettingsMenu />
 				<form method="POST" action="/admin/logout">
 					<button class="text-button">Salir</button>
 				</form>{:else}<a href="/admin/login">Administración</a>{/if}

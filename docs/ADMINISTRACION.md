@@ -31,7 +31,7 @@ Renombrar valores de catálogo actualiza sus usos globalmente. Eliminar solo est
 
 - Contraseña con Argon2id; tokens aleatorios de 256 bits, guardados como SHA-256 en SQLite.
 - Cookie HttpOnly, SameSite Strict, Secure cuando el servidor usa HTTPS. El modo HTTP local es compatible con el entorno aprobado; no se han realizado pruebas de despliegue en Raspberry Pi.
-- Caducidad absoluta de siete días. Salir revoca la sesión en servidor. Cambiar contraseña en Configuración revoca todas las sesiones.
+- Caducidad absoluta de siete días. Salir revoca la sesión en servidor. Cambiar la contraseña desde Configuración → Cuenta revoca todas las sesiones.
 - Máximo de cinco intentos de acceso por dirección en quince minutos, con contador persistente. Comprobación de origen en escrituras y autorización en rutas administrativas y disponibilidad.
 - Migración aditiva `0001_living_centennial.sql`: admin_account, sessions, setup_tokens y login_attempts. No elimina ni reinicia el catálogo o la numeración FIL.
 
