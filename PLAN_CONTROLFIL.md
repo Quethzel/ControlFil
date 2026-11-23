@@ -170,3 +170,19 @@ Las tareas permanecen abiertas hasta integrar la rama y registrar la evidencia d
 ### Ajuste UX de selectores — 19 de noviembre de 2026
 
 CF-13 incorpora la mejora aprobada: selector único con búsqueda y opción Crear, badge Nuevo y creación diferida con el filamento. Se elimina el formulario auxiliar inferior. Transacción completa, reutilización de coincidencias al guardar y rollback ante error o advertencia de duplicado. Las tareas y el PR siguen pendientes de revisión/integración.
+
+## Extensión del backlog — despliegue y automatización (22 de noviembre de 2026)
+
+**Decisión de infraestructura:** `studio-pi` es una Raspberry Pi 4 ARM64 compartida para varias aplicaciones. FILBASE debe desplegarse como **proyecto Docker Compose independiente**, con datos SQLite persistentes y sin afectar los contenedores de otras aplicaciones. En el MVP, los despliegues serán **manuales, versionados y controlados**; no se habilitan actualizaciones automáticas.
+
+| Issue | Alcance | Clasificación |
+|---|---|---|
+| [CF-15 — #15](https://github.com/Quethzel/ControlFil/issues/15) | Imagen ARM64/AMD64, Compose aislado, persistencia de SQLite/WAL, configuración, reinicio, salud, tags versionados y despliegue manual reproducible | H5, **Ready** |
+| [CF-16 — #16](https://github.com/Quethzel/ControlFil/issues/16) | Respaldo consistente, migraciones, actualización y recuperación de datos | H5, pendiente |
+| [CF-24 — #24](https://github.com/Quethzel/ControlFil/issues/24) | Automatizar validaciones, build y publicación de imágenes multiarquitectura versionadas mediante GitHub Actions | **Backlog posterior al MVP**, sin milestone |
+| [CF-25 — #25](https://github.com/Quethzel/ControlFil/issues/25) | Evaluar y eventualmente implementar actualizaciones automáticas seguras con controles de migración, backup, salud y recuperación | **Backlog posterior al MVP**, sin milestone |
+
+CF-24 depende de CF-15. CF-25 depende de CF-15, CF-16 y CF-24, además de una versión estable validada (CF-17/18); su registro no implica autorización para activar actualizaciones automáticas. No se instalará Watchtower ni se configurarán actualizaciones desatendidas durante el MVP.
+
+El contador histórico de 20 Issues y las instantáneas de avance más antiguas en este documento son registros de su fecha original, **no el total vigente**. Al 22 de noviembre se incorporan estos dos Issues nuevos; los números #21–#23 corresponden a Pull Requests y no a IDs CF. Los estados visuales de GitHub Project requieren sincronización en el tablero y no se dan por modificados por esta documentación.
+
