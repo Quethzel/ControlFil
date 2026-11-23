@@ -186,3 +186,18 @@ CF-24 depende de CF-15. CF-25 depende de CF-15, CF-16 y CF-24, además de una ve
 
 El contador histórico de 20 Issues y las instantáneas de avance más antiguas en este documento son registros de su fecha original, **no el total vigente**. Al 22 de noviembre se incorporan estos dos Issues nuevos; los números #21–#23 corresponden a Pull Requests y no a IDs CF. Los estados visuales de GitHub Project requieren sincronización en el tablero y no se dan por modificados por esta documentación.
 
+
+## Avance de despliegue y nuevas mejoras — 22 de noviembre de 2026
+
+**CF-15 completado e integrado:** [PR #26](https://github.com/Quethzel/ControlFil/pull/26) fusionado a `main` mediante squash (commit `2aba05c`); [Issue #15](https://github.com/Quethzel/ControlFil/issues/15) cerrado. Primera compilación real ARM64 falló por falta de toolchain Python/Make/C++ y se corrigió en `b97331c`. La reconstrucción en Raspberry Pi 4 `studio-pi`, Debian 13 ARM64, Docker 29.10.0, Compose v5.8.0 fue exitosa. Contenedor `filbase:0.1.0` `healthy`, migraciones iniciales correctas, acceso desde Mac a través de LAN. Se creó un administrador, los filamentos `FIL-001` y `FIL-002`; tras recrear solo FILBASE se conservaron cuenta y catálogo, y el siguiente fue `FIL-003`. **AMD64 aún requiere prueba real**. El servidor aloja datos ficticios y no constituye despliegue productivo con respaldo y recuperación verificados.
+
+**Nuevos Issues:**
+
+| Identificador | GitHub | Prioridad y decisión |
+|---|---|---|
+| CF-23 | [#27 — Estabilizar dirección LAN de studio-pi](https://github.com/Quethzel/ControlFil/issues/27) | Requisito previo a release: preferir **reserva DHCP en router**, evaluar `studio-pi.local`/mDNS; VPN/Tailscale solo si aparece necesidad futura de acceso remoto, no para fijar IP local |
+| CF-24 | [#28 — Primer administrador desde la web](https://github.com/Quethzel/ControlFil/issues/28) | Mejora UX candidata al MVP, condicionada a **autorización inicial segura** que impida apropiación por un visitante de la LAN; no abrir bootstrap simplemente porque no existe administrador |
+
+**Dependencias actualizadas:** CF-16 debe cubrir respaldo consistente antes de migraciones que se ejecutan al arrancar contenedores. CF-17 ya tiene evidencia parcial desde Mac, pendiente iPad y teléfono. CF-18 requiere estabilidad LAN (CF-23); se decidirá si CF-24 entra al MVP tras seleccionar su mecanismo de seguridad. Los workflows automatizados siguen en [CF-21/#24](https://github.com/Quethzel/ControlFil/issues/24) y [CF-22/#25](https://github.com/Quethzel/ControlFil/issues/25), posteriores al MVP. Nota: los identificadores **CF** no siempre coinciden con los números **#** de GitHub debido a los Pull Requests.
+
+La asignación de nuevos Issues al tablero y sus estados Kanban (Backlog, Ready, etc.) deben confirmarse en GitHub Projects; documentar aquí no modifica automáticamente el tablero.
