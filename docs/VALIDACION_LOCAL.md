@@ -65,3 +65,11 @@ Se corrigió durante la prueba el consumo del indicador de guardado mediante el 
 ## Detalle compacto y footer — 19 de noviembre de 2026
 
 Tipos sin errores/advertencias y compilación correcta. Chrome con aplicación compilada y SQLite temporal en 1440 × 1000 y 390 × 844: sin título «Ficha de filamento», encabezado principal único con el nombre y navegación mediante «Editar». Medición del footer en acceso/catálogo/ficha/formulario/configuración: borde inferior al final de la ventana o documento según longitud, siempre después del contenido, sin posición fija, solapamientos, desbordamiento ni errores de ejecución. Capturas de página corta, ficha en escritorio y ficha móvil revisadas fuera del repositorio. Browser plugin not available; Playwright/Chrome. Sin cambios de datos ni nuevas pruebas unitarias para este ajuste visual.
+
+## Empaquetado Docker — 22 de noviembre de 2026
+
+Rama `feat/docker-deployment`, macOS ARM64. `npm run check` finalizó con 0 errores y 0 advertencias; `npm test` aprobó 36 pruebas en 6 archivos, incluidas 3 comprobaciones de regresión del empaquetado; `npm run build` generó correctamente la aplicación con adapter-node. `compose.yaml` se validó como YAML y `docker-entrypoint.sh` con `sh -n`.
+
+Se reprodujo por separado el contenido de runtime con `npm ci --omit=dev --ignore-scripts`, reconstrucción explícita de `better-sqlite3` y Argon2, y una base SQLite temporal. `node --import tsx scripts/migrate.ts` aplicó las tres migraciones y creó la base fuera del repositorio. Esta prueba detectó y corrigió que el script `prepare` no puede ejecutarse en una instalación sin dependencias de desarrollo.
+
+Docker Engine y Compose no están instalados en este Mac (`docker: command not found`), por lo que no se ejecutaron `docker compose config`, build de imagen, healthcheck ni recreación de contenedor. Tampoco se validaron imágenes Linux AMD64 o ARM64 ni se accedió a `studio-pi`. La persistencia de cuenta, catálogo y contador dentro de un contenedor recreado permanece como validación obligatoria en un entorno Docker compatible; no se afirma como ejecutada.

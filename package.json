@@ -35,7 +35,6 @@
     "prettier-plugin-svelte": "^4.1.1",
     "svelte": "^5.57.2",
     "svelte-check": "^4.6.0",
-    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vite": "^8.3.0",
     "vitest": "^4.1.8"
@@ -45,6 +44,7 @@
     "argon2": "^0.45.2",
     "better-sqlite3": "^13.1.1",
     "drizzle-orm": "^0.45.4",
+    "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "engines": {
