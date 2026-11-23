@@ -36,7 +36,14 @@ docker compose --env-file .env.docker logs --tail=100 app
 curl --fail http://<IP_LAN>:<PUERTO>/health
 ```
 
-El build usa Node 22.17.0 sobre Debian Linux en etapas separadas. `npm ci` compila o descarga `better-sqlite3` y Argon2 dentro de la arquitectura Linux objetivo; `.dockerignore` impide copiar `node_modules` o binarios del Mac. El entrypoint aplica las migraciones versionadas antes de iniciar el servidor. Si fallan, el servidor no arranca.
+El build usa Node 22.17.0 sobre Debian Linux en etapas separadas. Las etapas de compilación instalan Python 3, Make y `g++` para que `node-gyp` pueda compilar `better-sqlite3` y Argon2 cuando no haya binarios precompilados para ARM64 o AMD64. La etapa final recibe únicamente las dependencias ya construidas y no contiene ese toolchain. `.dockerignore` impide copiar `node_modules` o binarios del Mac. El entrypoint aplica las migraciones versionadas antes de iniciar el servidor. Si fallan, el servidor no arranca.
+
+Si se repite un build que falló antes de instalar el toolchain, fuerza la reconstrucción de las etapas afectadas:
+
+```sh
+docker compose --env-file .env.docker build --pull --no-cache app
+docker compose --env-file .env.docker up -d app
+```
 
 Después crea la primera cuenta desde el mismo contenedor, para usar exactamente la base persistente configurada:
 

@@ -7,11 +7,28 @@ describe('Docker production packaging', () => {
 	it('builds native dependencies inside Linux and excludes host artifacts', () => {
 		const dockerfile = read('Dockerfile');
 		const dockerignore = read('.dockerignore');
+		const runtimeStage = dockerfile.split(
+			'FROM node:${NODE_VERSION}-bookworm-slim AS runtime'
+		)[1];
 
-		expect(dockerfile).toContain('FROM node:${NODE_VERSION}-bookworm-slim AS build');
+		expect(dockerfile).toContain('FROM node:${NODE_VERSION}-bookworm-slim AS native-build-base');
+		expect(dockerfile).toContain(
+			'apt-get install --yes --no-install-recommends python3 make g++'
+		);
+		expect(dockerfile).toContain('rm -rf /var/lib/apt/lists/*');
+		expect(dockerfile).toContain('FROM native-build-base AS build');
+		expect(dockerfile).toContain('FROM native-build-base AS production-dependencies');
 		expect(dockerfile).toContain('npm ci');
 		expect(dockerfile).toContain('npm ci --omit=dev --ignore-scripts');
 		expect(dockerfile).toContain('npm rebuild better-sqlite3 argon2');
+		expect(dockerfile).toContain(
+			'COPY --from=production-dependencies /app/node_modules ./node_modules'
+		);
+		expect(dockerfile).toMatch(
+			/FROM node:\$\{NODE_VERSION\}-bookworm-slim AS runtime[\s\S]*USER node/
+		);
+		expect(runtimeStage).not.toContain('apt-get');
+		expect(runtimeStage).not.toContain('npm rebuild');
 		expect(dockerfile).toContain('chmod 755 /usr/local/bin/filbase-entrypoint');
 		expect(dockerignore).toMatch(/^node_modules$/m);
 		expect(dockerignore).toMatch(/^data$/m);
