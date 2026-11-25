@@ -1,4 +1,5 @@
 # Filbase
+
 Catálogo de filamentos y muestras físicas. MVP local en Raspberry Pi.
 
 ## Colaboración con agentes
@@ -63,7 +64,7 @@ Los comandos de desarrollo, migración y arranque leen `.env` si existe; `.env.e
 
 ## Docker y despliegue manual
 
-La imagen de producción y el proyecto Compose independiente conservan SQLite y sus archivos WAL/SHM en `./data`, fuera del ciclo de vida del contenedor. La guía [Despliegue manual con Docker Compose](docs/DESPLIEGUE_DOCKER.md) documenta configuración LAN, tags inmutables, primer despliegue, salud, inspección de versión, persistencia y reversión básica. CF-15 no publica imágenes ni despliega en `studio-pi`; tampoco configura automatizaciones.
+La imagen de producción y el proyecto Compose independiente conservan SQLite y sus archivos WAL/SHM en `./data`, fuera del ciclo de vida del contenedor. La guía [Despliegue, respaldo y recuperación con Docker Compose](docs/DESPLIEGUE_DOCKER.md) documenta configuración LAN, tags inmutables, respaldo SQLite consistente, actualización bloqueada por verificación, restauración explícita y recuperación desde copia externa. Los despliegues siguen siendo manuales; no se añaden Actions, Watchtower ni actualizaciones desatendidas.
 
 Si npm 10.9.2 falla con `edgesOut` al resolver dependencias, puede usarse `npm exec --yes --package=npm@11 -- npm ci` sin actualizar npm globalmente.
 
