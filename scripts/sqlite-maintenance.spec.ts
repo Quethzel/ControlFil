@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { migrateDatabase, openDatabase } from '../src/lib/server/db/connection.js';
 import { createBackup, restoreBackup, verifyBackup } from './sqlite-maintenance.js';
 
 let directory: string;
@@ -41,6 +42,28 @@ beforeEach(() => {
 afterEach(() => rmSync(directory, { recursive: true, force: true }));
 
 describe('respaldo operativo SQLite', () => {
+	it('consolida un WAL abierto y verifica los índices casefold de FILBASE', async () => {
+		const path = join(directory, 'filbase.db');
+		const connection = openDatabase(path);
+		try {
+			migrateDatabase(connection);
+			connection.sqlite.prepare('INSERT INTO manufacturers (name) VALUES (?)').run('Ficticio');
+			expect(existsSync(path + '-wal')).toBe(true);
+			const result = await createBackup({
+				databasePath: path,
+				backupDirectory,
+				appVersion: '0.1.0'
+			});
+			const copy = new Database(result.databasePath, { readonly: true });
+			try {
+				expect(copy.prepare('SELECT name FROM manufacturers').get()).toEqual({ name: 'Ficticio' });
+			} finally {
+				copy.close();
+			}
+		} finally {
+			connection.close();
+		}
+	});
 	it('crea copia consistente y verificable con esquema y metadatos', async () => {
 		const result = await createBackup({
 			databasePath,
@@ -126,5 +149,25 @@ describe('restauración operativa SQLite', () => {
 			})
 		).toThrow('SHA-256');
 		expect(valueAt(active)).toBe('vigente');
+	});
+
+	it('devuelve el WAL cuando falla el movimiento del SHM', async () => {
+		const result = await createBackup({ databasePath, backupDirectory, appVersion: '1.0.0' });
+		const active = join(directory, 'active.db');
+		createDatabase(active, 'vigente');
+		writeFileSync(`${active}-wal`, 'wal original');
+		const original = readFileSync(active);
+		mkdirSync(`${active}-shm`);
+		expect(() =>
+			restoreBackup({
+				backupPath: result.databasePath,
+				backupDirectory,
+				databasePath: active,
+				appVersion: '1.0.0',
+				appStopped: true
+			})
+		).toThrow('archivo regular');
+		expect(readFileSync(`${active}-wal`, 'utf8')).toBe('wal original');
+		expect(readFileSync(active)).toEqual(original);
 	});
 });

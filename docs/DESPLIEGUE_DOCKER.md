@@ -83,30 +83,31 @@ docker compose --env-file .env.docker up -d --force-recreate app
 
 Comprueba de nuevo el acceso, el catálogo y que el siguiente registro recibe el FIL posterior. `docker compose down` conserva los bind mounts; aun así, no uses opciones destructivas ni elimines `data/`. Esta prueba debe hacerse con datos ficticios o con un respaldo consistente conforme al futuro CF-16, nunca improvisando sobre datos reales.
 
+## Permisos de mantenimiento
+
+En studio-pi, ejecuta los scripts con `sudo` desde el checkout de confianza. El usuario del servicio sigue siendo `node` (UID/GID 1000 con la imagen y Docker sin remapeo). Comprueba el propietario de los montajes existentes con `sudo stat -c '%u:%g %a %n' data backups`. Para directorios **nuevos**, con ese mismo mapeo, usa `sudo install -d -m 0700 -o 1000 -g 1000 data backups`. Conserva permisos y propietario de la instalación vigente. Con remapeo de usuarios, usa el UID/GID correspondiente en el host.
+
 ## Respaldo operativo SQLite
 
 El respaldo JSON de la administración conserva el catálogo, pero no la cuenta, sesiones ni todo el estado interno. Para operación y recuperación usa el respaldo SQLite de CF-16:
 
 ```sh
-./scripts/backup.sh
+sudo ./scripts/backup.sh
 ```
 
-El script actúa exclusivamente sobre el proyecto Compose `filbase`. Ejecuta la Online Backup API de SQLite dentro del contenedor actual, por lo que incorpora las transacciones confirmadas aunque la base use WAL. Crea en `./backups` un `.db` único y su `.db.json`, con fecha UTC, versión de aplicación, versión SQLite, migraciones aplicadas, tamaño y SHA-256. Antes de informar éxito abre la copia y ejecuta `PRAGMA integrity_check` y `foreign_key_check`. Los archivos se crean con modo `0600` y el directorio con `0700`; los metadatos no contienen contraseñas, tokens ni filas del catálogo.
+El script actúa exclusivamente sobre el proyecto Compose `filbase`. Ejecuta la Online Backup API de SQLite en un contenedor auxiliar con la misma imagen y usuario no root, por lo que incorpora las transacciones confirmadas aunque la base use WAL. Crea en `./backups` un `.db` único y su `.db.json`, con fecha UTC, versión de aplicación, versión SQLite, migraciones aplicadas, tamaño y SHA-256. Antes de informar éxito abre la copia y ejecuta `PRAGMA integrity_check` y `foreign_key_check`. Los archivos se crean con modo `0600` y el directorio con `0700`; los metadatos no contienen contraseñas, tokens ni filas del catálogo.
 
 No muevas ni renombres por separado el `.db` y su `.json`. Para volver a verificar una copia desde la imagen activa:
 
 ```sh
-docker compose --project-name filbase --env-file .env.docker exec -T app \
-  node --import tsx scripts/sqlite-maintenance.ts verify \
-  --backup /app/backups/<archivo>.db
+sudo ./scripts/backup.sh --verify NOMBRE.db
 ```
 
-Un backup en `./backups` sigue estando en la misma microSD. Después de verificarlo, conserva una segunda copia fuera del equipo, incluyendo ambos archivos. Por ejemplo, desde el Mac, ajustando host y ruta:
+Un backup en `./backups` sigue estando en la misma microSD. Después de verificarlo, conserva una segunda copia fuera del equipo, incluyendo ambos archivos. Si admin no puede leer el par, prepara una copia de transferencia fuera de los montajes, en un directorio privado de admin, con `sudo install -m 0600 -o admin` para cada archivo. Desde el Mac:
 
 ```sh
-scp studio-pi:/ruta/de/filbase/backups/<archivo>.db ~/Backups/Filbase/
-scp studio-pi:/ruta/de/filbase/backups/<archivo>.db.json ~/Backups/Filbase/
-shasum -a 256 ~/Backups/Filbase/<archivo>.db
+scp studio-pi:RUTA_PRIVADA/NOMBRE.db studio-pi:RUTA_PRIVADA/NOMBRE.db.json ~/Backups/Filbase/
+shasum -a 256 ~/Backups/Filbase/NOMBRE.db
 ```
 
 Compara el resultado con `sha256` en el JSON. Para disco externo, copia igualmente el par y expulsa el medio de forma segura. No registres el contenido del respaldo en Git.
@@ -115,7 +116,7 @@ Compara el resultado con `sha256` en el JSON. Para disco externo, copia igualmen
 
 1. Conserva disponibles la imagen/tag actual y el repositorio en el commit correspondiente.
 2. Edita `.env.docker` con `FILBASE_VERSION` y `FILBASE_IMAGE` de destino. El tag debe ser inmutable.
-3. Para una imagen construida desde este checkout ejecuta `./scripts/deploy.sh local`. Para una imagen publicada, ejecuta `./scripts/deploy.sh registry`.
+3. Para una imagen construida desde este checkout ejecuta `sudo ./scripts/deploy.sh local`. Para una imagen publicada, ejecuta `sudo ./scripts/deploy.sh registry`.
 
 El script valida Compose, identifica las versiones actual y destino, crea y verifica obligatoriamente un respaldo con el contenedor todavía en la versión actual y solo después ejecuta `build` o `pull` y recrea `app`. `registry` hace `pull app`; `local` construye sin intentar descargar una imagen local inexistente. Nunca ejecuta `down`, no usa `sudo` y fija `--project-name filbase`, de modo que no actúa sobre otros proyectos Docker.
 
@@ -133,15 +134,15 @@ Si la aplicación no alcanza `healthy` o una migración falla:
 La restauración completa reemplaza cuenta, sesiones, catálogo, contador y esquema. Requiere el par de backup dentro de `backups/`, la imagen local compatible y confirmación textual:
 
 ```sh
-./scripts/restore.sh backups/filbase-<version>-<fecha>.db <version>
+sudo ./scripts/restore.sh backups/filbase-<version>-<fecha>.db <version>
 ```
 
-El script comprueba que los metadatos exigen esa misma versión, verifica que la imagen compatible está disponible, solicita escribir `RESTAURAR <archivo>`, crea y verifica otro respaldo de la instalación vigente y detiene únicamente `app`. Después valida de nuevo SHA-256, integridad, relaciones y migraciones; copia a un temporal, aparta el `.db` vigente con sufijo `.pre-restore-<fecha>`, instala la copia y elimina los antiguos `-wal`/`-shm`. El servicio queda detenido: revisa el resultado, fija `.env.docker` a la versión compatible y arráncalo deliberadamente.
+El script comprueba que los metadatos exigen esa misma versión, verifica que la imagen compatible está disponible, solicita escribir `RESTAURAR <archivo>`, crea y verifica otro respaldo de la instalación vigente después de detener únicamente el contenedor identificado por sus montajes. Después valida de nuevo SHA-256, integridad, relaciones y migraciones; copia a un temporal, aparta el `.db` vigente con sufijo `.pre-restore-<fecha>`, aparta también los auxiliares WAL/SHM/journal y publica la copia con un renombrado atómico. Si falla antes de publicar, devuelve los auxiliares y mantiene el servicio detenido. El servicio queda detenido: revisa el resultado, fija `.env.docker` a la versión compatible y arráncalo deliberadamente.
 
 ```sh
-docker compose --project-name filbase --env-file .env.docker up -d --no-deps app
-docker compose --project-name filbase --env-file .env.docker ps
-docker compose --project-name filbase --env-file .env.docker logs --tail=100 app
+sudo docker compose --project-name filbase --env-file .env.docker up -d --no-deps app
+sudo docker compose --project-name filbase --env-file .env.docker ps
+sudo docker compose --project-name filbase --env-file .env.docker logs --tail=100 app
 ```
 
 Comprueba inicio de sesión, catálogo, `FIL-001`–`FIL-003` y que el siguiente alta de prueba recibe el número siguiente esperado. Si se desconoce qué aplicación corresponde al backup, no restaures: recupera primero el tag indicado en los metadatos. La herramienta falla de forma segura ante una versión diferente; una imagen anterior por sí sola nunca se presenta como rollback del esquema.
@@ -152,20 +153,21 @@ Comprueba inicio de sesión, catálogo, `FIL-001`–`FIL-003` y que el siguiente
 2. Crea `.env.docker`, `data/` vacío y `backups/`; no arranques todavía FILBASE.
 3. Construye u obtiene la imagen versionada sin ejecutar contenedores ni migraciones.
 4. Copia desde el medio externo el `.db` y `.db.json` a `backups/` y compara SHA-256.
-5. Confirma que `data/` no contiene `controlfil.db`, `controlfil.db-wal` ni `controlfil.db-shm` y ejecuta `./scripts/restore.sh backups/<archivo>.db <version> --empty`. Esta excepción explícita solo se admite para un directorio nuevo; se niega si encuentra una base existente.
+5. Confirma que `data/` no contiene `controlfil.db`, `controlfil.db-wal` ni `controlfil.db-shm` y ejecuta `sudo ./scripts/restore.sh backups/<archivo>.db <version> --empty`. Esta excepción explícita solo se admite para un directorio nuevo; se niega si encuentra una base existente.
 6. Arranca y verifica cuenta, catálogo y contador.
 
 ### Restauración de prueba aislada (FIL-001, FIL-002 y FIL-003)
 
-No uses la carpeta de la instalación actual. En otro directorio temporal de `studio-pi`, copia el checkout del tag compatible, el par de backup y crea una `.env.docker` con otro puerto, por ejemplo `3300`, y otro origen. Como Compose fija el nombre `filbase`, no ejecutes esta prueba mientras la instalación real esté activa con los scripts operativos: para aislamiento real usa una VM/host de prueba o una copia del Compose con nombre de proyecto, rutas y puerto distintos revisada manualmente. La opción recomendada es hacer esta validación en un host/VM temporal:
+En un checkout temporal separado, configura `127.0.0.1:3300` y su origen en `.env.docker`. Usa un nombre de proyecto exclusivo como `filbase-test-restauracion`. Prepara directorios nuevos, copia el par ficticio a `backups/` con propietario del usuario del contenedor y verifica las rutas antes de arrancar.
 
-1. Copia únicamente el backup de datos ficticios a `backups/`; deja `data/` vacío.
-2. Construye u obtén la imagen exacta sin arrancarla.
-3. Con `data/` vacío, ejecuta `restore.sh backups/<archivo>.db <version> --empty` sobre la copia.
-4. Arranca el entorno aislado, inicia sesión con la cuenta ficticia y comprueba `FIL-001`, `FIL-002`, `FIL-003`.
-5. Crea un cuarto filamento ficticio y verifica `FIL-004`; después elimina por completo solo el entorno temporal.
+```sh
+sudo docker compose -p filbase-test-restauracion --env-file .env.docker config
+# Sustituye NOMBRE.db y VERSION por los valores reales del respaldo.
+sudo FILBASE_PROJECT=filbase-test-restauracion ./scripts/restore.sh backups/NOMBRE.db VERSION --empty
+sudo docker compose -p filbase-test-restauracion --env-file .env.docker up -d --no-deps app
+```
 
-La prueba nunca debe montar ni enlazar la ruta `data/` de la instalación actual. Antes de cada comando, confirma con `docker compose config` las rutas, puerto y nombre de proyecto efectivos.
+Confirma cuenta, `FIL-001`–`FIL-003` y la asignación de `FIL-004` en la instancia aislada. `--empty` exige ausencia de contenedor para ese proyecto y ausencia de base y auxiliares. Los scripts rechazan contenedores cuyos montajes pertenecen a otro checkout.
 
 ## Reversión de imagen
 

@@ -53,7 +53,7 @@ describe('Docker production packaging', () => {
 	it('keeps maintenance scripts scoped to FILBASE and orders safety gates first', () => {
 		for (const script of ['backup.sh', 'deploy.sh', 'restore.sh']) {
 			const contents = read(`scripts/${script}`);
-			expect(contents).toContain('--project-name filbase');
+			expect(contents).toContain('maintenance-common.sh');
 			expect(contents).not.toContain('docker compose down');
 			expect(contents).not.toContain('sudo');
 		}
@@ -63,7 +63,9 @@ describe('Docker production packaging', () => {
 		expect(deploy.indexOf('scripts/backup.sh')).toBeLessThan(deploy.indexOf(' up -d'));
 		const restore = read('scripts/restore.sh');
 		expect(restore).toContain('RESTAURAR');
-		expect(restore.indexOf('scripts/backup.sh')).toBeLessThan(restore.indexOf(' stop app'));
+		expect(restore.indexOf('docker stop "$container"')).toBeLessThan(
+			restore.indexOf('scripts/backup.sh')
+		);
 		expect(restore).toContain('--empty requiere data/ sin una base FILBASE');
 	});
 });

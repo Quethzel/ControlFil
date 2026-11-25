@@ -1,9 +1,13 @@
 import Database from 'better-sqlite3';
+import { readMigrationFiles } from 'drizzle-orm/migrator';
 import { createHash } from 'node:crypto';
 import {
 	chmodSync,
 	copyFileSync,
 	existsSync,
+	constants,
+	linkSync,
+	lstatSync,
 	mkdirSync,
 	readFileSync,
 	renameSync,
@@ -32,7 +36,7 @@ export type BackupMetadata = {
 };
 
 function assertRegularFile(path: string) {
-	const stat = statSync(path);
+	const stat = lstatSync(path);
 	if (!stat.isFile()) throw new Error(`No es un archivo regular: ${path}`);
 }
 
@@ -53,6 +57,9 @@ function migrations(database: Database.Database) {
 }
 
 function verifyOpenDatabase(database: Database.Database) {
+	database.function('casefold', { deterministic: true }, (value) =>
+		String(value).normalize('NFC').trim().toLocaleLowerCase('es')
+	);
 	const integrity = database.pragma('integrity_check') as Array<{ integrity_check: string }>;
 	if (integrity.length !== 1 || integrity[0]?.integrity_check !== 'ok') {
 		throw new Error(`SQLite integrity_check falló: ${JSON.stringify(integrity)}`);
@@ -80,6 +87,10 @@ export function readMetadata(metadataPath: string): BackupMetadata {
 export function verifyBackup(databasePath: string, metadataPath = `${databasePath}.json`) {
 	assertRegularFile(databasePath);
 	assertRegularFile(metadataPath);
+	for (const suffix of ['-wal', '-shm', '-journal']) {
+		if (existsSync(databasePath + suffix))
+			throw new Error('El respaldo contiene archivos auxiliares SQLite.');
+	}
 	const metadata = readMetadata(metadataPath);
 	if (basename(databasePath) !== metadata.databaseFile)
 		throw new Error('Los metadatos corresponden a otro archivo de base de datos.');
@@ -136,8 +147,9 @@ export async function createBackup(options: {
 
 	try {
 		chmodSync(target, 0o600);
-		const copy = new Database(target, { readonly: true, fileMustExist: true });
+		const copy = new Database(target, { fileMustExist: true });
 		try {
+			copy.pragma('journal_mode = DELETE');
 			verifyOpenDatabase(copy);
 		} finally {
 			copy.close();
@@ -205,30 +217,39 @@ export function restoreBackup(options: {
 	if (existsSync(temporary) || existsSync(displaced))
 		throw new Error('Ya existe un archivo de recuperación con ese nombre.');
 
-	copyFileSync(backupPath, temporary, 0);
-	chmodSync(temporary, 0o600);
-	const candidate = new Database(temporary, { readonly: true, fileMustExist: true });
+	const moved: Array<[string, string]> = [];
+	let preserved = false;
 	try {
-		verifyOpenDatabase(candidate);
-	} finally {
-		candidate.close();
-	}
-
-	let movedCurrent = false;
-	try {
+		copyFileSync(backupPath, temporary, constants.COPYFILE_EXCL);
+		chmodSync(temporary, 0o600);
+		if (sha256(temporary) !== metadata.sha256) throw new Error('La copia temporal cambió.');
 		if (existsSync(databasePath)) {
-			renameSync(databasePath, displaced);
-			movedCurrent = true;
+			linkSync(databasePath, displaced);
+			preserved = true;
 		}
+		for (const suffix of ['-wal', '-shm', '-journal']) {
+			const original = databasePath + suffix;
+			if (!existsSync(original)) continue;
+			assertRegularFile(original);
+			const saved = displaced + suffix;
+			if (existsSync(saved)) throw new Error(`Ya existe ${saved}.`);
+			renameSync(original, saved);
+			moved.push([original, saved]);
+		}
+		// Último paso modificador: si falla, la base original permanece en su ruta.
 		renameSync(temporary, databasePath);
-		rmSync(`${databasePath}-wal`, { force: true });
-		rmSync(`${databasePath}-shm`, { force: true });
-		return { databasePath, displacedPath: movedCurrent ? displaced : null, metadata };
 	} catch (error) {
+		try {
+			for (const [original, saved] of moved.reverse()) renameSync(saved, original);
+		} catch {
+			throw new Error(
+				`No arrancar FILBASE: no se pudieron devolver los auxiliares. Revise ${displaced} y ${databasePath}.`
+			);
+		}
 		rmSync(temporary, { force: true });
-		if (movedCurrent && !existsSync(databasePath)) renameSync(displaced, databasePath);
 		throw error;
 	}
+	return { databasePath, displacedPath: preserved ? displaced : null, metadata };
 }
 
 async function main() {
@@ -251,9 +272,20 @@ async function main() {
 		console.log(JSON.stringify(verifyBackup(value('--backup'))));
 		return;
 	}
-	if (command === 'restore') {
+	if (command === 'restore' || command === 'verify-compatible') {
+		const backup = value('--backup');
+		const actual = verifyBackup(backup).schema.migrations.map(({ hash, createdAt }) => [
+			hash,
+			createdAt
+		]);
+		const expected = readMigrationFiles({ migrationsFolder: 'drizzle' }).map(
+			({ hash, folderMillis }) => [hash, folderMillis]
+		);
+		if (JSON.stringify(actual) !== JSON.stringify(expected))
+			throw new Error('Las migraciones del respaldo no coinciden con la imagen seleccionada.');
+		if (command === 'verify-compatible') return;
 		const result = restoreBackup({
-			backupPath: value('--backup'),
+			backupPath: backup,
 			backupDirectory: value('--backup-directory'),
 			databasePath: value('--database'),
 			appVersion: value('--app-version'),
