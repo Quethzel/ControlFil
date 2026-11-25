@@ -187,4 +187,4 @@ Esto revierte solamente la imagen. No revierte migraciones ni datos y no promete
 
 Los scripts de CF-16 tienen pruebas automatizadas locales, pero su ejecución real con Docker, el ciclo actualización/recuperación, permisos de bind mounts y la restauración aislada siguen pendientes de validación en Linux ARM64 (`studio-pi`) y Linux AMD64.
 
-No se modifica ni despliega nada en `studio-pi` durante CF-15. Tampoco se incorporan Actions, publicación automática, Watchtower, actualizaciones desatendidas ni recuperación completa.
+No se modifica ni despliega nada en `studio-pi` durante CF-16. Tampoco se incorporan Actions, publicación automática, Watchtower ni actualizaciones desatendidas.

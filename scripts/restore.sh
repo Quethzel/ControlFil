@@ -16,7 +16,8 @@ fail() { printf '%s\n' "ERROR: $*" >&2; exit 1; }
 [ -f "$BACKUP" ] && [ -f "$BACKUP.json" ] || fail "Faltan el respaldo o sus metadatos."
 case "$BACKUP" in backups/*.db) ;; *) fail "El archivo debe ser un .db dentro de backups/." ;; esac
 
-metadata_version=$(node -e 'const fs=require("fs"); const m=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); process.stdout.write(String(m.appVersion||""))' "$BACKUP.json")
+metadata_version=$(sed -n 's/.*"appVersion": *"\([^"]*\)".*/\1/p' "$BACKUP.json")
+[ -n "$metadata_version" ] || fail "Los metadatos no declaran una versión de aplicación."
 [ "$metadata_version" = "$COMPATIBLE_VERSION" ] || fail "El respaldo requiere FILBASE $metadata_version, no $COMPATIBLE_VERSION."
 docker image inspect "$(sed -n 's/^FILBASE_IMAGE=//p' "$ENV_FILE" | tail -n 1):$COMPATIBLE_VERSION" >/dev/null 2>&1 || fail "La imagen compatible no está disponible localmente. Obtenga o construya el tag antes de restaurar."
 
