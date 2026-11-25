@@ -1,5 +1,7 @@
 <script lang="ts">
 	import Breadcrumbs from '#lib/components/Breadcrumbs.svelte';
+	import { readThemePreference, setThemePreference, type ThemePreference } from '#lib/theme.js';
+	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -8,6 +10,11 @@
 		{ key: 'username', label: 'Usuario', action: 'Editar' },
 		{ key: 'password', label: 'Contraseña', action: 'Cambiar contraseña' }
 	] as const;
+	let preference = $state<ThemePreference>();
+
+	onMount(() => {
+		preference = readThemePreference(document.documentElement);
+	});
 </script>
 
 <svelte:head><title>Cuenta · Filbase</title></svelte:head>
@@ -93,6 +100,29 @@
 			{/if}
 		</section>
 	{/each}
+	<section class="account-setting" aria-labelledby="appearance">
+		<div class="account-row">
+			<h2 id="appearance"><label for="theme">Apariencia</label></h2>
+			<div class="theme-setting">
+				<select
+					id="theme"
+					value={preference ?? 'auto'}
+					disabled={preference === undefined}
+					aria-describedby="theme-help"
+					onchange={({ currentTarget }) => {
+						const value = currentTarget.value as ThemePreference;
+						setThemePreference(document.documentElement, value);
+						preference = value;
+					}}
+				>
+					<option value="auto">Automático (sistema)</option>
+					<option value="light">Claro</option>
+					<option value="dark">Oscuro</option>
+				</select>
+				<p id="theme-help" class="muted">La preferencia se aplica en este navegador.</p>
+			</div>
+		</div>
+	</section>
 </main>
 
 <style>
@@ -114,6 +144,18 @@
 	}
 	.account-value {
 		overflow-wrap: anywhere;
+	}
+	.theme-setting select {
+		max-width: 100%;
+		min-height: 44px;
+		padding: 6px 10px;
+		border: 1px solid var(--control-border);
+		border-radius: 4px;
+		background: var(--surface);
+		color: var(--text);
+	}
+	.theme-setting p {
+		margin: 6px 0 0;
 	}
 	.account-row > a {
 		grid-column: 3;

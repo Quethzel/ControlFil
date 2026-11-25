@@ -219,8 +219,8 @@
 					aria-label="Quitar color"
 					onclick={() => setParam('color', '')}
 					><span
+						class="chip-swatch"
 						style:background-color={data.query.color}
-						style="width:12px;height:12px;border:1px solid #0001"
 					></span>{data.query.color}<X size={13} /></button
 				>{/if}
 		</div>{/if}

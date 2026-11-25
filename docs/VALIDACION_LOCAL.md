@@ -79,3 +79,11 @@ Docker Engine y Compose no están instalados en este Mac (`docker: command not f
 La primera construcción real informada desde `studio-pi` (Raspberry Pi 4, Linux ARM64) alcanzó la etapa de dependencias de producción, pero falló en `npm rebuild better-sqlite3 argon2`: `node-gyp` no encontró Python. El Dockerfile se corrigió con una etapa base de compilación que instala `python3`, `make` y `g++` con `--no-install-recommends`. Tanto el build de la aplicación como la instalación de dependencias de producción heredan esa etapa. La imagen runtime vuelve a partir de `node:22.17.0-bookworm-slim` y copia `node_modules` ya compilado, por lo que no conserva Python ni compiladores y sigue ejecutándose como `node`.
 
 Las pruebas estáticas ahora exigen el toolchain en las etapas nativas, la limpieza de índices APT, la copia de dependencias construidas y el usuario no root en runtime. La construcción ARM64 completa debe repetirse en `studio-pi`; el intento fallido demuestra ejecución hasta `node-gyp`, no una imagen terminada ni persistencia validada.
+
+## Apariencia y versión de compilación — CF-25
+
+`npm run check` sin diagnósticos, `npm test` con 57 pruebas aprobadas y `npm run build` correcto. Diez pruebas nuevas cubren la inicialización desde HTML, la persistencia de Claro y Oscuro, el regreso a Automático y el almacenamiento bloqueado.
+
+Playwright con Chromium revisó el build local en 1440 × 980 y 390 × 844 con bases SQLite temporales. Se comprobó el cambio inmediato al cambiar la apariencia del sistema, la persistencia al recargar y navegar, y la aplicación de la preferencia con la hidratación detenida. Se revisaron catálogo vacío y con datos, cuadrícula, tabla, filtros, muestras claras y oscuras, detalle, formularios, Cuenta, los cuatro catálogos de Configuración, Respaldos, navegación con teclado, diálogos, confirmaciones y errores. Se comprobaron relaciones de contraste de controles y mensajes representativos. El pie del build muestra `v0.1.1`.
+
+La revisión local cubre Chromium. La actualización de 0.1.0 a 0.1.1 mediante `deploy.sh` y la conservación del catálogo quedan para un ensayo aislado en `studio-pi`.

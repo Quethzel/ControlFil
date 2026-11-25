@@ -1,12 +1,41 @@
+/* Without an explicit preference, color-scheme tracks the system live. */
 :root {
 	font-family: Arial, Helvetica, sans-serif;
-	color: #181a1b;
-	background: #fff;
 	font-synthesis: none;
-	--muted: #65696d;
-	--border: #dedfe1;
-	--soft: #f5f6f5;
-	--focus: #426d5f;
+	color-scheme: light dark;
+	color: var(--text);
+	background: var(--surface);
+
+	--surface: light-dark(#fff, #16191a);
+	--surface-raised: light-dark(#fff, #202425);
+	--soft: light-dark(#f5f6f5, #222728);
+	--hover: light-dark(#fafbfa, #252a2b);
+	--selected: light-dark(#eceeed, #323d38);
+	--text: light-dark(#181a1b, #ecefed);
+	--muted: light-dark(#62666b, #adb7b4);
+	--border: light-dark(#dedfe1, #414849);
+	--divider: light-dark(#edeef0, #373e3f);
+	--control-border: light-dark(#81898a, #818b8d);
+	--focus: light-dark(#426d5f, #9ed7bc);
+	--primary: light-dark(#202323, #dae5df);
+	--primary-text: light-dark(#fff, #16191a);
+	--accent: light-dark(#41634c, #96c5a6);
+	--switch-off: light-dark(#737b77, #858e90);
+	--success: light-dark(#385743, #aad4b5);
+	--notice-surface: light-dark(#f2f6ef, #23352a);
+	--notice-border: light-dark(#cbd9c5, #506b57);
+	--danger: light-dark(#a12720, #ffa59d);
+	--danger-fill: light-dark(#8d241c, #ffa59d);
+	--danger-text: light-dark(#fff, #301613);
+	--shadow: light-dark(#1112, #0009);
+	--overlay: light-dark(#1115, #000a);
+	--swatch-border: var(--control-border);
+}
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+:root[data-theme='dark'] {
+	color-scheme: dark;
 }
 * {
 	box-sizing: border-box;
@@ -16,7 +45,8 @@ body {
 }
 button,
 input,
-select {
+select,
+textarea {
 	font: inherit;
 }
 button,
@@ -34,7 +64,7 @@ button {
 }
 button:disabled {
 	cursor: default;
-	color: #777;
+	color: var(--muted);
 }
 button:focus-visible,
 a:focus-visible,
@@ -129,7 +159,7 @@ h3 {
 	font-size: 14px;
 	font-weight: 600;
 	text-decoration: none;
-	border-bottom: 2px solid #202324;
+	border-bottom: 2px solid var(--text);
 	padding: 27px 4px;
 }
 .header-nav {
@@ -157,7 +187,7 @@ h3 {
 	gap: 7px;
 	align-items: center;
 	font-size: 13px;
-	color: #626766;
+	color: var(--muted);
 }
 .search-toolbar {
 	display: flex;
@@ -181,17 +211,17 @@ h3 {
 	align-items: center;
 	justify-content: center;
 	gap: 9px;
-	border: 1px solid #a9adaf;
+	border: 1px solid var(--control-border);
 	border-radius: 5px;
 	font-size: 14px;
 	padding: 11px 18px;
 	white-space: nowrap;
 	text-decoration: none;
-	background: #fff;
+	background: var(--surface);
 }
 .outline-button[aria-expanded='true'] {
-	background: var(--soft);
-	border-color: #242928;
+	background: var(--selected);
+	border-color: var(--text);
 }
 .filter-panel,
 .color-panel {
@@ -223,10 +253,10 @@ h3 {
 	align-items: center;
 	font-size: 13px;
 	margin: 10px 0;
-	color: #464c4a;
+	color: var(--text);
 }
-.filter-panel input {
-	accent-color: #303d37;
+input:is([type='checkbox'], [type='radio']) {
+	accent-color: var(--accent);
 }
 .filter-clear {
 	grid-column: 1/-1;
@@ -254,13 +284,13 @@ h3 {
 	width: 44px;
 	height: 42px;
 	padding: 2px;
-	border: 1px solid var(--border);
-	background: white;
+	border: 1px solid var(--control-border);
+	background: var(--surface);
 	border-radius: 4px;
 }
 .color-error {
 	width: 100%;
-	color: #a13222;
+	color: var(--danger);
 	font-size: 13px;
 	margin: 0;
 }
@@ -279,6 +309,11 @@ h3 {
 	border-radius: 4px;
 	padding: 6px 9px;
 	font-size: 12px;
+}
+.chip-swatch {
+	width: 12px;
+	height: 12px;
+	border: 1px solid var(--swatch-border);
 }
 .results-toolbar {
 	display: flex;
@@ -302,7 +337,7 @@ h3 {
 }
 .view-toggle {
 	display: flex;
-	border: 1px solid #bfc3c4;
+	border: 1px solid var(--control-border);
 	border-radius: 4px;
 	overflow: hidden;
 }
@@ -312,10 +347,13 @@ h3 {
 	align-items: center;
 }
 .view-toggle button + button {
-	border-left: 1px solid #bfc3c4;
+	border-left: 1px solid var(--control-border);
 }
 .view-toggle button[aria-pressed='true'] {
-	background: #eceeed;
+	background: var(--selected);
+}
+.view-toggle button:focus-visible {
+	outline-offset: -3px;
 }
 .filament-grid {
 	display: grid;
@@ -334,7 +372,7 @@ h3 {
 	width: 100%;
 	border-radius: 3px;
 	display: block;
-	border: 1px solid #00000009;
+	border: 1px solid var(--swatch-border);
 	transition: transform 140ms;
 }
 .filament-card:hover .swatch {
@@ -362,7 +400,7 @@ h3 {
 }
 .unavailable {
 	font-size: 11px;
-	border: 1px solid #a9adaf;
+	border: 1px solid var(--control-border);
 	border-radius: 3px;
 	padding: 3px 6px;
 	display: inline-block;
@@ -387,7 +425,7 @@ h3 {
 }
 .catalog-table td {
 	padding: 15px 12px;
-	border-bottom: 1px solid #edeef0;
+	border-bottom: 1px solid var(--divider);
 }
 .table-color {
 	width: 40px;
@@ -396,7 +434,7 @@ h3 {
 	display: inline-block;
 	vertical-align: middle;
 	margin-right: 12px;
-	border: 1px solid #00000009;
+	border: 1px solid var(--swatch-border);
 }
 .table-name {
 	display: inline-flex;
@@ -406,7 +444,7 @@ h3 {
 	font-weight: 600;
 }
 .catalog-table tr:hover td {
-	background: #fafbfa;
+	background: var(--hover);
 }
 .pagination {
 	display: flex;
@@ -451,6 +489,10 @@ h3 {
 	justify-content: space-between;
 	gap: 20px;
 }
+dialog {
+	color: var(--text);
+	background: var(--surface-raised);
+}
 dialog.quick-detail {
 	position: fixed;
 	inset: 0 0 0 auto;
@@ -462,10 +504,10 @@ dialog.quick-detail {
 	border: 0;
 	padding: 0;
 	overflow-y: auto;
-	box-shadow: -10px 0 50px #0002;
+	box-shadow: -10px 0 50px var(--shadow);
 }
 dialog::backdrop {
-	background: #1115;
+	background: var(--overlay);
 }
 .detail-topbar {
 	display: flex;
@@ -486,7 +528,7 @@ dialog::backdrop {
 }
 .detail-swatch {
 	height: 220px;
-	border: 1px solid #00000008;
+	border: 1px solid var(--swatch-border);
 }
 .detail-content {
 	padding: 28px;
@@ -515,7 +557,7 @@ dialog::backdrop {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	border: 1px solid var(--border);
+	border: 1px solid var(--control-border);
 	border-radius: 4px;
 	padding: 9px;
 	font-family: ui-monospace, monospace;
@@ -528,7 +570,7 @@ dialog::backdrop {
 	display: flex;
 	justify-content: space-between;
 	gap: 20px;
-	border-bottom: 1px solid #edeef0;
+	border-bottom: 1px solid var(--divider);
 	padding: 13px 0;
 	font-size: 13px;
 }
@@ -739,7 +781,7 @@ dialog::backdrop {
 	margin: 24px 0 12px;
 }
 .admin-page > p {
-	color: #62666b;
+	color: var(--muted);
 	line-height: 1.6;
 }
 .narrow {
@@ -777,9 +819,9 @@ dialog::backdrop {
 	min-width: 0;
 	min-height: 48px;
 	border: 0;
-	border-bottom: 1px solid #8a9292;
+	border-bottom: 1px solid var(--control-border);
 	border-radius: 0;
-	background: white;
+	background: var(--surface);
 	padding: 19px 10px 5px var(--field-start, 10px);
 	font: inherit;
 	font-size: 14px;
@@ -814,7 +856,7 @@ dialog::backdrop {
 	color: transparent;
 }
 .line-field > select option {
-	color: #202324;
+	color: var(--text);
 }
 .line-field > textarea {
 	resize: vertical;
@@ -825,10 +867,10 @@ dialog::backdrop {
 	box-shadow: inset 0 -1px var(--focus);
 }
 .line-field > [aria-invalid='true'] {
-	border-bottom-color: #a12720;
+	border-bottom-color: var(--danger);
 }
 .line-field > [aria-invalid='true']:focus {
-	box-shadow: inset 0 -1px #a12720;
+	box-shadow: inset 0 -1px var(--danger);
 }
 .line-field > .field-label {
 	position: absolute;
@@ -844,7 +886,13 @@ dialog::backdrop {
 	white-space: nowrap;
 }
 .line-field
-	> :is(:focus, input:not(:placeholder-shown), textarea:not(:placeholder-shown), select:valid)
+	> :is(
+		:focus,
+		input:not(:placeholder-shown),
+		textarea:not(:placeholder-shown),
+		select:valid,
+		select:disabled
+	)
 	+ .field-label {
 	inset-block-start: 5px;
 	transform: none;
@@ -855,9 +903,9 @@ dialog::backdrop {
 }
 .admin-form button {
 	padding: 11px 15px;
-	border: 1px solid #bfc2c6;
+	border: 1px solid var(--control-border);
 	border-radius: 4px;
-	background: white;
+	background: var(--surface);
 	font: inherit;
 	cursor: pointer;
 }
@@ -865,9 +913,9 @@ dialog::backdrop {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	background: #202323 !important;
-	color: white !important;
-	border: 1px solid #202323 !important;
+	background: var(--primary) !important;
+	color: var(--primary-text) !important;
+	border: 1px solid var(--primary) !important;
 	border-radius: 4px;
 	padding: 12px 18px;
 	text-decoration: none;
@@ -903,7 +951,7 @@ dialog::backdrop {
 	font-family: monospace;
 }
 .muted {
-	color: #62666b;
+	color: var(--muted);
 	font-size: 13px;
 	line-height: 1.6;
 }
@@ -913,13 +961,13 @@ dialog::backdrop {
 	gap: 20px;
 }
 .form-error {
-	color: #a12720 !important;
+	color: var(--danger) !important;
 	font-size: 14px;
 }
 .notice {
 	padding: 14px 16px;
-	background: #f2f4f1;
-	border: 1px solid #d9dfd7;
+	background: var(--notice-surface);
+	border: 1px solid var(--notice-border);
 	border-radius: 4px;
 	line-height: 1.5;
 }
@@ -930,13 +978,13 @@ dialog::backdrop {
 }
 .inline-catalog {
 	padding: 24px;
-	background: #f5f5f2;
-	border: 1px solid #ddd;
+	background: var(--soft);
+	border: 1px solid var(--border);
 	margin-top: 24px;
 }
 .admin-section {
 	margin-top: 32px;
-	border-top: 1px solid #ddd;
+	border-top: 1px solid var(--border);
 	padding-top: 24px;
 }
 .admin-form button:disabled,
@@ -946,7 +994,7 @@ button:disabled {
 }
 pre {
 	white-space: pre-wrap;
-	background: #f3f3f0;
+	background: var(--soft);
 	padding: 16px;
 }
 @media (max-width: 700px) {
@@ -992,8 +1040,8 @@ pre {
 	padding-right: 36px;
 }
 .combobox-control input:disabled {
-	background: #f2f3f1;
-	color: #777;
+	background: var(--soft);
+	color: var(--muted);
 	cursor: not-allowed;
 }
 .combobox-chevron {
@@ -1002,7 +1050,7 @@ pre {
 	top: 50%;
 	transform: translateY(-50%);
 	pointer-events: none;
-	color: #6b7072;
+	color: var(--muted);
 }
 .combobox-options {
 	position: absolute;
@@ -1012,10 +1060,10 @@ pre {
 	top: calc(100% + 4px);
 	max-height: 240px;
 	overflow: auto;
-	border: 1px solid #bfc2c6;
+	border: 1px solid var(--control-border);
 	border-radius: 5px;
-	box-shadow: 0 8px 22px #1112;
-	background: #fff;
+	box-shadow: 0 8px 22px var(--shadow);
+	background: var(--surface-raised);
 	padding: 5px;
 }
 .admin-form .combobox-options button {
@@ -1026,7 +1074,7 @@ pre {
 	justify-content: space-between;
 	gap: 8px;
 	border: 0;
-	background: white;
+	background: transparent;
 	font-size: 14px;
 	padding: 11px 9px;
 	overflow-wrap: anywhere;
@@ -1034,17 +1082,17 @@ pre {
 }
 .admin-form .combobox-options button:hover,
 .admin-form .combobox-options button.highlighted {
-	background: #edf1ed;
+	background: var(--selected);
 }
 .admin-form .combobox-options .create-option {
 	justify-content: flex-start;
-	border-top: 1px solid #e7e9e5;
-	color: #28543b;
+	border-top: 1px solid var(--divider);
+	color: var(--success);
 	border-radius: 0;
 }
 .combobox-options p {
 	font-size: 13px;
-	color: #62666b;
+	color: var(--muted);
 	margin: 10px;
 }
 .pending-catalog {
@@ -1053,21 +1101,21 @@ pre {
 	gap: 7px;
 	font-size: 12px;
 	line-height: 1.55;
-	color: #45604a;
+	color: var(--success);
 	margin: 0;
 	overflow-wrap: anywhere;
 }
 .new-badge {
-	border: 1px solid #cfddcf;
+	border: 1px solid var(--notice-border);
 	border-radius: 3px;
-	background: #eff5ec;
+	background: var(--notice-surface);
 	padding: 0 5px;
 	font-size: 11px;
 	flex-shrink: 0;
 }
 .catalog-combobox input[aria-expanded='true'] {
-	border-color: #667e6a;
-	outline: 2px solid #e3ece2;
+	border-color: var(--focus);
+	outline: 2px solid var(--focus);
 	outline-offset: 1px;
 }
 
@@ -1084,14 +1132,14 @@ pre {
 	padding: 0;
 	border: 0;
 	background: transparent;
-	color: #62666b;
+	color: var(--muted);
 	border-radius: 4px;
 }
 .admin-form .combobox-clear:hover {
-	background: #edf1ed;
+	background: var(--selected);
 }
 .combobox-clear:focus-visible {
-	outline: 2px solid #667e6a;
+	outline: 2px solid var(--focus);
 	outline-offset: 1px;
 }
 .saved-toast {
@@ -1104,11 +1152,11 @@ pre {
 	gap: 24px;
 	max-width: calc(100vw - 40px);
 	padding: 14px 16px;
-	background: #f2f6ef;
-	color: #284532;
-	border: 1px solid #cbd9c5;
+	background: var(--notice-surface);
+	color: var(--success);
+	border: 1px solid var(--notice-border);
 	border-radius: 6px;
-	box-shadow: 0 4px 20px #1112;
+	box-shadow: 0 4px 20px var(--shadow);
 	font-size: 14px;
 }
 .saved-toast button {
@@ -1124,7 +1172,7 @@ pre {
 	border-radius: 4px;
 }
 .saved-toast button:hover {
-	background: #e1eadc;
+	background: var(--selected);
 }
 @media (max-width: 540px) {
 	.saved-toast {
@@ -1157,27 +1205,27 @@ pre {
 	height: 22px;
 	padding: 3px;
 	border-radius: 20px;
-	background: #a7ada9;
+	background: var(--switch-off);
 	transition: background 0.15s;
 	flex-shrink: 0;
 }
 .switch-track.checked {
-	background: #41634c;
+	background: var(--accent);
 }
 .switch-thumb {
 	display: block;
 	width: 16px;
 	height: 16px;
 	border-radius: 50%;
-	background: white;
-	box-shadow: 0 1px 3px #0003;
+	background: var(--primary-text);
+	box-shadow: 0 1px 3px var(--shadow);
 	transition: transform 0.15s;
 }
 .switch-track.checked .switch-thumb {
 	transform: translateX(16px);
 }
 .availability-toggle:focus-visible {
-	outline: 2px solid #41634c;
+	outline: 2px solid var(--focus);
 	outline-offset: 4px;
 	border-radius: 4px;
 }
@@ -1187,7 +1235,7 @@ pre {
 	gap: 7px;
 	margin: 16px 0 0;
 	font-size: 13px;
-	color: #41634c;
+	color: var(--success);
 	line-height: 1.5;
 }
 .availability-indicator > span {
@@ -1198,7 +1246,7 @@ pre {
 	flex-shrink: 0;
 }
 .availability-indicator.unavailable {
-	color: #77746b;
+	color: var(--muted);
 }
 @media (prefers-reduced-motion: reduce) {
 	.switch-track,

@@ -10,29 +10,31 @@
 	];
 	let menu: HTMLDetailsElement;
 	let trigger: HTMLElement;
-	let open = $state(false);
-	afterNavigate(() => (open = false));
+	afterNavigate(() => {
+		if (menu) menu.open = false;
+	});
 </script>
 
 <svelte:window
 	onclick={(event) => {
-		if (open && event.target instanceof Node && !menu.contains(event.target)) open = false;
+		if (menu.open && event.target instanceof Node && !menu.contains(event.target))
+			menu.open = false;
 	}}
 	onkeydown={(event) => {
 		if (
 			event.key === 'Escape' &&
-			open &&
+			menu.open &&
 			event.target instanceof Node &&
 			menu.contains(event.target)
 		) {
 			event.preventDefault();
-			open = false;
+			menu.open = false;
 			trigger.focus();
 		}
 	}}
 />
 
-<details bind:this={menu} bind:open>
+<details bind:this={menu}>
 	<summary class="text-button" bind:this={trigger}
 		>Configuración <ChevronDown size={14} aria-hidden="true" /></summary
 	>
@@ -42,7 +44,7 @@
 				<a
 					href={link.href}
 					aria-current={page.url.pathname === link.href ? 'page' : undefined}
-					onclick={() => (open = false)}>{link.label}</a
+					onclick={() => (menu.open = false)}>{link.label}</a
 				>
 			</li>
 		{/each}
@@ -70,10 +72,10 @@
 		margin: 8px 0 0;
 		padding: 4px;
 		list-style: none;
-		background: white;
+		background: var(--surface-raised);
 		border: 1px solid var(--border);
 		border-radius: 4px;
-		box-shadow: 0 4px 16px #0001;
+		box-shadow: 0 4px 16px var(--shadow);
 	}
 	a {
 		display: block;

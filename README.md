@@ -72,9 +72,13 @@ Si npm 10.9.2 falla con `edgesOut` al resolver dependencias, puede usarse `npm e
 
 La versión se define en `package.json`. Vite la incorpora al compilar y el pie de página muestra la versión del build en uso.
 
-1. Al preparar una liberación, ejecuta `npm version patch --no-git-tag-version` para una corrección o `npm version minor --no-git-tag-version` para una funcionalidad del MVP. Incluye `package.json` y `package-lock.json` en el commit de liberación.
+1. Al preparar una liberación, actualiza ambos manifiestos con `npm version <versión> --no-git-tag-version`. Para CF-25 la versión acordada es `0.1.1`.
 2. Una vez integrado el cambio en `main`, crea y publica un tag que coincida con la versión, por ejemplo `v0.1.1`, sobre el commit que vas a liberar. Crea la release de GitHub desde ese tag y resume los cambios.
 3. Compila desde ese tag y despliega el build. La versión del pie cambia al servir la nueva compilación.
+
+## Apariencia
+
+En **Configuración → Cuenta → Apariencia** puedes elegir **Claro**, **Oscuro** o **Automático (sistema)**. Automático es el valor inicial y sigue los cambios de apariencia del dispositivo en el momento. Una elección manual se guarda en el navegador y se aplica también al catálogo público de ese navegador. Volver a Automático elimina la elección guardada.
 
 ## Próximos pasos
 
