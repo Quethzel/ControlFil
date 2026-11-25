@@ -8,7 +8,7 @@ El esquema Drizzle implementa las seis tablas de AT-02: `manufacturers`, `famili
 2. Ejecutar `npm run db:migrate` antes de arrancar. Usa `DATABASE_PATH`, predeterminado `./data/controlfil.db`.
 3. Ejecutar `npm run dev`.
 
-Los cambios de esquema se generan con `npm run db:generate` y se revisan antes de aplicarlos. No usar `drizzle-kit push` ni reconstruir bases para actualizar datos existentes. La aplicación no aplica migraciones automáticamente al arrancar.
+Los cambios de esquema se generan con `npm run db:generate` y se revisan antes de aplicarlos. No usar `drizzle-kit push` ni reconstruir bases para actualizar datos existentes. En desarrollo local las migraciones se ejecutan explícitamente; la imagen Docker sí las aplica automáticamente en `docker-entrypoint.sh` antes de iniciar el servidor. Toda actualización Docker debe crear y verificar primero el respaldo operativo documentado en [DESPLIEGUE_DOCKER.md](DESPLIEGUE_DOCKER.md).
 
 ## Decisiones de implementación
 
