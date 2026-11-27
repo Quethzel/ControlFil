@@ -7,7 +7,7 @@ import { openDatabase, migrateDatabase, type Connection } from './connection.js'
 import { manufacturers, families, materials, finishes, filaments, counters } from './schema.js';
 import { createFilament } from '../filaments/create.js';
 import { getFilament, parseCatalogQuery, searchCatalog } from '../search/catalog.js';
-import { hexToOklab, colorDistance } from '../search/color.js';
+import { hexToOklab, colorDistance } from '../../catalog/color.js';
 
 let c: Connection, directory: string;
 let input: {

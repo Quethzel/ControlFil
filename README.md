@@ -17,7 +17,7 @@ Para desarrollar Issues con Codex u otros agentes, consulta [AGENTS.md](AGENTS.m
 
 La aplicación heredada usa SvelteKit + TypeScript con adaptador Node, SQLite, Drizzle, Vitest, una cuenta administrativa con sesiones y Argon2id, y Docker Compose para acceso en LAN.
 
-El objetivo usa Cloud Firestore, Firebase Auth con Google, Firebase Hosting tradicional y PWA. CF-27 añade el acceso de invitado y administrador autorizado en una vista local conectada a los emuladores. Consulta la [guía de Firebase y Emulator Suite](docs/FIREBASE.md).
+El objetivo usa Cloud Firestore, Firebase Auth con Google, Firebase Hosting tradicional y PWA. La vista local con emuladores incluye el acceso de invitado y administrador autorizado (CF-27) y el catálogo público de Firestore con fichas directas por código (CF-28). Consulta la [guía de Firebase y Emulator Suite](docs/FIREBASE.md).
 
 ## Estado
 
@@ -84,4 +84,4 @@ En **Configuración → Cuenta → Apariencia** puedes elegir **Claro**, **Oscur
 
 ## Próximos pasos
 
-Los siguientes pasos de Firebase son completar el catálogo público y habilitar la administración con las reglas de integridad del modelo. [CF-28](https://github.com/Quethzel/ControlFil/issues/34) · [CF-29](https://github.com/Quethzel/ControlFil/issues/35) · [Decisiones](docs/DECISIONES.md) · [Base de datos SQLite](docs/BASE_DE_DATOS.md)
+Las siguientes etapas de Firebase son la administración con las reglas de integridad del modelo, Hosting y PWA. [CF-29](https://github.com/Quethzel/ControlFil/issues/35) · [CF-30](https://github.com/Quethzel/ControlFil/issues/36) · [Decisiones](docs/DECISIONES.md) · [Base de datos SQLite](docs/BASE_DE_DATOS.md)

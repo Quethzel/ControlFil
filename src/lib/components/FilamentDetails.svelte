@@ -3,7 +3,7 @@
 	import FilamentColorNote from './FilamentColorNote.svelte';
 	import FilamentSwatch from './FilamentSwatch.svelte';
 	import { onMount, type Snippet } from 'svelte';
-	import type { Filament } from '#lib/server/search/catalog.js';
+	import type { Filament } from '#lib/catalog/search.js';
 	let {
 		item,
 		full = false,

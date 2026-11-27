@@ -20,7 +20,7 @@ import {
 import { observeFirebaseAccess, type FirebaseAccess } from './access.js';
 import { createFirestoreFilament, getFirestoreFilament } from './catalog.js';
 import { connectEmulators, demoProjectId, firestoreEmulator } from './emulators.js';
-import { getPublicFilament, listPublicFilaments } from './public-catalog.js';
+import { getPublicCatalog, getPublicFilament, searchPublicCatalog } from './public-catalog.js';
 import type {
 	CounterDocument,
 	FamilyDocument,
@@ -39,6 +39,10 @@ const fixture = {
 } satisfies NewFirestoreFilament;
 
 let environment: RulesTestEnvironment;
+
+function guest() {
+	return environment.unauthenticatedContext().firestore() as unknown as Firestore;
+}
 
 function withTestFirestore(run: (db: Firestore) => Promise<void>) {
 	return environment.withSecurityRulesDisabled((context) => {
@@ -134,6 +138,127 @@ test('continúa después de FIL-999 y conserva datos si el contador apunta a un 
 	});
 });
 
+describe('catálogo público de Firestore', () => {
+	test('distingue un catálogo vacío de una ficha inexistente', async () => {
+		const db = guest();
+		await expect(getPublicFilament(db, 'FIL-404')).resolves.toBeNull();
+		await expect(getPublicFilament(db, 'fil-001')).resolves.toBeNull();
+		const catalog = await getPublicCatalog(db);
+		expect(searchPublicCatalog(catalog, new URLSearchParams('q=verde&page=3'))).toMatchObject({
+			items: [],
+			total: 0,
+			catalogTotal: 0,
+			page: 1,
+			pages: 1
+		});
+	});
+
+	test('busca, combina filtros y ordena globalmente antes de paginar usando la misma carga', async () => {
+		await withTestFirestore(async (db) => {
+			await Promise.all([
+				setDoc(doc(db, 'manufacturers', 'demo-other'), { name: 'Marca alterna' }),
+				setDoc(doc(db, 'families', 'demo-other-family'), {
+					name: 'Serie alterna',
+					manufacturerId: 'demo-other'
+				}),
+				setDoc(doc(db, 'materials', 'demo-petg'), { name: 'PETG de prueba' }),
+				setDoc(doc(db, 'finishes', 'demo-gloss'), { name: 'Brillo de prueba' })
+			]);
+			await Promise.all(
+				Array.from({ length: 14 }, (_, index) => {
+					const alternate = index === 13;
+					const code = index === 13 ? 'FIL-1000' : `FIL-${String(index + 1).padStart(3, '0')}`;
+					return setDoc(doc(db, 'filaments', code), {
+						...fixture,
+						id: crypto.randomUUID(),
+						familyId: alternate ? 'demo-other-family' : fixture.familyId,
+						materialId: alternate ? 'demo-petg' : fixture.materialId,
+						finishId: alternate ? 'demo-gloss' : fixture.finishId,
+						colorName: alternate ? 'Ámbar ficticio' : `Verde ${code}`,
+						hexColor: alternate ? '#FF8800' : index === 12 ? '#A5B9AC' : '#000000',
+						externalId: alternate ? 'DEMO%_X' : null,
+						notes: alternate ? 'Muestra imaginaria' : null,
+						available: !alternate,
+						createdAt: Timestamp.fromMillis(index),
+						updatedAt: Timestamp.fromMillis(index + 100)
+					});
+				})
+			);
+		});
+		const db = guest();
+		const request = getPublicCatalog(db);
+		expect(getPublicCatalog(db)).toBe(request);
+		const catalog = await request;
+		const search = (params = '') => searchPublicCatalog(catalog, new URLSearchParams(params));
+		const codes = (params?: string) => search(params).items.map((item) => item.code);
+
+		for (const params of [
+			'q=A%CC%81MBAR',
+			'q=DEMO%25_',
+			'q=marca+alterna',
+			'q=serie+alterna',
+			'q=petg',
+			'q=fil-1000',
+			'manufacturer=demo-other',
+			'family=demo-other-family',
+			'material=demo-petg',
+			'finish=demo-gloss',
+			'available=0',
+			'q=demo&manufacturer=demo-other&family=demo-other-family&material=demo-petg&finish=demo-gloss&available=0'
+		]) {
+			expect(codes(params), params).toEqual(['FIL-1000']);
+		}
+		expect(search('family=demo-family&available=0')).toMatchObject({ total: 0, catalogTotal: 14 });
+		expect(
+			search('manufacturer=demo-maker&manufacturer=demo-other&available=0&available=1').total
+		).toBe(14);
+		expect(codes()[0]).toBe('FIL-1000');
+		expect(codes('sort=name').slice(0, 2)).toEqual(['FIL-1000', 'FIL-001']);
+		expect(codes('sort=code')[0]).toBe('FIL-001');
+		expect(codes('sort=code')).toHaveLength(12);
+		expect(codes('sort=code&view=table&page=2')).toEqual(['FIL-013', 'FIL-1000']);
+		expect(search('page=999')).toMatchObject({ page: 2, pages: 2, total: 14 });
+		expect(codes('color=%23A5B9AC&sort=code')[0]).toBe('FIL-013');
+		expect(codes('color=%23A5B9AC&available=0')).toEqual(['FIL-1000']);
+		expect(search('color=no-hex').query.colorError).toBeTruthy();
+
+		await withTestFirestore((writer) => deleteDoc(doc(writer, 'filaments', 'FIL-1000')));
+		expect(getPublicCatalog(db)).toBe(request);
+		await expect(getPublicFilament(db, 'FIL-1000')).resolves.toMatchObject({
+			code: 'FIL-1000',
+			manufacturer: 'Marca alterna',
+			family: 'Serie alterna',
+			material: 'PETG de prueba',
+			finish: 'Brillo de prueba',
+			hexColor: '#FF8800',
+			externalId: 'DEMO%_X',
+			notes: 'Muestra imaginaria',
+			available: false,
+			updatedAt: 113
+		});
+		await expect(getPublicFilament(guest(), 'FIL-1000')).resolves.toBeNull();
+	});
+
+	test('permite repetir una carga fallida después de corregir una referencia', async () => {
+		await withTestFirestore(async (db) => {
+			await createFirestoreFilament(db, fixture);
+			await deleteDoc(doc(db, 'families', fixture.familyId));
+		});
+		const db = guest();
+		const failed = getPublicCatalog(db);
+		await expect(failed).rejects.toThrow('Faltan referencias del filamento FIL-001.');
+		await withTestFirestore((db) =>
+			setDoc(doc(db, 'families', fixture.familyId), {
+				name: 'Familia ficticia',
+				manufacturerId: 'demo-maker'
+			})
+		);
+		const retry = getPublicCatalog(db);
+		expect(retry).not.toBe(failed);
+		await expect(retry).resolves.toMatchObject({ items: [{ code: 'FIL-001' }] });
+	});
+});
+
 describe('reglas de acceso de clientes', () => {
 	const adminUid = 'demo-admin';
 	const google = { email_verified: true, firebase: { sign_in_provider: 'google.com' } } as const;
@@ -149,9 +274,6 @@ describe('reglas de acceso de clientes', () => {
 		});
 	});
 
-	function guest() {
-		return environment.unauthenticatedContext().firestore() as unknown as Firestore;
-	}
 	function admin() {
 		return environment.authenticatedContext(adminUid, google).firestore() as unknown as Firestore;
 	}
@@ -167,7 +289,7 @@ describe('reglas de acceso de clientes', () => {
 		for (const path of collections) {
 			expect((await getDocsFromServer(collection(db, path))).size).toBe(1);
 		}
-		await expect(listPublicFilaments(db)).resolves.toMatchObject([{ code: 'FIL-001' }]);
+
 		await expect(getPublicFilament(db, 'FIL-001')).resolves.toMatchObject({
 			code: 'FIL-001',
 			manufacturer: 'Fabricante ficticio',
@@ -176,6 +298,7 @@ describe('reglas de acceso de clientes', () => {
 			finish: 'Mate de prueba'
 		});
 		await expect(getPublicFilament(db, 'FIL-002')).resolves.toBeNull();
+		await expect(getPublicCatalog(db)).resolves.toMatchObject({ items: [{ code: 'FIL-001' }] });
 	});
 
 	test.each([

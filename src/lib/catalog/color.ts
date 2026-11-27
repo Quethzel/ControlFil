@@ -1,4 +1,4 @@
-import { hexSchema } from '../../schemas/filament.js';
+import { hexSchema } from '../schemas/filament.js';
 
 // Björn Ottosson's sRGB → OKLab matrices: https://bottosson.github.io/posts/oklab/
 export function hexToOklab(input: string): [number, number, number] {

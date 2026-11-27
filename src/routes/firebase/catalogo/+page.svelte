@@ -1,12 +1,14 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import PublicCatalog from '#lib/components/PublicCatalog.svelte';
 	import { connectEmulators } from '#lib/firebase/emulators.js';
-	import { listPublicFilaments } from '#lib/firebase/public-catalog.js';
+	import { getPublicCatalog, searchPublicCatalog } from '#lib/firebase/public-catalog.js';
 
-	let request = $state<ReturnType<typeof listPublicFilaments>>();
+	let request = $state<ReturnType<typeof getPublicCatalog>>();
 
 	function loadCatalog() {
-		request = listPublicFilaments(connectEmulators().db);
+		request = getPublicCatalog(connectEmulators().db);
 	}
 
 	onMount(loadCatalog);
@@ -14,41 +16,28 @@
 
 <svelte:head><title>Catálogo de filamentos · Filbase</title></svelte:head>
 
-<main>
-	<section class="catalog-heading"><h1>Catálogo</h1></section>
-	{#await request}
+{#await request}
+	{@render loading()}
+{:then catalog}
+	{#if catalog}
+		<PublicCatalog
+			data={searchPublicCatalog(catalog, new URLSearchParams(page.url.search))}
+			catalogHref="/firebase/catalogo"
+		/>
+	{:else}
 		{@render loading()}
-	{:then items}
-		{#if !items}
-			{@render loading()}
-		{:else if !items.length}
-			<section class="empty-state">
-				<p>Todavía no hay filamentos registrados en esta instalación.</p>
-			</section>
-		{:else}
-			<section class="filament-grid" aria-label="Filamentos">
-				{#each items as item (item.code)}
-					<a class="filament-card" href={`/firebase/filamentos/${item.code}`}>
-						<span class="swatch" style:background-color={item.hexColor}></span>
-						<div class="card-info">
-							<p class="mono card-code">{item.code}</p>
-							<h2 class="card-name">{item.colorName}</h2>
-							{#if !item.available}<span class="unavailable">No disponible</span>{/if}
-						</div>
-					</a>
-				{/each}
-			</section>
-		{/if}
-	{:catch}
+	{/if}
+{:catch}
+	<main>
+		<section class="catalog-heading"><h1>Catálogo</h1></section>
 		<p class="form-error" role="alert">No se pudo cargar el catálogo.</p>
 		<button class="outline-button" onclick={loadCatalog}>Reintentar</button>
-	{/await}
-</main>
+	</main>
+{/await}
 
-{#snippet loading()}<p role="status">Cargando catálogo…</p>{/snippet}
-
-<style>
-	.filament-card {
-		text-decoration: none;
-	}
-</style>
+{#snippet loading()}
+	<main>
+		<section class="catalog-heading"><h1>Catálogo</h1></section>
+		<p role="status">Cargando catálogo…</p>
+	</main>
+{/snippet}
