@@ -1,6 +1,6 @@
 # Filbase
 
-Catálogo de filamentos y muestras físicas. MVP local en Raspberry Pi.
+Catálogo de filamentos y muestras físicas. La aplicación actual funciona en local y está en transición hacia Firebase.
 
 ## Colaboración con agentes
 
@@ -13,13 +13,15 @@ Para desarrollar Issues con Codex u otros agentes, consulta [AGENTS.md](AGENTS.m
 - [Issues con criterios de aceptación y dependencias](https://github.com/Quethzel/ControlFil/issues)
 - [Cinco milestones sin fechas comprometidas](https://github.com/Quethzel/ControlFil/milestones)
 
-## Base aprobada
+## Arquitectura en transición
 
-SvelteKit + TypeScript, SQLite, Drizzle, Vitest, una cuenta administrativa con sesiones y Argon2id, Docker Compose y Raspberry Pi 4 de 4 GB con Linux ARM64 y acceso exclusivamente local para el MVP. Compatibilidad AMD64.
+La aplicación heredada usa SvelteKit + TypeScript con adaptador Node, SQLite, Drizzle, Vitest, una cuenta administrativa con sesiones y Argon2id, y Docker Compose para acceso en LAN.
+
+El objetivo usa Cloud Firestore, Firebase Auth con Google, Firebase Hosting tradicional y PWA. CF-26 prepara el modelo y una prueba aislada de Firestore y Auth locales. Consulta la [guía de Firebase y Emulator Suite](docs/FIREBASE.md).
 
 ## Estado
 
-La base de datos y el catálogo público están integrados en `main`: cuadrícula, tabla, búsqueda, filtros, similitud OKLab, vista rápida y ficha completa. La administración local permite crear cuenta, iniciar sesión, gestionar catálogos y crear/editar filamentos. CF-14 (respaldo/restauración JSON) y la validación del despliegue en Raspberry Pi siguen pendientes. La implementación Docker de CF-15 está preparada en su rama y requiere revisión e integración.
+El catálogo público incluye cuadrícula, tabla, búsqueda, filtros, similitud OKLab, vista rápida y ficha completa. La administración local permite crear cuenta, iniciar sesión, gestionar catálogos y crear o editar filamentos. El build actual incluye Dark Mode, consulta y administración sobre SQLite. La [validación local](docs/VALIDACION_LOCAL.md) y la [guía de Docker](docs/DESPLIEGUE_DOCKER.md) registran la evidencia de la línea heredada.
 
 El [modelo y diseño aprobados](docs/MODELO_Y_DISENO_V1.md) documenta las fuentes recuperadas. El backlog conserva separadas las decisiones originales, los criterios de implementación y las tareas aún pendientes.
 
@@ -82,4 +84,4 @@ En **Configuración → Cuenta → Apariencia** puedes elegir **Claro**, **Oscur
 
 ## Próximos pasos
 
-Ver [decisiones](docs/DECISIONES.md) y [base de datos](docs/BASE_DE_DATOS.md). CF-01 mantiene pendiente el cotejo de los requisitos funcionales restantes; modelo y diseño ya se recuperaron. CF-02 y CF-04 a CF-13 ya están completados e integrados en `main`. CF-01 (cotejo restante), CF-03 (verificación Raspberry Pi), CF-14 (respaldo/restauración), CF-15 a CF-18 (despliegue y release), CF-19 y CF-20 (línea física) permanecen abiertos. La imagen y Compose de CF-15 están preparados para revisión; la ejecución Docker en Linux ARM64/AMD64 y las pruebas en Raspberry Pi siguen pendientes. La aplicación todavía no es el MVP.
+El siguiente paso de Firebase es el acceso de invitado y administrador. El backlog vigente se sigue en GitHub. [CF-27](https://github.com/Quethzel/ControlFil/issues/33) · [Decisiones](docs/DECISIONES.md) · [Base de datos SQLite](docs/BASE_DE_DATOS.md)

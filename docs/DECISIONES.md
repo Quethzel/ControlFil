@@ -1,6 +1,14 @@
-# Decisiones y límites de la primera entrega
+# Decisiones de arquitectura
 
-## Confirmado
+## Transición a Firebase — CF-26
+
+- SvelteKit y TypeScript se mantienen. El objetivo usa Cloud Firestore, Firebase Auth con Google, Firebase Hosting tradicional y PWA.
+- La app Node, SQLite, Drizzle, la autenticación local y Docker siguen operativos durante la transición. Firestore empezará vacío y el MVP Firebase prescinde de respaldos, restauraciones y tareas programadas.
+- CF-26 valida el modelo y las conexiones con Emulator Suite. CF-27 añade las reglas de invitado y administrador autorizado. El [modelo documental y la guía local](FIREBASE.md) describen la frontera de persistencia y los pasos para un build estático. [Issue CF-26](https://github.com/Quethzel/ControlFil/issues/32)
+
+## Primera entrega local (histórico)
+
+### Decisiones de la primera entrega
 
 - SvelteKit y TypeScript; SQLite con Drizzle ORM/Kit.
 - Consulta de lectura y una única cuenta administrativa.
@@ -13,13 +21,13 @@
 
 Fuentes: [Diseñar catálogo digital](https://chatgpt.com/c/6acd2b56-e70c-83e8-bbc0-d09c295ceffa), [Implementación Hito 1](https://chatgpt.com/c/6ad028de-d2e0-83e8-9ac7-35674fde08dc) y confirmaciones de este chat.
 
-## Modelo y diseño recuperados
+### Modelo y diseño recuperados
 
 La lectura conectada devolvía únicamente el tramo final. Se revisaron los mensajes anteriores mediante el navegador y se recuperaron el modelo conceptual congelado, AT-01, AT-02 y las decisiones UX-01 a UX-06. Ver [Modelo de datos y diseño V1.0](MODELO_Y_DISENO_V1.md) para campos, relaciones, restricciones, comportamiento y fuentes.
 
 La falta de acceso al modelo y al diseño ya no bloquea su implementación. El cierre de CF-01 requiere además cotejar el conjunto de requisitos funcionales; no se ha marcado cerrado por recuperar solamente estas dos áreas.
 
-## Alcance de esta entrega
+### Alcance de la primera entrega
 
 Base ejecutable de SvelteKit con adaptador Node, TypeScript y Vitest. Página provisional de arranque y ruta `/health` para comprobar que el servidor responde; no es el diseño final del catálogo ni una comprobación de disponibilidad de la base de datos.
 

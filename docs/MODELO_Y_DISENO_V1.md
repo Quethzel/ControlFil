@@ -2,6 +2,8 @@
 
 Recuperación: 12 de noviembre de 2026. Documento de referencia para continuar el desarrollo local; no introduce decisiones nuevas ni acredita que estas funciones estén implementadas.
 
+El modelo conceptual y el diseño son referencia para la transición. Las secciones de SQLite, administración local y respaldos describen la arquitectura heredada. El [modelo documental de Firestore](FIREBASE.md#modelo-documental) conserva las relaciones y reglas de numeración.
+
 ## Fuentes y aprobación
 
 Se revisó el listado completo de chats activos y archivados accesibles. Hay cuatro conversaciones asociadas al proyecto ControlFil. La fuente principal es [Diseñar catálogo digital](https://chatgpt.com/c/6acd2b56-e70c-83e8-bbc0-d09c295ceffa). La lectura conectada solo devuelve el tramo final; los detalles siguientes se recuperaron de los mensajes anteriores mediante el navegador.
