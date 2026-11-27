@@ -5,12 +5,12 @@
 	import type { FilamentFeedback, FilamentFormValues } from '#lib/catalog/admin.js';
 	import { adminError } from '#lib/firebase/admin-feedback.js';
 	import { saveFirestoreFilament } from '#lib/firebase/admin-filaments.js';
-	import { connectEmulators } from '#lib/firebase/emulators.js';
+	import { getFirebaseClient } from '#lib/firebase/client.js';
 	import { getPublicCatalog } from '#lib/firebase/public-catalog.js';
 	import FilamentForm from './FilamentForm.svelte';
 
 	let { code }: { code?: string } = $props();
-	const catalogHref = '/firebase/catalogo';
+	const catalogHref = '/';
 	const returnTo = $derived(page.url.searchParams.get('returnTo'));
 	const back = $derived(returnTo?.startsWith(catalogHref + '?') ? returnTo : catalogHref);
 	const detailHref = $derived(
@@ -20,7 +20,7 @@
 	let request = $state<ReturnType<typeof load>>();
 
 	async function load(code?: string) {
-		const db = connectEmulators().db;
+		const db = getFirebaseClient().db;
 		const catalog = await getPublicCatalog(db);
 		const item = catalog.items.find((item) => item.code === code) ?? null;
 		return {
@@ -51,7 +51,7 @@
 			fields.map((field) => [field, String(data.get(field) ?? '')])
 		) as FilamentFormValues;
 		try {
-			const result = await saveFirestoreFilament(connectEmulators().db, values, {
+			const result = await saveFirestoreFilament(getFirebaseClient().db, values, {
 				code,
 				confirmDuplicate: data.get('confirmDuplicate') === 'yes'
 			});

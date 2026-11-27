@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#202323" />
+		<title>Sin conexión · Filbase</title>
+		<style>
+			:root {
+				color-scheme: light dark;
+				font:
+					100%/1.5 system-ui,
+					sans-serif;
+				color: light-dark(#181a1b, #ecefed);
+				background: light-dark(#fff, #16191a);
+			}
+			main {
+				max-width: 40rem;
+				margin: 4rem auto;
+				padding: 0 1rem;
+			}
+			button {
+				font: inherit;
+				padding: 0.5rem 1rem;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1>Sin conexión</h1>
+			<p>Vuelve a conectarte a Internet para abrir FILBASE y consultar el catálogo.</p>
+			<button type="button" onclick="location.reload()">Reintentar</button>
+		</main>
+	</body>
+</html>

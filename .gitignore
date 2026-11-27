@@ -12,6 +12,7 @@ node_modules
 .wrangler
 /.svelte-kit
 /build
+/build-firebase/
 
 # OS
 .DS_Store
@@ -23,9 +24,11 @@ Thumbs.db
 !.env.example
 !.env.test
 !.env.docker.example
+!.env.firebase-production.example
 
 # Firebase Emulator Suite
 /.firebase/
+/.firebaserc
 /firebase-debug*.log
 /firestore-debug.log
 /ui-debug.log

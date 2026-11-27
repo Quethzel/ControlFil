@@ -1,10 +1,12 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { FirebaseError } from 'firebase/app';
 	import { signOut } from 'firebase/auth';
-	import { onMount } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import AppShell from '#lib/components/AppShell.svelte';
+	import favicon from '#lib/assets/favicon.svg';
+	import '#lib/styles/app.css';
 	import {
 		observeFirebaseAccess,
 		rememberGuest,
@@ -12,39 +14,59 @@
 		signInWithGoogle,
 		type FirebaseAccess
 	} from '#lib/firebase/access.js';
-	import { connectEmulators } from '#lib/firebase/emulators.js';
+	import { getFirebaseClient } from '#lib/firebase/client.js';
 	import { setAccessContext } from './access-context';
-	import type { LayoutProps } from './$types';
 
-	let { children }: LayoutProps = $props();
+	let { children }: { children: Snippet } = $props();
 	let status = $state<FirebaseAccess>('loading');
 	let busy = $state(false);
 	let message = $state('');
 	let guestSelected = $state(false);
-	const welcome = $derived(page.route.id === '/firebase/acceso');
-	const openingCatalog = $derived(
-		status === 'administrator' || (status === 'guest' && guestSelected)
+	let catalogVisited = $state(false);
+	let offline = $state(false);
+	const accessPage = $derived(page.url.pathname === '/acceso');
+	const welcome = $derived(
+		accessPage ||
+			(page.route.id === '/' &&
+				!catalogVisited &&
+				!page.url.search &&
+				!guestSelected &&
+				status !== 'administrator')
 	);
 
+	beforeNavigate(({ from, to }) => {
+		if (
+			to?.route.id === '/' &&
+			(from?.route.id === '/filamentos/[code]' || (from?.route.id === '/' && from.url.search))
+		) {
+			catalogVisited = true;
+		}
+	});
+
 	onMount(() => {
+		updateConnection();
 		guestSelected = remembersGuest();
-		const { auth, db } = connectEmulators();
+		const { auth, db } = getFirebaseClient();
 		return observeFirebaseAccess(auth, db, (access) => (status = access));
 	});
 
 	$effect(() => {
-		if (welcome && openingCatalog && !busy && !message) {
-			void goto('/firebase/catalogo', { replace: true }).catch(() => {
+		if (accessPage && status === 'administrator' && !busy && !message) {
+			void goto('/', { replace: true }).catch(() => {
 				message = 'No se pudo abrir el catálogo. Inténtalo de nuevo.';
 			});
 		}
 	});
 
+	function updateConnection() {
+		offline = !navigator.onLine;
+	}
+
 	async function signIn() {
 		busy = true;
 		message = '';
 		try {
-			await signInWithGoogle(connectEmulators().auth);
+			await signInWithGoogle(getFirebaseClient().auth);
 		} catch (error) {
 			if (error instanceof FirebaseError && error.code === 'auth/popup-closed-by-user') return;
 			message =
@@ -60,10 +82,11 @@
 		busy = true;
 		message = '';
 		try {
-			await signOut(connectEmulators().auth);
+			await signOut(getFirebaseClient().auth);
 			guestSelected = asGuest;
+			catalogVisited = false;
 			rememberGuest(asGuest);
-			await goto(asGuest ? '/firebase/catalogo' : '/firebase/acceso');
+			await goto(asGuest ? '/' : '/acceso');
 		} catch {
 			message = 'No se pudo cambiar el modo de acceso. Inténtalo de nuevo.';
 		} finally {
@@ -81,20 +104,28 @@
 		get message() {
 			return message;
 		},
-		get openingCatalog() {
-			return openingCatalog;
+		get welcome() {
+			return welcome;
 		},
 		signIn,
 		explore: () => selectMode(true)
 	});
 </script>
 
-<AppShell home={welcome ? '/firebase/acceso' : '/firebase/catalogo'}>
+<svelte:head>
+	<link rel="icon" href={favicon} />
+	<link rel="manifest" href="/manifest.webmanifest" />
+	<link rel="apple-touch-icon" href="/icons/filbase-192.png" />
+	<meta name="theme-color" content="#202323" />
+</svelte:head>
+<svelte:window ononline={updateConnection} onoffline={updateConnection} />
+
+<AppShell>
 	{#snippet navigation()}
 		{#if !welcome && status !== 'loading'}
 			{#if status === 'administrator'}
-				<a href="/firebase/admin/filamentos/nuevo">Nuevo filamento</a>
-				<a href="/firebase/admin/configuracion">Configuración</a>
+				<a href="/admin/filamentos/nuevo">Nuevo filamento</a>
+				<a href="/admin/configuracion">Configuración</a>
 				<button class="text-button" disabled={busy} onclick={() => selectMode(false)}>
 					Cerrar sesión
 				</button>
@@ -105,6 +136,9 @@
 			{/if}
 		{/if}
 	{/snippet}
+	{#if offline}<p class="notice" role="status">
+			Sin conexión. Vuelve a conectarte para consultar datos actualizados o hacer cambios.
+		</p>{/if}
 	{#if !welcome && message}<p class="notice" role="alert">{message}</p>{/if}
 	{@render children()}
 </AppShell>

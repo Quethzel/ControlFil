@@ -5,7 +5,7 @@ export const [getAccessContext, setAccessContext] = createContext<{
 	readonly status: FirebaseAccess;
 	readonly busy: boolean;
 	readonly message: string;
-	readonly openingCatalog: boolean;
+	readonly welcome: boolean;
 	signIn: () => Promise<void>;
 	explore: () => Promise<void>;
 }>();

@@ -2,6 +2,7 @@
 .github
 .svelte-kit
 build
+build-firebase
 node_modules
 data
 backups

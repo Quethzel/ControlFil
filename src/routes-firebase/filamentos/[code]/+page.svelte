@@ -11,14 +11,13 @@
 		deleteFirestoreFilament,
 		setFirestoreAvailability
 	} from '#lib/firebase/admin-filaments.js';
-	import { connectEmulators } from '#lib/firebase/emulators.js';
+	import { getFirebaseClient } from '#lib/firebase/client.js';
 	import { getPublicFilament } from '#lib/firebase/public-catalog.js';
 	import { getAccessContext } from '../../access-context';
-	import type { PageProps } from './$types';
 
-	let { params }: PageProps = $props();
+	let { params }: { params: { code: string } } = $props();
 	const access = getAccessContext();
-	const catalogHref = '/firebase/catalogo';
+	const catalogHref = '/';
 	const returnTo = $derived(page.url.searchParams.get('returnTo'));
 	const back = $derived(returnTo?.startsWith(catalogHref + '?') ? returnTo : catalogHref);
 	let request = $state<ReturnType<typeof getPublicFilament>>();
@@ -28,7 +27,7 @@
 	let deleteError = $state('');
 
 	function loadFilament(code: string) {
-		request = getPublicFilament(connectEmulators().db, code);
+		request = getPublicFilament(getFirebaseClient().db, code);
 	}
 
 	$effect(() => loadFilament(params.code));
@@ -40,7 +39,7 @@
 
 	async function changeAvailability(code: string, next: boolean) {
 		try {
-			await setFirestoreAvailability(connectEmulators().db, code, next);
+			await setFirestoreAvailability(getFirebaseClient().db, code, next);
 			if (params.code === code) {
 				loadFilament(code);
 				toast = next ? 'Filamento disponible.' : 'Filamento no disponible.';
@@ -56,7 +55,7 @@
 		removing = true;
 		deleteError = '';
 		try {
-			await deleteFirestoreFilament(connectEmulators().db, code);
+			await deleteFirestoreFilament(getFirebaseClient().db, code);
 			deleteDialog?.close();
 			await goto(back, { state: { firebaseNotice: 'filamentDeleted' } });
 		} catch (error) {
@@ -91,7 +90,7 @@
 							<div class="detail-actions">
 								<a
 									class="primary"
-									href={`/firebase/admin/filamentos/${item.code}?returnTo=${encodeURIComponent(back)}`}
+									href={`/admin/filamentos/${item.code}?returnTo=${encodeURIComponent(back)}`}
 									>Editar</a
 								>
 								<button

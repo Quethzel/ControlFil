@@ -17,7 +17,7 @@ Para desarrollar Issues con Codex u otros agentes, consulta [AGENTS.md](AGENTS.m
 
 La aplicación heredada usa SvelteKit + TypeScript con adaptador Node, SQLite, Drizzle, Vitest, una cuenta administrativa con sesiones y Argon2id, y Docker Compose para acceso en LAN.
 
-El objetivo usa Cloud Firestore, Firebase Auth con Google, Firebase Hosting tradicional y PWA. La vista local con emuladores incluye el acceso de invitado y administrador autorizado (CF-27), el catálogo público de Firestore con fichas directas por código (CF-28) y la administración de filamentos y catálogos (CF-29). Consulta la [guía de Firebase y Emulator Suite](docs/FIREBASE.md).
+La variante Firebase incluye catálogo público, fichas directas por código y administración con Google autorizado. `npm run build:firebase` compila la PWA estática para Firebase Hosting tradicional. `npm run firebase:hosting:emulator` la sirve localmente con Auth y Firestore ficticios. La [guía de Firebase y Emulator Suite](docs/FIREBASE.md) incluye las variables públicas, el despliegue manual y el rollback web.
 
 ## Estado
 
@@ -80,8 +80,8 @@ La versión se define en `package.json`. Vite la incorpora al compilar y el pie 
 
 ## Apariencia
 
-En **Configuración → Cuenta → Apariencia** puedes elegir **Claro**, **Oscuro** o **Automático (sistema)**. Automático es el valor inicial y sigue los cambios de apariencia del dispositivo en el momento. Una elección manual se guarda en el navegador y se aplica también al catálogo público de ese navegador. Volver a Automático elimina la elección guardada.
+En SQLite puedes elegir la apariencia en **Configuración → Cuenta → Apariencia**. En Firebase, el mismo selector aparece en **Configuración**, debajo de los catálogos. **Automático (sistema)** es el valor inicial. Una elección de **Claro** u **Oscuro** se guarda en el navegador y se aplica también al catálogo público. Volver a Automático elimina la elección guardada.
 
 ## Próximos pasos
 
-Las siguientes etapas de Firebase incluyen el build estático, Hosting y PWA. [CF-30](https://github.com/Quethzel/ControlFil/issues/36) · [Decisiones](docs/DECISIONES.md) · [Base de datos SQLite](docs/BASE_DE_DATOS.md)
+La validación del MVP Firebase parte de un Firestore vacío y requiere el despliegue autorizado y las pruebas del propietario. [CF-31](https://github.com/Quethzel/ControlFil/issues/37) · [Decisiones](docs/DECISIONES.md) · [Base de datos SQLite](docs/BASE_DE_DATOS.md)

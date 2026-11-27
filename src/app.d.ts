@@ -2,6 +2,7 @@
 // for information about these interfaces
 declare global {
 	const __APP_VERSION__: string;
+	const __FIREBASE_CONFIG__: import('firebase/app').FirebaseOptions | null;
 
 	namespace App {
 		// interface Error {}
