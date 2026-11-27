@@ -8,6 +8,14 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.request.headers.get('origin') !== event.url.origin
 	)
 		error(403, 'Origen de solicitud no válido.');
+	const firebasePreview = import.meta.env.DEV && import.meta.env.MODE === 'firebase';
+	if (firebasePreview && event.route.id === '/') redirect(307, '/firebase/acceso');
+	if (event.route.id?.startsWith('/firebase/')) {
+		if (!firebasePreview) error(404);
+		event.locals.admin = false;
+		return resolve(event);
+	}
+
 	event.locals.admin = authenticate(getDatabase(), event.cookies.get('controlfil_session'));
 	const publicPaths = ['/admin/login', '/admin/setup', '/admin/reset-password'];
 	if (

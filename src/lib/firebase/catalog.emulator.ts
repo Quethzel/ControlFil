@@ -1,17 +1,26 @@
-import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
-import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { deleteApp } from 'firebase/app';
-import { deleteUser, signInAnonymously } from 'firebase/auth';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
+	assertFails,
+	initializeTestEnvironment,
+	type RulesTestEnvironment
+} from '@firebase/rules-unit-testing';
+import { deleteApp } from 'firebase/app';
+import { deleteUser, GoogleAuthProvider, signInWithCredential, signOut } from 'firebase/auth';
+import {
+	collection,
 	deleteDoc,
 	doc,
 	getDocFromServer,
+	getDocsFromServer,
 	setDoc,
 	Timestamp,
+	updateDoc,
 	type Firestore
 } from 'firebase/firestore';
+import { observeFirebaseAccess, type FirebaseAccess } from './access.js';
 import { createFirestoreFilament, getFirestoreFilament } from './catalog.js';
 import { connectEmulators, demoProjectId, firestoreEmulator } from './emulators.js';
+import { getPublicFilament, listPublicFilaments } from './public-catalog.js';
 import type {
 	CounterDocument,
 	FamilyDocument,
@@ -125,28 +134,134 @@ test('continúa después de FIL-999 y conserva datos si el contador apunta a un 
 	});
 });
 
-test('conecta Auth y bloquea lecturas y escrituras de clientes con y sin sesión', async () => {
-	const { app, auth, db } = connectEmulators();
-	const manufacturer = doc(db, 'manufacturers', 'demo-maker');
-	try {
-		await expect(getDocFromServer(manufacturer)).rejects.toMatchObject({
-			code: 'permission-denied'
-		});
-		await expect(setDoc(manufacturer, { name: 'Cambio anónimo' })).rejects.toMatchObject({
-			code: 'permission-denied'
-		});
+describe('reglas de acceso de clientes', () => {
+	const adminUid = 'demo-admin';
+	const google = { email_verified: true, firebase: { sign_in_provider: 'google.com' } } as const;
 
-		// Identidad efímera para comprobar Auth; la aplicación no expone esta opción.
-		const { user } = await signInAnonymously(auth);
-		expect(user.isAnonymous).toBe(true);
-		expect(user.uid).toBeTruthy();
-		await expect(getDocFromServer(manufacturer)).rejects.toMatchObject({
-			code: 'permission-denied'
+	beforeEach(async () => {
+		await withTestFirestore(async (db) => {
+			await createFirestoreFilament(db, fixture);
+			await Promise.all([
+				setDoc(doc(db, 'administrators', adminUid), { enabled: true }),
+				setDoc(doc(db, 'private', 'settings'), { internal: true }),
+				setDoc(doc(db, 'filaments', 'FIL-001', 'private', 'settings'), { internal: true })
+			]);
 		});
-		await expect(setDoc(manufacturer, { name: 'Cambio autenticado' })).rejects.toMatchObject({
-			code: 'permission-denied'
+	});
+
+	function guest() {
+		return environment.unauthenticatedContext().firestore() as unknown as Firestore;
+	}
+	function admin() {
+		return environment.authenticatedContext(adminUid, google).firestore() as unknown as Firestore;
+	}
+	function uninvited() {
+		return environment
+			.authenticatedContext('demo-uninvited', google)
+			.firestore() as unknown as Firestore;
+	}
+
+	test('el invitado consulta las cinco colecciones y abre la ficha directamente', async () => {
+		const db = guest();
+		const collections = ['filaments', 'manufacturers', 'families', 'materials', 'finishes'];
+		for (const path of collections) {
+			expect((await getDocsFromServer(collection(db, path))).size).toBe(1);
+		}
+		await expect(listPublicFilaments(db)).resolves.toMatchObject([{ code: 'FIL-001' }]);
+		await expect(getPublicFilament(db, 'FIL-001')).resolves.toMatchObject({
+			code: 'FIL-001',
+			manufacturer: 'Fabricante ficticio',
+			family: 'Familia ficticia',
+			material: 'PLA de prueba',
+			finish: 'Mate de prueba'
 		});
+		await expect(getPublicFilament(db, 'FIL-002')).resolves.toBeNull();
+	});
+
+	test.each([
+		['invitado', guest],
+		['Google sin autorización', uninvited],
+		['administrador autorizado', admin]
+	] as const)('deniega escrituras y datos privados a %s', async (_role, connect) => {
+		const db = connect();
+		const item = doc(db, 'filaments', 'FIL-001');
+		const attempts = [
+			setDoc(doc(db, 'filaments', 'FIL-002'), fixture),
+			updateDoc(item, { available: false }),
+			deleteDoc(item),
+			setDoc(doc(db, 'manufacturers', 'demo-maker'), { name: 'Cambio' }),
+			setDoc(doc(db, 'counters', 'filament'), { lastValue: 0 }),
+			getDocFromServer(doc(db, 'counters', 'filament')),
+			getDocFromServer(doc(db, 'private', 'settings')),
+			getDocFromServer(doc(db, 'filaments', 'FIL-001', 'private', 'settings')),
+			getDocsFromServer(collection(db, 'administrators'))
+		];
+		await Promise.all(attempts.map(assertFails));
+		expect((await getDocFromServer(item)).get('available')).toBe(true);
+	});
+
+	test('solo Google verificado puede consultar su propio marcador y ningún cliente puede cambiarlo', async () => {
+		const adminDb = admin();
+		const uninvitedDb = uninvited();
+		const listed = doc(adminDb, 'administrators', adminUid);
+		const unlisted = doc(uninvitedDb, 'administrators', 'demo-uninvited');
+		expect((await getDocFromServer(listed)).exists()).toBe(true);
+		expect((await getDocFromServer(unlisted)).exists()).toBe(false);
+		const otherProvider = environment.authenticatedContext(adminUid, {
+			...google,
+			firebase: { sign_in_provider: 'password' }
+		});
+		const unverified = environment.authenticatedContext(adminUid, {
+			...google,
+			email_verified: false
+		});
+		await Promise.all([
+			assertFails(getDocFromServer(doc(guest(), 'administrators', adminUid))),
+			assertFails(getDocFromServer(doc(uninvitedDb, 'administrators', adminUid))),
+			assertFails(getDocFromServer(doc(otherProvider.firestore(), 'administrators', adminUid))),
+			assertFails(getDocFromServer(doc(unverified.firestore(), 'administrators', adminUid))),
+			assertFails(setDoc(unlisted, { enabled: true })),
+			assertFails(updateDoc(listed, { enabled: false })),
+			assertFails(deleteDoc(listed))
+		]);
+		expect((await getDocFromServer(listed)).data()).toEqual({ enabled: true });
+	});
+});
+
+test('Auth reconoce a Google por su marcador y revalida después de revocarlo', async () => {
+	const { app, auth, db } = connectEmulators();
+	const changes = vi.fn<(access: FirebaseAccess) => void>();
+	const stop = observeFirebaseAccess(auth, db, changes);
+	const google = GoogleAuthProvider.credential(
+		JSON.stringify({
+			sub: 'demo-google-access',
+			email: 'demo-google-access@example.test',
+			email_verified: true
+		})
+	);
+	try {
+		await vi.waitFor(() => expect(changes).toHaveBeenLastCalledWith('guest'));
+		const account = await signInWithCredential(auth, google);
+		expect(account.user.providerData[0].providerId).toBe('google.com');
+		await vi.waitFor(() => expect(changes).toHaveBeenLastCalledWith('unauthorized'));
+		expect(changes).toHaveBeenCalledWith('loading');
+		const uid = account.user.uid;
+
+		await withTestFirestore(async (fixtureDb) => {
+			await setDoc(doc(fixtureDb, 'administrators', uid), { enabled: true });
+		});
+		await signOut(auth);
+		await signInWithCredential(auth, google);
+		await vi.waitFor(() => expect(changes).toHaveBeenLastCalledWith('administrator'));
+
+		await withTestFirestore(async (fixtureDb) => {
+			await deleteDoc(doc(fixtureDb, 'administrators', uid));
+		});
+		await signOut(auth);
+		await signInWithCredential(auth, google);
+		await vi.waitFor(() => expect(changes).toHaveBeenLastCalledWith('unauthorized'));
 	} finally {
+		stop();
 		try {
 			if (auth.currentUser) await deleteUser(auth.currentUser);
 		} finally {

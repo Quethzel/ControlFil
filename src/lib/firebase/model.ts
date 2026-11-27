@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { filamentSchema } from '../schemas/filament.js';
 
 const catalogId = z.string().regex(/^[A-Za-z0-9_-]{1,120}$/);
-const catalogEntry = z.object({ name: z.string().trim().min(1) });
+export const catalogEntry = z.object({ name: z.string().trim().min(1) });
 export const familyDocument = catalogEntry.extend({ manufacturerId: catalogId });
 
 export type ManufacturerDocument = z.infer<typeof catalogEntry>;
