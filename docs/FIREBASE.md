@@ -1,6 +1,6 @@
 # Firebase y Emulator Suite
 
-[CF-26](https://github.com/Quethzel/ControlFil/issues/32) prepara Cloud Firestore y Firebase Authentication en local. La aplicación que se ejecuta con `npm run dev` o Docker sigue usando SQLite. La prueba de Firebase se ejecuta desde Vitest y queda fuera de las rutas y del build de la aplicación.
+[CF-26](https://github.com/Quethzel/ControlFil/issues/32) prepara Cloud Firestore y Firebase Authentication. [CF-27](https://github.com/Quethzel/ControlFil/issues/33) añade el acceso como invitado o administrador autorizado, disponible en desarrollo con los emuladores. `npm run dev` y Docker sirven la aplicación SQLite.
 
 ## Ejecutar en local
 
@@ -19,15 +19,41 @@ La configuración de [firebase.json](../firebase.json) limita los emuladores a l
 | Firestore | `127.0.0.1:8080` |
 | Emulator Suite UI | `http://127.0.0.1:4000` |
 
-Detén los emuladores con Ctrl+C para liberar los puertos antes de ejecutar la prueba automatizada:
+Inicia Filbase en otra terminal.
+
+```sh
+npm run dev:firebase
+```
+
+Abre [Filbase local](http://127.0.0.1:5173/) y elige **Continuar con Google** o **Explorar como invitado**. Google abre el selector de cuentas ficticias del emulador. Firebase Auth restaura su sesión desde el navegador, donde también se guarda la elección de invitado. El [catálogo público](http://127.0.0.1:5173/firebase/catalogo) y las fichas, por ejemplo `/firebase/filamentos/FIL-001`, se pueden abrir directamente sin sesión. La base arranca vacía en cada ejecución. Las rutas bajo `/firebase/` requieren el modo local `dev:firebase`, que escucha en `127.0.0.1`.
+
+### Autorizar o revocar a un administrador
+
+1. En la pestaña **Authentication** de Emulator Suite, localiza la cuenta ficticia de Google y copia su UID. Si aún no aparece, inicia sesión una vez desde la bienvenida para crear la identidad y comprobar el aviso de cuenta sin autorización.
+2. En la pestaña **Firestore**, crea `administrators/{uid}` con un único campo booleano `enabled: true`. Usa el UID de Firebase Auth y verifica que la cuenta corresponda a la identidad de Google esperada.
+3. Recarga la bienvenida o vuelve a iniciar sesión para comprobar que se abre el catálogo y aparece **Administrador**. Para revocar la autorización, elimina el marcador o cambia `enabled` a `false`. La interfaz vuelve a verificarlo al cargar la sesión o cambiar el token de Firebase.
+
+Las reglas permiten consultar únicamente el marcador propio con un token de Google y correo verificado. Los clientes carecen de permiso para listar o escribir marcadores. Guarda solo el campo `enabled` en esos documentos. El marcador indica autorización administrativa y la consulta se confirma con el servidor antes de mostrar ese modo. [Persistencia de Firebase Auth](https://firebase.google.com/docs/auth/web/auth-state-persistence) · [Autenticación con el emulador](https://firebase.google.com/docs/emulator-suite/connect_auth)
+
+El acceso público cubre los documentos de primer nivel de `manufacturers`, `families`, `materials`, `finishes` y `filaments`. Firestore entrega documentos completos, así que los datos administrativos privados, el contador y la lista de autorizaciones viven fuera de esas colecciones. Las escrituras desde cualquier cliente, incluidos administradores autorizados, se mantienen denegadas hasta CF-29. [Reglas de seguridad de Firestore](https://firebase.google.com/docs/firestore/security/rules-conditions)
+
+### Ejecutar las pruebas
+
+Detén los emuladores con Ctrl+C para liberar los puertos y ejecuta la suite.
 
 ```sh
 npm run test:firebase
 ```
 
-Este comando inicia Auth y Firestore para `demo-filbase`, ejecuta la prueba y detiene ambos servicios al terminar. Las pruebas limpian únicamente Firestore del proyecto ficticio, escriben catálogos de ejemplo y crean filamentos. Comprueban lectura desde el servidor, creaciones concurrentes, referencias inexistentes, códigos borrados y el paso de `FIL-999` a `FIL-1000`. Una identidad desechable verifica la conexión a Auth. Se comprueba que las reglas rechazan lecturas y escrituras tanto sin sesión como con esa identidad. Las operaciones exitosas usan el contexto privilegiado de `@firebase/rules-unit-testing`, disponible solo en el emulador. [Documentación del entorno de pruebas](https://firebase.google.com/docs/rules/unit-tests)
+El comando inicia Auth y Firestore para `demo-filbase` y los detiene al terminar. La suite limpia solo Firestore del proyecto ficticio. Las pruebas de reglas usan clientes sin sesión, con identidades de Google y con credenciales que no cumplen las condiciones del marcador. Comprueban lectura pública, protección de documentos privados y bloqueo de escrituras, incluida la autoautorización. Una identidad Google ficticia de Auth comprueba el reconocimiento y la revocación. El contexto privilegiado prepara los datos de prueba y prueba de forma aislada la transacción de CF-26, que incluye concurrencia, referencias inválidas y numeración. [Documentación del entorno de pruebas](https://firebase.google.com/docs/rules/unit-tests)
 
-`npm test` ejecuta la suite habitual sin emuladores. Los comandos de Firebase usan siempre el proyecto ficticio y arrancan sin guardar datos entre sesiones. La cobertura de CF-26 se limita al comportamiento del emulador. Google real, cuotas, índices de producción, hosting y PWA se validarán en sus respectivos Issues. [Proyectos de demostración y conexión de Firestore](https://firebase.google.com/docs/emulator-suite/connect_firestore)
+`npm test` ejecuta la suite habitual sin emuladores. La cobertura de CF-27 usa exclusivamente el proyecto ficticio. Google real, cuotas, índices de producción, Hosting y PWA corresponden a etapas posteriores. [Proyectos de demostración y conexión de Firestore](https://firebase.google.com/docs/emulator-suite/connect_firestore)
+
+### Validación de CF-27
+
+- `npm run check` terminó sin diagnósticos, `npm test` pasó 57 pruebas y `npm run test:firebase` pasó 9. El build Node terminó con un aviso de Vite por el tamaño del módulo cliente de Firebase.
+- En Chromium se verificaron el selector de Google simulado, el aviso de cuenta sin autorización, la persistencia de sesión, el cierre de sesión entre pestañas y la preferencia de invitado. También se comprobaron los estados de carga, catálogo vacío, ficha inexistente y reintento tras un error, con ventanas de 1440 × 900 y 390 × 844 y la ficha móvil en modo oscuro.
+- El build Node respondió en `/health`, sirvió el catálogo y el acceso administrativo usando una base SQLite temporal, y devolvió 404 en las rutas de Firebase.
 
 ## Modelo documental
 
@@ -51,15 +77,16 @@ Firestore no aporta claves foráneas ni unicidad por nombre. Las futuras operaci
 1. Una transacción lee el contador y las referencias de familia, fabricante, material y acabado.
 2. Calcula `lastValue + 1`, genera el código canónico con al menos tres dígitos y verifica que el documento correspondiente esté libre.
 3. Crea el filamento y avanza el contador en el mismo commit. Una transacción que falla no consume un código. Firestore vuelve a intentar la transacción ante cambios concurrentes de documentos leídos.
-4. Una baja elimina el filamento y conserva el contador. Ninguna operación puede bajar o borrar el contador ni cambiar el código de un filamento existente. En CF-26, el acceso de clientes a ambos documentos está cerrado. Las futuras reglas de escritura deberán proteger estas invariantes incluso frente a escrituras directas de un cliente autenticado.
+4. Una baja elimina el filamento y conserva el contador. Ninguna operación puede bajar o borrar el contador ni cambiar el código de un filamento existente. CF-27 habilita la lectura de filamentos y mantiene el contador y las escrituras cerrados a los clientes. CF-29 deberá proteger estas invariantes incluso frente a escrituras directas de un cliente autenticado.
 
 ## Frontera de persistencia y camino hacia Hosting
 
 - Actualmente, `hooks.server.ts` usa SQLite para sesiones y `+page.server.ts` y las acciones de formulario llaman a servicios de búsqueda, catálogos, filamentos y respaldos. Esos servicios usan Drizzle y `better-sqlite3` a través de `src/lib/server/db`. El adaptador Node permite ejecutar esos puntos de entrada y las dependencias nativas. Docker empaqueta la misma aplicación.
-- Para Firestore, [catalog.ts](../src/lib/firebase/catalog.ts) contiene dos operaciones concretas y tipadas, lectura por código y creación transaccional. Reciben una instancia de Firestore y reutilizan la validación de filamentos y HEX. Las rutas y servicios SQLite conservan sus llamadas. Las reglas de Firestore son la frontera de autorización para las futuras rutas del navegador.
+- Para Firestore, [catalog.ts](../src/lib/firebase/catalog.ts) contiene la lectura por código y la creación transaccional de CF-26. [public-catalog.ts](../src/lib/firebase/public-catalog.ts) usa el SDK web para el listado básico y la ficha que prueban el acceso de CF-27. Las reglas de Firestore son la frontera de autorización del navegador.
 - Para pasar a Hosting tradicional, se trasladarán cargas y acciones que dependan de Node al SDK web y se retirará la dependencia del hook de sesiones de SQLite cuando las rutas tengan su reemplazo. Se conservarán componentes, estilos, validación y cálculos de color que puedan ejecutarse en el navegador.
 - Una vez retiradas las dependencias de servidor de las rutas a publicar, se podrá generar HTML y recursos estáticos con `adapter-static` y un fallback de SPA. Una futura regla de Hosting servirá ese fallback al abrir directamente fichas como `/filamentos/FIL-001`. El manifiesto y el service worker se añadirán en la etapa PWA. El build de esta etapa sigue usando el adaptador Node. La elección del plan y su validación corresponden al propietario. [SvelteKit y el fallback SPA](https://svelte.dev/docs/kit/single-page-apps)
 
-## Siguiente etapa
+## Siguientes etapas
 
-[CF-27](https://github.com/Quethzel/ControlFil/issues/33) introduce el flujo con Google, la autorización independiente mediante una lista administrada fuera de la app y el acceso directo de invitado de solo lectura. Las pruebas deberán comprobar que autenticarse no basta para escribir, que el invitado solo puede leer el catálogo y que un cliente no puede incorporarse a la lista de autorización. El MVP en Firestore empieza con una base vacía.
+- [CF-28](https://github.com/Quethzel/ControlFil/issues/34) completa el catálogo y las fichas en sus rutas públicas finales, con búsqueda, filtros, paginación, orden, tabla y similitud por color. También medirá y ajustará las lecturas del listado.
+- [CF-29](https://github.com/Quethzel/ControlFil/issues/35) habilita la administración únicamente con Google verificado y un marcador activo comprobado en las reglas para cada escritura. La autorización deberá acompañarse de reglas específicas para el contador, la numeración FIL, las relaciones y las demás invariantes.

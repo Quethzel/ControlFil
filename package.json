@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "node --env-file-if-exists=.env node_modules/vite/bin/vite.js dev",
+    "dev:firebase": "vite dev --host 127.0.0.1 --strictPort --mode firebase",
     "build": "vite build",
     "preview": "vite preview",
     "prepare": "svelte-kit sync",
@@ -34,7 +35,6 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^22",
     "drizzle-kit": "^0.31.11",
-    "firebase": "12.19.0",
     "firebase-tools": "15.37.0",
     "prettier": "^3.10.1",
     "prettier-plugin-svelte": "^4.1.1",
@@ -49,6 +49,7 @@
     "argon2": "^0.45.2",
     "better-sqlite3": "^13.1.1",
     "drizzle-orm": "^0.45.4",
+    "firebase": "12.19.0",
     "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },

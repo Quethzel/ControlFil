@@ -4,7 +4,7 @@
 
 - SvelteKit y TypeScript se mantienen. El objetivo usa Cloud Firestore, Firebase Auth con Google, Firebase Hosting tradicional y PWA.
 - La app Node, SQLite, Drizzle, la autenticación local y Docker siguen operativos durante la transición. Firestore empezará vacío y el MVP Firebase prescinde de respaldos, restauraciones y tareas programadas.
-- CF-26 valida el modelo y las conexiones con Emulator Suite. CF-27 añade las reglas de invitado y administrador autorizado. El [modelo documental y la guía local](FIREBASE.md) describen la frontera de persistencia y los pasos para un build estático. [Issue CF-26](https://github.com/Quethzel/ControlFil/issues/32)
+- CF-26 valida el modelo y las conexiones con Emulator Suite. CF-27 abre la lectura pública del catálogo y reconoce administradores mediante un marcador por UID de Google verificado. Las escrituras de clientes se mantienen cerradas hasta que CF-29 implemente las garantías de integridad. El [modelo documental y la guía local](FIREBASE.md) describen la frontera de persistencia y el proceso de autorización. [Issue CF-27](https://github.com/Quethzel/ControlFil/issues/33)
 
 ## Primera entrega local (histórico)
 
