@@ -1,4 +1,6 @@
-# Administración local
+# Administración local heredada
+
+Esta guía aplica a la cuenta y las sesiones sobre SQLite. El acceso con Google y el modo invitado de Firebase se trabajan en [CF-27](https://github.com/Quethzel/ControlFil/issues/33).
 
 La administración usa la misma base que el catálogo. Para tus filamentos reales utiliza `data/controlfil.db`; los registros ficticios permanecen en `data/demo.db`. Cada base tiene su propia cuenta.
 

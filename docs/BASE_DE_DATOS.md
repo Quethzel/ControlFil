@@ -1,4 +1,6 @@
-# Base de datos local
+# Base de datos local heredada (SQLite)
+
+Esta guía aplica a la aplicación Node actual. El modelo de Cloud Firestore se describe en [Firebase y emuladores](FIREBASE.md).
 
 El esquema Drizzle implementa las seis tablas de AT-02: `manufacturers`, `families`, `materials`, `finishes`, `filaments` y `counters`. Las tablas de cuenta y sesiones corresponden al hito de administración y aún no se han añadido.
 

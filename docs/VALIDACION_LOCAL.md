@@ -1,5 +1,13 @@
 # Primera validación local
 
+## Firebase Foundation — CF-26
+
+En macOS ARM64 con Node.js 22.17 y Java 21, `npm ci` instaló el lockfile en una carpeta limpia. `npm run check` terminó sin errores ni advertencias, `npm test` pasó 57 pruebas y `npm run build` generó el build Node. `npm run firebase:emulators` inició Auth, Firestore y la interfaz de Emulator Suite para `demo-filbase`. `npm run test:firebase` pasó cuatro pruebas de integración. [Guía de Firebase](FIREBASE.md)
+
+Se arrancó el build de FILBASE con SQLite temporal y datos ficticios. Respondieron el catálogo, la búsqueda por código, la ficha pública y la página de acceso. La configuración administrativa redirigió al acceso sin sesión. Los resultados incluyen las pruebas existentes de apariencia y la presencia del script de tema en el HTML servido. En CF-26 la comprobación de rutas fue por HTTP y la de Firebase se limitó a emuladores locales.
+
+## Base local inicial
+
 12 de noviembre de 2026. Mac, Node.js 22.17.0. Rama `feat/local-foundation`.
 
 - `npm run check`: sin errores ni advertencias.

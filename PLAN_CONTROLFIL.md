@@ -105,6 +105,10 @@ La tablilla está congelada en 50 × 65 × 2 mm, R3, marco de 1 mm, ventanas de 
 
 Confirmar si estos entregables forman parte de la liberación MVP de software o de una línea física independiente. **Decisión vigente:** no incluir QR en el MVP por dependencia de dominio/IP/URL, que podría cambiar después de imprimir las etiquetas. Los QR quedan solo como opción futura sin compromiso ni tarea de implementación.
 
+## Transición a Firebase
+
+[CF-26 — Firebase Foundation](https://github.com/Quethzel/ControlFil/issues/32) establece el [modelo documental y los emuladores](docs/FIREBASE.md). [CF-27 — Auth](https://github.com/Quethzel/ControlFil/issues/33) depende de esa base. La planificación local de Raspberry Pi y SQLite que figura en este documento corresponde a la línea heredada.
+
 ## Índice de Issues
 
 - [CF-01 — #1](https://github.com/Quethzel/ControlFil/issues/1)

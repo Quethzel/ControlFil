@@ -11,6 +11,7 @@ Estas instrucciones rigen tareas de desarrollo realizadas por Codex u otros agen
    - [PLAN_CONTROLFIL.md](PLAN_CONTROLFIL.md): roadmap, backlog y flujo de estados congelado.
    - [docs/MODELO_Y_DISENO_V1.md](docs/MODELO_Y_DISENO_V1.md): modelo, reglas de negocio y diseño aprobado.
    - [docs/DECISIONES.md](docs/DECISIONES.md): decisiones y límites de arquitectura.
+   - [docs/FIREBASE.md](docs/FIREBASE.md): transición, modelo documental y verificación con emuladores.
    - [docs/BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md): esquema, migraciones e integridad SQLite.
    - [docs/ADMINISTRACION.md](docs/ADMINISTRACION.md): administración y autenticación.
    - [docs/VALIDACION_LOCAL.md](docs/VALIDACION_LOCAL.md): evidencias y límites de pruebas anteriores.
@@ -19,8 +20,9 @@ Estas instrucciones rigen tareas de desarrollo realizadas por Codex u otros agen
 ## Producto y arquitectura
 
 - **Filbase** es un catálogo digital de filamentos y referencias físicas, **no** un inventario de bobinas, cantidades o consumos.
-- Stack aprobado: SvelteKit + TypeScript, SQLite + Drizzle ORM/Kit, Vitest; aplicación Node con despliegue previsto mediante Docker Compose en Raspberry Pi 4 (4 GB, Linux ARM64), accesible solo por LAN en el MVP; conservar compatibilidad AMD64.
-- Mantén la consulta pública de solo lectura y una única cuenta administrativa para operaciones protegidas.
+- Objetivo Firebase: SvelteKit + TypeScript, Cloud Firestore, Firebase Auth con Google, Firebase Hosting tradicional y PWA. Usa Vitest y Emulator Suite para validar cambios de Firebase.
+- Implementación heredada operativa durante la transición: SvelteKit con adaptador Node, SQLite + Drizzle, sesiones locales, Docker Compose en Raspberry Pi 4 (ARM64) con acceso LAN y compatibilidad AMD64. Conserva sus rutas y configuración hasta el Issue de retirada.
+- Mantén la consulta pública de solo lectura y el acceso administrativo autorizado. CF-27 define las reglas de invitado y administrador para Firebase.
 - Respeta las relaciones Fabricante → Familia → Filamento y las clasificaciones independientes de material y acabado, conforme a la especificación.
 - Los códigos `FIL-###` son únicos, secuenciales e inmutables; **no se reutilizan**, incluso tras eliminación. Conserva el contador y las garantías transaccionales. No alteres el esquema o la lógica de numeración sin revisar dependencias y migraciones.
 - El MVP **no incorpora códigos QR** en las etiquetas físicas: se busca el código FIL manualmente.
@@ -30,9 +32,10 @@ Estas instrucciones rigen tareas de desarrollo realizadas por Codex u otros agen
 
 - Nunca uses la base de datos real del usuario ni secretos reales para pruebas, semillas o restauraciones. Usa rutas de SQLite temporales y datos ficticios claramente separados.
 - No elimines, reinicies, sobreescribas ni migres datos reales sin autorización explícita y un procedimiento seguro. `npm run db:migrate` apunta a la base configurada: verifica `DATABASE_PATH` antes de ejecutarlo. No uses `drizzle-kit push` como reemplazo de migraciones versionadas.
-- Preserva relaciones, integridad referencial, transacciones y restricciones. Las operaciones administrativas deben validarse y autorizarse en servidor.
+- Preserva relaciones, integridad referencial, transacciones y restricciones. Valida y autoriza las operaciones SQLite en servidor. En Firebase, las reglas de seguridad son la frontera de autorización.
+- CF-26 usa el proyecto ficticio `demo-filbase` con emuladores locales y reglas cerradas por defecto. Firestore empezará vacío; la transición no incluye importar datos SQLite ni respaldos para el MVP Firebase. Conserva `studio-pi` intacto.
 - No incluyas credenciales, tokens, contraseñas, sesiones ni información sensible en commits, logs, fixtures o exportaciones.
-- Para CF-14, la referencia de alcance es su Issue: JSON versionado, validación previa, confirmación explícita, reemplazo atómico, conservación de contadores y exclusión de secretos. No presupongas que esta funcionalidad está implementada.
+- CF-14 y la recuperación operativa documentada para Docker pertenecen a la implementación SQLite heredada.
 
 ## Git, revisión y entrega
 
