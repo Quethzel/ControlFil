@@ -1,19 +1,222 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{collection}/{id} {
-      allow read: if collection in ['manufacturers', 'families', 'materials', 'finishes', 'filaments'];
-    }
-
-    match /administrators/{uid} {
-      allow get: if request.auth != null
-        && request.auth.uid == uid
+    function googleAccount() {
+      return request.auth != null
         && request.auth.token.firebase.sign_in_provider == 'google.com'
         && request.auth.token.email_verified == true;
     }
 
-    match /{document=**} {
-      allow read, write: if false;
+    function isAdmin() {
+      return googleAccount()
+        && get(/databases/$(database)/documents/administrators/$(request.auth.uid)).data.enabled == true;
+    }
+
+    function catalogKind(kind) {
+      return kind in ['manufacturers', 'families', 'materials', 'finishes'];
+    }
+
+    function validId(id) {
+      return id is string && id.matches('[A-Za-z0-9_-]{1,120}');
+    }
+
+    function catalogPath(kind, id) {
+      return /databases/$(database)/documents/$(kind)/$(id);
+    }
+
+    function usagePath(kind, id) {
+      return /databases/$(database)/documents/catalogUsage/$(kind)/entries/$(id);
+    }
+
+    function usageChanged(kind, id, childId, delta) {
+      let usage = getAfter(usagePath(kind, id)).data;
+      return usage.childId == childId && usage.delta == delta;
+    }
+
+    // The last delta for this child cannot already have the requested sign:
+    // leaving (or entering) a reference must have replaced it with the opposite sign.
+    function referencesChanged(kind, before, after, childId) {
+      return before == after
+        || ((before == null || usageChanged(kind, before, childId, -1))
+          && (after == null || usageChanged(kind, after, childId, 1)));
+    }
+
+    function validDelta(kind, id, usage) {
+      let field = {'manufacturers': 'manufacturerId', 'families': 'familyId',
+        'materials': 'materialId', 'finishes': 'finishId'}[kind];
+      let childKind = kind == 'manufacturers' ? 'families' : 'filaments';
+      let child = catalogPath(childKind, usage.childId);
+      let before = exists(child) && get(child).data[field] == id;
+      let after = existsAfter(child) && getAfter(child).data[field] == id;
+      return usage.delta == (after ? 1 : 0) - (before ? 1 : 0) && before != after;
+    }
+
+    function validUsage(usage) {
+      return usage.keys().hasOnly(['count', 'childId', 'delta'])
+        && usage.count is int && usage.count >= 0 && usage.count <= 9007199254740991
+        && usage.delta is int
+        && (usage.childId == null || validId(usage.childId));
+    }
+
+    match /catalogUsage/{kind}/entries/{id} {
+      allow get: if catalogKind(kind) && isAdmin();
+      allow create: if catalogKind(kind) && isAdmin()
+        && existsAfter(catalogPath(kind, id)) && validUsage(request.resource.data)
+        && ((request.resource.data.count == 0 && request.resource.data.childId == null
+            && request.resource.data.delta == 0)
+          || (request.resource.data.count == 1 && request.resource.data.delta == 1
+            && validDelta(kind, id, request.resource.data)));
+      allow update: if catalogKind(kind) && isAdmin()
+        && validUsage(request.resource.data)
+        && request.resource.data.count == resource.data.count + request.resource.data.delta
+        && validDelta(kind, id, request.resource.data);
+      allow delete: if catalogKind(kind) && isAdmin()
+        && resource.data.count == 0 && !existsAfter(catalogPath(kind, id));
+    }
+
+    function counterPath() {
+      return /databases/$(database)/documents/counters/filament;
+    }
+
+    function sequenceCode(number, code) {
+      return code.matches('FIL-[0-9]{3}|FIL-[1-9][0-9]{3,15}')
+        && int(code.split('-')[1]) == number;
+    }
+
+    function advancesCounter(previous) {
+      let next = request.resource.data;
+      let filament = catalogPath('filaments', next.code);
+      return next.keys().hasOnly(['lastValue', 'code'])
+        && next.lastValue is int && next.lastValue == previous + 1
+        && next.lastValue <= 9007199254740991
+        && sequenceCode(next.lastValue, next.code)
+        && !exists(filament) && existsAfter(filament);
+    }
+
+    match /counters/filament {
+      allow get: if isAdmin();
+      allow create: if isAdmin() && advancesCounter(0);
+      allow update: if isAdmin() && advancesCounter(resource.data.lastValue);
+    }
+
+    function allocatedCode(code) {
+      let before = exists(counterPath()) ? get(counterPath()).data.lastValue : 0;
+      let after = getAfter(counterPath()).data;
+      return after.code == code && after.lastValue == before + 1;
+    }
+
+    function validText(value, size) {
+      // Match the edge whitespace removed by the SDK's String.trim().
+      let space = '[\\x{0009}-\\x{000D} \\x{00A0}\\x{1680}\\x{2000}-\\x{200A}\\x{2028}\\x{2029}\\x{202F}\\x{205F}\\x{3000}\\x{FEFF}]';
+      return value is string && value.size() > 0 && value.size() <= size
+        && !value.matches('(?s)(' + space + '.*|.*' + space + ')');
+    }
+
+    function validFilament(data) {
+      return data.keys().hasOnly(['id', 'familyId', 'materialId', 'finishId', 'colorName',
+          'hexColor', 'externalId', 'available', 'notes', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id.matches('[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}')
+        && validId(data.familyId) && validId(data.materialId) && validId(data.finishId)
+        && validText(data.colorName, 200)
+        && data.hexColor is string && data.hexColor.matches('#[0-9A-F]{6}')
+        && (data.externalId == null || validText(data.externalId, 200))
+        && (data.notes == null || validText(data.notes, 10000))
+        && data.available is bool && data.updatedAt == request.time;
+    }
+
+    function filamentReferences(before, after, code) {
+      return referencesChanged('families', before.get('familyId', null), after.get('familyId', null), code)
+        && referencesChanged('materials', before.get('materialId', null), after.get('materialId', null), code)
+        && referencesChanged('finishes', before.get('finishId', null), after.get('finishId', null), code);
+    }
+
+    match /filaments/{code} {
+      allow read: if true;
+      allow create: if isAdmin() && validFilament(request.resource.data)
+        && request.resource.data.createdAt == request.time && request.resource.data.available == true
+        && allocatedCode(code) && filamentReferences({}, request.resource.data, code);
+      allow update: if isAdmin() && validFilament(request.resource.data)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['available'])
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['available', 'updatedAt']))
+        && filamentReferences(resource.data, request.resource.data, code);
+      allow delete: if isAdmin() && filamentReferences(resource.data, {}, code);
+    }
+
+    function scope(kind, data) {
+      return kind == 'families' ? data.manufacturerId : '-';
+    }
+
+    function lowerCatalogName(name) {
+      // Firestore's lower() handles ASCII. Map the remaining uppercase letters
+      // in the accepted repertoire to the same lowercase forms as the SDK.
+      return name.lower()
+        .replace('À', 'à').replace('Á', 'á').replace('Â', 'â').replace('Ã', 'ã').replace('Ä', 'ä')
+        .replace('Å', 'å').replace('Æ', 'æ').replace('Ç', 'ç').replace('È', 'è').replace('É', 'é')
+        .replace('Ê', 'ê').replace('Ë', 'ë').replace('Ì', 'ì').replace('Í', 'í').replace('Î', 'î')
+        .replace('Ï', 'ï').replace('Ð', 'ð').replace('Ñ', 'ñ').replace('Ò', 'ò').replace('Ó', 'ó')
+        .replace('Ô', 'ô').replace('Õ', 'õ').replace('Ö', 'ö').replace('Ø', 'ø').replace('Ù', 'ù')
+        .replace('Ú', 'ú').replace('Û', 'û').replace('Ü', 'ü').replace('Ý', 'ý').replace('Þ', 'þ');
+    }
+
+    function nameKey(name) {
+      return 'n' + lowerCatalogName(name).toUtf8().toHexString().upper();
+    }
+
+    function namePath(kind, data) {
+      let namespace = scope(kind, data);
+      let key = nameKey(data.name);
+      return /databases/$(database)/documents/catalogNames/$(kind)/scopes/$(namespace)/entries/$(key);
+    }
+
+    function validCatalog(kind, data) {
+      // This repertoire is NFC as written, including precomposed Spanish accents.
+      // Rules cannot verify NFC for arbitrary Unicode strings.
+      return validText(data.name, 200) && data.name.matches('[ -~¡-¬®-ÿ–—\\x{2018}\\x{2019}\\x{201C}\\x{201D}]+')
+        && (kind == 'families'
+          ? data.keys().hasOnly(['name', 'manufacturerId']) && validId(data.manufacturerId)
+          : data.keys().hasOnly(['name']));
+    }
+
+    match /catalogNames/{kind}/scopes/{namespace}/entries/{key} {
+      allow get: if catalogKind(kind) && isAdmin();
+      allow create: if catalogKind(kind) && isAdmin()
+        && request.resource.data.keys().hasOnly(['id']) && validId(request.resource.data.id)
+        && namePath(kind, getAfter(catalogPath(kind, request.resource.data.id)).data)
+          == /databases/$(database)/documents/catalogNames/$(kind)/scopes/$(namespace)/entries/$(key);
+      allow delete: if catalogKind(kind) && isAdmin()
+        && (!existsAfter(catalogPath(kind, resource.data.id))
+          || namePath(kind, getAfter(catalogPath(kind, resource.data.id)).data)
+            != /databases/$(database)/documents/catalogNames/$(kind)/scopes/$(namespace)/entries/$(key));
+    }
+
+    function assignedName(kind, id, before, after) {
+      let next = namePath(kind, after);
+      let previous = before == null ? next : namePath(kind, before);
+      return getAfter(next).data.id == id && (previous == next || !existsAfter(previous));
+    }
+
+    match /{kind}/{id} {
+      allow read: if catalogKind(kind);
+      allow create: if catalogKind(kind) && isAdmin() && validId(id)
+        && validCatalog(kind, request.resource.data)
+        && assignedName(kind, id, null, request.resource.data)
+        && existsAfter(usagePath(kind, id))
+        && (kind != 'families' || referencesChanged('manufacturers', null, request.resource.data.manufacturerId, id));
+      allow update: if catalogKind(kind) && isAdmin()
+        && validCatalog(kind, request.resource.data)
+        && assignedName(kind, id, resource.data, request.resource.data)
+        && (kind != 'families' || referencesChanged('manufacturers',
+          resource.data.manufacturerId, request.resource.data.manufacturerId, id));
+      allow delete: if catalogKind(kind) && isAdmin()
+        && get(usagePath(kind, id)).data.count == 0 && !existsAfter(usagePath(kind, id))
+        && !existsAfter(namePath(kind, resource.data))
+        && (kind != 'families' || referencesChanged('manufacturers', resource.data.manufacturerId, null, id));
+    }
+
+    match /administrators/{uid} {
+      allow get: if googleAccount() && request.auth.uid == uid;
     }
   }
 }

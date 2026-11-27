@@ -29,5 +29,5 @@ export const firestoreFilamentDocument = firestoreFilamentInput.extend({
 });
 export type FilamentDocument = z.infer<typeof firestoreFilamentDocument>;
 
-export const filamentCounter = z.object({ lastValue: z.int().nonnegative() });
+export const filamentCounter = z.object({ lastValue: z.int().positive(), code: filamentCode });
 export type CounterDocument = z.infer<typeof filamentCounter>;

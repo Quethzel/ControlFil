@@ -5,23 +5,40 @@
 	import CatalogSelect from './CatalogSelect.svelte';
 	import FilamentBreadcrumbs from './FilamentBreadcrumbs.svelte';
 	import FilamentSwatch from './FilamentSwatch.svelte';
-	import type { formLoad } from '#lib/server/filaments/form.js';
-	type FormState = {
-		message?: string;
-		errors?: Record<string, string>;
-		duplicate?: string[];
-		values?: {
-			manufacturerId: string;
-			familyId: string;
-			materialId: string;
-			finishId: string;
-			colorName: string;
-			hexColor: string;
-			externalId: string;
-			notes: string;
+	import type {
+		CatalogId,
+		CatalogReferences,
+		FilamentFeedback,
+		FilamentFormValues
+	} from '#lib/catalog/admin.js';
+
+	let {
+		data,
+		form,
+		catalogHref = '/',
+		detailHref,
+		save
+	}: {
+		data: {
+			item:
+				| (Pick<FilamentFormValues, 'colorName' | 'hexColor'> & {
+						code: string;
+						familyId: CatalogId;
+						materialId: CatalogId;
+						finishId: CatalogId;
+						externalId?: string | null;
+						notes?: string | null;
+				  })
+				| null
+				| undefined;
+			manufacturerId: CatalogId | null;
+			catalogs: CatalogReferences;
 		};
-	};
-	let { data, form }: { data: ReturnType<typeof formLoad>; form: FormState | null } = $props();
+		form: FilamentFeedback | null;
+		catalogHref?: string;
+		detailHref?: string;
+		save?: (values: FormData) => Promise<void>;
+	} = $props();
 	// Snapshot initial values; enhanced actions preserve the user's edits.
 	const initial = untrack(() => ({ data, form }));
 	let manufacturer = $state(
@@ -74,7 +91,7 @@
 	><title>{data.item ? 'Editar filamento' : 'Nuevo filamento'} · Filbase</title></svelte:head
 >
 <main class="detail-page filament-editor">
-	<FilamentBreadcrumbs code={data.item?.code} editing={!!data.item} />
+	<FilamentBreadcrumbs {catalogHref} {detailHref} code={data.item?.code} editing={!!data.item} />
 	<h1 class="sr-only">{data.item ? `Editar ${data.item.code}` : 'Nuevo filamento'}</h1>
 	<div class="filament-layout">
 		<FilamentSwatch {hex} />
@@ -85,11 +102,23 @@
 				class="admin-form"
 				oninput={() => (dirty = true)}
 				onchange={() => (dirty = true)}
-				use:enhance={() => {
+				use:enhance={({ cancel, formData }) => {
+					if (saving) {
+						cancel();
+						return;
+					}
 					saving = true;
+					if (save) {
+						cancel();
+						void save(formData).finally(() => (saving = false));
+						return;
+					}
 					return async ({ update }) => {
-						await update({ reset: false });
-						saving = false;
+						try {
+							await update({ reset: false });
+						} finally {
+							saving = false;
+						}
 					};
 				}}
 			>

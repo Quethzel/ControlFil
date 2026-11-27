@@ -1,0 +1,95 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { z } from 'zod';
+	import type { FilamentFeedback, FilamentFormValues } from '#lib/catalog/admin.js';
+	import { adminError } from '#lib/firebase/admin-feedback.js';
+	import { saveFirestoreFilament } from '#lib/firebase/admin-filaments.js';
+	import { connectEmulators } from '#lib/firebase/emulators.js';
+	import { getPublicCatalog } from '#lib/firebase/public-catalog.js';
+	import FilamentForm from './FilamentForm.svelte';
+
+	let { code }: { code?: string } = $props();
+	const catalogHref = '/firebase/catalogo';
+	const returnTo = $derived(page.url.searchParams.get('returnTo'));
+	const back = $derived(returnTo?.startsWith(catalogHref + '?') ? returnTo : catalogHref);
+	const detailHref = $derived(
+		code ? `/filamentos/${code}?returnTo=${encodeURIComponent(back)}` : undefined
+	);
+	let form = $state<FilamentFeedback | null>(null);
+	let request = $state<ReturnType<typeof load>>();
+
+	async function load(code?: string) {
+		const db = connectEmulators().db;
+		const catalog = await getPublicCatalog(db);
+		const item = catalog.items.find((item) => item.code === code) ?? null;
+		return {
+			item,
+			catalogs: catalog.options,
+			manufacturerId:
+				catalog.options.families.find((family) => family.id === item?.familyId)?.manufacturerId ??
+				null
+		};
+	}
+
+	$effect(() => {
+		request = load(code);
+	});
+
+	async function save(data: FormData) {
+		const fields = [
+			'manufacturerId',
+			'familyId',
+			'materialId',
+			'finishId',
+			'colorName',
+			'hexColor',
+			'externalId',
+			'notes'
+		] as const;
+		const values = Object.fromEntries(
+			fields.map((field) => [field, String(data.get(field) ?? '')])
+		) as FilamentFormValues;
+		try {
+			const result = await saveFirestoreFilament(connectEmulators().db, values, {
+				code,
+				confirmDuplicate: data.get('confirmDuplicate') === 'yes'
+			});
+			if (result.duplicate) {
+				form = {
+					duplicate: result.duplicate,
+					message: 'Ya existe un filamento parecido. Revisa los códigos antes de guardar otro.'
+				};
+				return;
+			}
+			const params = new URLSearchParams({ saved: '1', returnTo: back });
+			await goto(`/filamentos/${result.code}?${params}`);
+		} catch (error) {
+			form = {
+				message: adminError(error, 'No se pudo guardar. Inténtalo de nuevo.'),
+				errors:
+					error instanceof z.ZodError
+						? Object.fromEntries(error.issues.map((issue) => [issue.path[0], issue.message]))
+						: {}
+			};
+		}
+	}
+</script>
+
+{#await request}
+	<main class="detail-page"><p role="status">Cargando formulario…</p></main>
+{:then data}
+	{#if data && (!code || data.item)}
+		<FilamentForm {data} {form} {save} catalogHref={back} {detailHref} />
+	{:else if data}
+		<main class="detail-page">
+			<h1>Filamento no encontrado</h1>
+			<a href={back}>Volver al catálogo</a>
+		</main>
+	{/if}
+{:catch}
+	<main class="detail-page">
+		<p class="form-error" role="alert">No se pudo cargar el formulario.</p>
+		<button class="outline-button" onclick={() => (request = load(code))}>Reintentar</button>
+	</main>
+{/await}
