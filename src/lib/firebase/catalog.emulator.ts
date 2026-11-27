@@ -13,16 +13,24 @@ import {
 	getDocFromServer,
 	getDocsFromServer,
 	setDoc,
+	serverTimestamp,
+	writeBatch,
 	Timestamp,
 	updateDoc,
 	type Firestore
 } from 'firebase/firestore';
 import { observeFirebaseAccess, type FirebaseAccess } from './access.js';
-import { createFirestoreFilament, getFirestoreFilament } from './catalog.js';
+import { getFirestoreFilament } from './catalog.js';
+import { deleteFirestoreCatalog, saveFirestoreCatalog } from './admin-catalogs.js';
+import {
+	deleteFirestoreFilament,
+	saveFirestoreFilament,
+	setFirestoreAvailability
+} from './admin-filaments.js';
+import type { CatalogKind, FilamentFormValues } from '../catalog/admin.js';
 import { connectEmulators, demoProjectId, firestoreEmulator } from './emulators.js';
 import { getPublicCatalog, getPublicFilament, searchPublicCatalog } from './public-catalog.js';
 import type {
-	CounterDocument,
 	FamilyDocument,
 	FinishDocument,
 	ManufacturerDocument,
@@ -39,6 +47,46 @@ const fixture = {
 } satisfies NewFirestoreFilament;
 
 let environment: RulesTestEnvironment;
+const adminUid = 'demo-admin';
+const google = { email_verified: true, firebase: { sign_in_provider: 'google.com' } } as const;
+
+function admin() {
+	return environment.authenticatedContext(adminUid, google).firestore() as unknown as Firestore;
+}
+
+function uninvited() {
+	return environment
+		.authenticatedContext('demo-uninvited', google)
+		.firestore() as unknown as Firestore;
+}
+
+const inlineValues = {
+	manufacturerId: 'new:Fabricante ficticio',
+	familyId: 'new:Familia ficticia',
+	materialId: 'new:PLA de prueba',
+	finishId: 'new:Mate de prueba',
+	colorName: 'Verde de prueba',
+	hexColor: '#a5b9ac',
+	externalId: '',
+	notes: ''
+} satisfies FilamentFormValues;
+
+function usage(db: Firestore, kind: CatalogKind, id: string) {
+	return doc(db, 'catalogUsage', kind, 'entries', id);
+}
+
+function filamentFixture() {
+	return {
+		...fixture,
+		id: crypto.randomUUID(),
+		hexColor: '#A5B9AC',
+		externalId: null,
+		notes: null,
+		available: true,
+		createdAt: Timestamp.now(),
+		updatedAt: Timestamp.now()
+	};
+}
 
 function guest() {
 	return environment.unauthenticatedContext().firestore() as unknown as Firestore;
@@ -60,6 +108,10 @@ beforeAll(async () => {
 
 beforeEach(async () => {
 	await environment.clearFirestore();
+	await withTestFirestore((db) => setDoc(doc(db, 'administrators', adminUid), { enabled: true }));
+});
+
+async function seedPublicReferences() {
 	await withTestFirestore(async (db) => {
 		await Promise.all([
 			setDoc(doc(db, 'manufacturers', 'demo-maker'), {
@@ -77,68 +129,14 @@ beforeEach(async () => {
 			} satisfies FinishDocument)
 		]);
 	});
-});
+}
 
 afterAll(async () => {
 	await environment?.cleanup();
 });
 
-test('asigna códigos en paralelo, lee el resultado y no reutiliza un código borrado', async () => {
-	await withTestFirestore(async (db) => {
-		const codes = await Promise.all([
-			createFirestoreFilament(db, fixture),
-			createFirestoreFilament(db, { ...fixture, colorName: 'Azul de prueba' })
-		]);
-		expect(codes.toSorted()).toEqual(['FIL-001', 'FIL-002']);
-		const filament = await getFirestoreFilament(db, codes[0]);
-		expect(filament).toMatchObject({
-			...fixture,
-			code: codes[0],
-			hexColor: '#A5B9AC',
-			available: true,
-			externalId: null,
-			notes: null,
-			createdAt: expect.any(Timestamp),
-			updatedAt: expect.any(Timestamp)
-		});
-
-		await deleteDoc(doc(db, 'filaments', codes[0]));
-		await expect(getFirestoreFilament(db, codes[0])).resolves.toBeNull();
-		await expect(createFirestoreFilament(db, fixture)).resolves.toBe('FIL-003');
-	});
-});
-
-test('rechaza referencias inexistentes sin consumir numeración', async () => {
-	await withTestFirestore(async (db) => {
-		await expect(
-			createFirestoreFilament(db, { ...fixture, materialId: 'missing' })
-		).rejects.toThrow('La familia, el material y el acabado deben existir.');
-		await deleteDoc(doc(db, 'manufacturers', 'demo-maker'));
-		await expect(createFirestoreFilament(db, fixture)).rejects.toThrow(
-			'El fabricante de la familia debe existir.'
-		);
-		expect((await getDocFromServer(doc(db, 'counters', 'filament'))).exists()).toBe(false);
-		await expect(getFirestoreFilament(db, 'FIL-001')).resolves.toBeNull();
-	});
-});
-
-test('continúa después de FIL-999 y conserva datos si el contador apunta a un código ocupado', async () => {
-	await withTestFirestore(async (db) => {
-		const counter = doc(db, 'counters', 'filament');
-		await setDoc(counter, { lastValue: 999 } satisfies CounterDocument);
-		await expect(createFirestoreFilament(db, fixture)).resolves.toBe('FIL-1000');
-		await setDoc(counter, { lastValue: 999 } satisfies CounterDocument);
-		await expect(
-			createFirestoreFilament(db, { ...fixture, colorName: 'Otro color' })
-		).rejects.toThrow('El código FIL-1000 ya existe.');
-		await expect(getFirestoreFilament(db, 'FIL-1000')).resolves.toMatchObject({
-			colorName: fixture.colorName
-		});
-		expect((await getDocFromServer(counter)).data()).toEqual({ lastValue: 999 });
-	});
-});
-
 describe('catálogo público de Firestore', () => {
+	beforeEach(seedPublicReferences);
 	test('distingue un catálogo vacío de una ficha inexistente', async () => {
 		const db = guest();
 		await expect(getPublicFilament(db, 'FIL-404')).resolves.toBeNull();
@@ -241,7 +239,7 @@ describe('catálogo público de Firestore', () => {
 
 	test('permite repetir una carga fallida después de corregir una referencia', async () => {
 		await withTestFirestore(async (db) => {
-			await createFirestoreFilament(db, fixture);
+			await setDoc(doc(db, 'filaments', 'FIL-001'), filamentFixture());
 			await deleteDoc(doc(db, 'families', fixture.familyId));
 		});
 		const db = guest();
@@ -260,28 +258,16 @@ describe('catálogo público de Firestore', () => {
 });
 
 describe('reglas de acceso de clientes', () => {
-	const adminUid = 'demo-admin';
-	const google = { email_verified: true, firebase: { sign_in_provider: 'google.com' } } as const;
-
 	beforeEach(async () => {
+		await seedPublicReferences();
 		await withTestFirestore(async (db) => {
-			await createFirestoreFilament(db, fixture);
+			await setDoc(doc(db, 'filaments', 'FIL-001'), filamentFixture());
 			await Promise.all([
-				setDoc(doc(db, 'administrators', adminUid), { enabled: true }),
 				setDoc(doc(db, 'private', 'settings'), { internal: true }),
 				setDoc(doc(db, 'filaments', 'FIL-001', 'private', 'settings'), { internal: true })
 			]);
 		});
 	});
-
-	function admin() {
-		return environment.authenticatedContext(adminUid, google).firestore() as unknown as Firestore;
-	}
-	function uninvited() {
-		return environment
-			.authenticatedContext('demo-uninvited', google)
-			.firestore() as unknown as Firestore;
-	}
 
 	test('el invitado consulta las cinco colecciones y abre la ficha directamente', async () => {
 		const db = guest();
@@ -303,14 +289,13 @@ describe('reglas de acceso de clientes', () => {
 
 	test.each([
 		['invitado', guest],
-		['Google sin autorización', uninvited],
-		['administrador autorizado', admin]
+		['Google sin autorización', uninvited]
 	] as const)('deniega escrituras y datos privados a %s', async (_role, connect) => {
 		const db = connect();
 		const item = doc(db, 'filaments', 'FIL-001');
 		const attempts = [
 			setDoc(doc(db, 'filaments', 'FIL-002'), fixture),
-			updateDoc(item, { available: false }),
+			updateDoc(item, { available: false, updatedAt: serverTimestamp() }),
 			deleteDoc(item),
 			setDoc(doc(db, 'manufacturers', 'demo-maker'), { name: 'Cambio' }),
 			setDoc(doc(db, 'counters', 'filament'), { lastValue: 0 }),
@@ -380,8 +365,6 @@ test('Auth reconoce a Google por su marcador y revalida después de revocarlo', 
 		await withTestFirestore(async (fixtureDb) => {
 			await deleteDoc(doc(fixtureDb, 'administrators', uid));
 		});
-		await signOut(auth);
-		await signInWithCredential(auth, google);
 		await vi.waitFor(() => expect(changes).toHaveBeenLastCalledWith('unauthorized'));
 	} finally {
 		stop();
@@ -391,4 +374,435 @@ test('Auth reconoce a Google por su marcador y revalida después de revocarlo', 
 			await deleteApp(app);
 		}
 	}
+});
+
+describe('administración con reglas activas', () => {
+	test('crea, edita y elimina los cuatro catálogos, conservando sus IDs', async () => {
+		const db = admin();
+		const manufacturerId = await saveFirestoreCatalog(db, 'manufacturers', { name: '  Fábrica  ' });
+		const secondManufacturer = await saveFirestoreCatalog(db, 'manufacturers', { name: 'Otra' });
+		const cases = [
+			['families', manufacturerId],
+			['materials', undefined],
+			['finishes', undefined]
+		] as const;
+		for (const [kind, maker] of cases) {
+			const id = await saveFirestoreCatalog(db, kind, { name: 'Prueba', manufacturerId: maker });
+			await expect(
+				saveFirestoreCatalog(db, kind, { name: ' PRUEBA ', manufacturerId: maker })
+			).rejects.toThrow('Ya existe');
+			await expect(
+				saveFirestoreCatalog(db, kind, {
+					id,
+					name: 'Nueva',
+					manufacturerId: maker ? secondManufacturer : undefined
+				})
+			).resolves.toBe(id);
+			expect((await getDocFromServer(doc(db, kind, id))).data()).toEqual(
+				maker ? { name: 'Nueva', manufacturerId: secondManufacturer } : { name: 'Nueva' }
+			);
+			await deleteFirestoreCatalog(db, kind, id);
+			expect((await getDocFromServer(doc(db, kind, id))).exists()).toBe(false);
+		}
+		await expect(saveFirestoreCatalog(db, 'manufacturers', { name: 'FÁBRICA' })).rejects.toThrow(
+			'Ya existe'
+		);
+		await expect(saveFirestoreCatalog(db, 'manufacturers', { name: '🧵' })).rejects.toThrow(
+			'no puede verificar'
+		);
+		await expect(
+			saveFirestoreCatalog(db, 'manufacturers', { id: manufacturerId, name: 'FÁBRICA' })
+		).resolves.toBe(manufacturerId);
+		await expect(
+			saveFirestoreCatalog(db, 'manufacturers', { id: manufacturerId, name: 'Marca “Ñ” – QA' })
+		).resolves.toBe(manufacturerId);
+		await deleteFirestoreCatalog(db, 'manufacturers', manufacturerId);
+		await deleteFirestoreCatalog(db, 'manufacturers', secondManufacturer);
+		expect((await getDocsFromServer(collection(db, 'manufacturers'))).empty).toBe(true);
+	});
+
+	test('reserva nombres concurrentemente y permite igual nombre de familia bajo distintos fabricantes', async () => {
+		const db = admin();
+		const results = await Promise.allSettled([
+			saveFirestoreCatalog(db, 'manufacturers', { name: 'Fábrica' }),
+			saveFirestoreCatalog(db, 'manufacturers', { name: 'FÁBRICA' })
+		]);
+		expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+		const first = (await getDocsFromServer(collection(db, 'manufacturers'))).docs[0].id;
+		const second = await saveFirestoreCatalog(db, 'manufacturers', { name: 'Otra' });
+		const familyOne = await saveFirestoreCatalog(db, 'families', {
+			name: 'Serie',
+			manufacturerId: first
+		});
+		const familyTwo = await saveFirestoreCatalog(db, 'families', {
+			name: 'serie',
+			manufacturerId: second
+		});
+		await expect(
+			saveFirestoreCatalog(db, 'families', { id: familyOne, name: 'Serie', manufacturerId: second })
+		).rejects.toThrow('Ya existe');
+		await expect(deleteFirestoreCatalog(db, 'manufacturers', first)).rejects.toThrow('en uso');
+		await expect(deleteFirestoreCatalog(db, 'manufacturers', second)).rejects.toThrow('en uso');
+		await deleteFirestoreCatalog(db, 'families', familyTwo);
+		await expect(
+			saveFirestoreCatalog(db, 'families', { name: 'Serie', manufacturerId: 'missing' })
+		).rejects.toThrow();
+	});
+
+	test('crea FIL-001, asigna en concurrencia y nunca reutiliza ni desordena códigos', async () => {
+		const db = admin();
+		const results = await Promise.all([
+			saveFirestoreFilament(db, inlineValues),
+			saveFirestoreFilament(db, { ...inlineValues, colorName: 'Azul' }),
+			saveFirestoreFilament(db, { ...inlineValues, colorName: 'Rojo' })
+		]);
+		expect(results.map((result) => result.code).toSorted()).toEqual([
+			'FIL-001',
+			'FIL-002',
+			'FIL-003'
+		]);
+		expect((await getDocsFromServer(collection(db, 'families'))).size).toBe(1);
+		const { familyId, materialId, finishId } = (await getFirestoreFilament(db, 'FIL-001'))!;
+		for (const [kind, id] of [
+			['families', familyId],
+			['materials', materialId],
+			['finishes', finishId]
+		] as const) {
+			expect((await getDocFromServer(usage(db, kind, id))).get('count')).toBe(3);
+		}
+		await expect(getFirestoreFilament(db, 'FIL-001')).resolves.toMatchObject({
+			hexColor: '#A5B9AC',
+			available: true,
+			externalId: null,
+			notes: null,
+			createdAt: expect.any(Timestamp),
+			updatedAt: expect.any(Timestamp)
+		});
+		await deleteFirestoreFilament(db, 'FIL-001');
+		await expect(getFirestoreFilament(db, 'FIL-001')).resolves.toBeNull();
+		await expect(
+			saveFirestoreFilament(db, { ...inlineValues, colorName: 'Naranja' })
+		).resolves.toMatchObject({ code: 'FIL-004' });
+		expect((await getDocFromServer(doc(db, 'counters', 'filament'))).data()).toEqual({
+			lastValue: 4,
+			code: 'FIL-004'
+		});
+	});
+
+	test('continúa después de FIL-999 y revierte los conflictos sin escrituras parciales', async () => {
+		const db = admin();
+		const counter = doc(db, 'counters', 'filament');
+		const boundary = { lastValue: 999, code: 'FIL-999' };
+		await withTestFirestore((setup) => setDoc(doc(setup, counter.path), boundary));
+		await expect(saveFirestoreFilament(db, inlineValues)).resolves.toMatchObject({
+			code: 'FIL-1000'
+		});
+		await withTestFirestore((setup) => setDoc(doc(setup, counter.path), boundary));
+		await expect(
+			saveFirestoreFilament(db, { ...inlineValues, colorName: 'Otro', finishId: 'new:Nuevo' })
+		).rejects.toThrow('El código FIL-1000 ya existe.');
+		expect((await getDocFromServer(counter)).data()).toEqual(boundary);
+		expect((await getDocsFromServer(collection(db, 'finishes'))).size).toBe(1);
+	});
+
+	test('edita todas las relaciones, conserva identidad y disponibilidad, y libera referencias antiguas', async () => {
+		const db = admin();
+		await saveFirestoreFilament(db, inlineValues);
+		const original = (await getFirestoreFilament(db, 'FIL-001'))!;
+		const initialFamily = await getDocFromServer(doc(db, 'families', original.familyId));
+		await setFirestoreAvailability(db, original.code, false);
+		const next = {
+			...inlineValues,
+			manufacturerId: 'new:Otra marca',
+			familyId: 'new:Otra serie',
+			materialId: 'new:PETG',
+			finishId: 'new:Brillante',
+			notes: '  Editado  '
+		};
+		await expect(saveFirestoreFilament(db, next, { code: original.code })).resolves.toMatchObject({
+			code: original.code
+		});
+		await expect(getFirestoreFilament(db, original.code)).resolves.toMatchObject({
+			id: original.id,
+			createdAt: original.createdAt,
+			available: false,
+			notes: 'Editado',
+			familyId: expect.not.stringMatching(original.familyId)
+		});
+		await deleteFirestoreCatalog(db, 'families', original.familyId);
+		await deleteFirestoreCatalog(db, 'manufacturers', initialFamily.get('manufacturerId'));
+		await deleteFirestoreCatalog(db, 'materials', original.materialId);
+		await deleteFirestoreCatalog(db, 'finishes', original.finishId);
+		const current = (await getFirestoreFilament(db, original.code))!;
+		for (const [kind, id] of [
+			['families', current.familyId],
+			['materials', current.materialId],
+			['finishes', current.finishId]
+		] as const) {
+			await expect(deleteFirestoreCatalog(db, kind, id)).rejects.toThrow('en uso');
+		}
+	});
+
+	test('valida referencias y advierte duplicados normalizados antes de confirmar catálogos y código', async () => {
+		const db = admin();
+		await expect(
+			saveFirestoreFilament(db, { ...inlineValues, materialId: 'missing' })
+		).rejects.toThrow();
+		expect((await getDocsFromServer(collection(db, 'manufacturers'))).empty).toBe(true);
+		expect((await getDocFromServer(doc(db, 'counters', 'filament'))).exists()).toBe(false);
+		const duplicate = { ...inlineValues, colorName: ' Ámbar ', externalId: ' aBc ' };
+		await saveFirestoreFilament(db, duplicate);
+		const item = (await getFirestoreFilament(db, 'FIL-001'))!;
+		await expect(
+			saveFirestoreFilament(db, {
+				...inlineValues,
+				manufacturerId: 'new:Otro fabricante',
+				familyId: item.familyId
+			})
+		).rejects.toThrow();
+		const second = { ...duplicate, colorName: 'ÁMBAR', externalId: 'ABC', finishId: 'new:Brillo' };
+		await expect(saveFirestoreFilament(db, second)).resolves.toEqual({ duplicate: ['FIL-001'] });
+		expect((await getDocsFromServer(collection(db, 'finishes'))).size).toBe(1);
+		await expect(
+			saveFirestoreFilament(db, second, { confirmDuplicate: true })
+		).resolves.toMatchObject({ code: 'FIL-002' });
+		await expect(
+			saveFirestoreFilament(db, { ...duplicate, colorName: 'Azul' }, { code: 'FIL-001' })
+		).resolves.toMatchObject({ code: 'FIL-001' });
+		await expect(saveFirestoreFilament(db, duplicate, { code: 'FIL-001' })).resolves.toEqual({
+			duplicate: ['FIL-002']
+		});
+	});
+
+	test('la carga pública refleja altas, renombres, edición, disponibilidad y bajas en la misma sesión', async () => {
+		const db = admin();
+		const empty = getPublicCatalog(db);
+		await expect(empty).resolves.toMatchObject({ items: [] });
+		await saveFirestoreFilament(db, inlineValues);
+		const request = getPublicCatalog(db);
+		expect(request).not.toBe(empty);
+		await expect(request).resolves.toMatchObject({ items: [{ code: 'FIL-001', available: true }] });
+		const maker = (await request).options.manufacturers[0].id;
+		await saveFirestoreCatalog(db, 'manufacturers', { id: maker, name: 'Marca renombrada' });
+		await expect(getPublicFilament(db, 'FIL-001')).resolves.toMatchObject({
+			manufacturer: 'Marca renombrada'
+		});
+		await saveFirestoreFilament(
+			db,
+			{ ...inlineValues, manufacturerId: maker, colorName: 'Otro verde' },
+			{ code: 'FIL-001' }
+		);
+		await setFirestoreAvailability(db, 'FIL-001', false);
+		await expect(getPublicCatalog(db)).resolves.toMatchObject({
+			items: [{ colorName: 'Otro verde', available: false }]
+		});
+		await deleteFirestoreFilament(db, 'FIL-001');
+		await expect(getPublicFilament(db, 'FIL-001')).resolves.toBeNull();
+		await expect(getPublicCatalog(db)).resolves.toMatchObject({ items: [] });
+	});
+
+	test('rechaza cambios directos al contador, código, campos y referencias sin el commit legítimo', async () => {
+		const db = admin();
+		const counter = doc(db, 'counters', 'filament');
+		await assertFails(setDoc(counter, { lastValue: 1, code: 'FIL-001' }));
+		await saveFirestoreFilament(db, inlineValues);
+		const original = doc(db, 'filaments', 'FIL-001');
+		const data = (await getDocFromServer(original)).data()!;
+		const next = {
+			...data,
+			id: crypto.randomUUID(),
+			createdAt: serverTimestamp(),
+			updatedAt: serverTimestamp()
+		};
+		const invalidAllocations = [
+			['FIL-003', 3],
+			['FIL-0002', 2],
+			['FIL-002', 1],
+			['FIL-002', 2]
+		] as const;
+		for (const [code, lastValue] of invalidAllocations) {
+			const batch = writeBatch(db);
+			batch.set(counter, { lastValue, code });
+			batch.set(doc(db, 'filaments', code), next);
+			await assertFails(batch.commit());
+		}
+		await assertFails(updateDoc(counter, { lastValue: 0 }));
+		await assertFails(deleteDoc(counter));
+		await assertFails(setDoc(doc(db, 'filaments', 'FIL-002'), next));
+		await assertFails(
+			updateDoc(original, { id: crypto.randomUUID(), updatedAt: serverTimestamp() })
+		);
+		await assertFails(
+			updateDoc(original, { createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+		);
+		await assertFails(updateDoc(original, { code: 'FIL-002', updatedAt: serverTimestamp() }));
+		await assertFails(updateDoc(original, { hexColor: '#abcdef', updatedAt: serverTimestamp() }));
+		await assertFails(
+			updateDoc(original, { colorName: '🧵'.repeat(101), updatedAt: serverTimestamp() })
+		);
+		await assertFails(updateDoc(original, { colorName: '\u00a0', updatedAt: serverTimestamp() }));
+		await assertFails(updateDoc(original, { materialId: 'missing', updatedAt: serverTimestamp() }));
+		await assertFails(deleteDoc(original));
+		expect((await getDocFromServer(counter)).get('lastValue')).toBe(1);
+	});
+
+	test('bloquea borrar referencias en uso, falsificar usos y eludir nombres canónicos', async () => {
+		const db = admin();
+		await saveFirestoreFilament(db, inlineValues);
+		const { items, options } = await getPublicCatalog(db);
+		const item = items[0];
+		for (const [kind, id] of [
+			['manufacturers', item.manufacturerId],
+			['families', item.familyId],
+			['materials', item.materialId],
+			['finishes', item.finishId]
+		] as const) {
+			await assertFails(deleteDoc(doc(db, kind, id)));
+			await assertFails(deleteDoc(usage(db, kind, id)));
+			await assertFails(setDoc(usage(db, kind, id), { count: 0, childId: 'FIL-001', delta: -1 }));
+		}
+		await assertFails(setDoc(doc(db, 'manufacturers', 'evil'), { name: ' Otro ' }));
+		const material = doc(db, 'materials', item.materialId);
+		await assertFails(updateDoc(material, { name: 'Otro', private: true }));
+		await assertFails(updateDoc(material, { name: 'Otro' }));
+		const owner = doc(
+			db,
+			'catalogNames',
+			'manufacturers',
+			'scopes',
+			'-',
+			'entries',
+			'n' + Buffer.from('fabricante ficticio').toString('hex').toUpperCase()
+		);
+		await assertFails(updateDoc(owner, { id: 'evil' }));
+		await assertFails(deleteDoc(owner));
+		const decomposed = 'Fábrica';
+		const attempt = writeBatch(db);
+		attempt.set(doc(db, 'manufacturers', 'evil'), { name: decomposed });
+		attempt.set(usage(db, 'manufacturers', 'evil'), { count: 0, childId: null, delta: 0 });
+		attempt.set(
+			doc(
+				db,
+				'catalogNames',
+				'manufacturers',
+				'scopes',
+				'-',
+				'entries',
+				'n' + Buffer.from(decomposed.toLowerCase()).toString('hex').toUpperCase()
+			),
+			{ id: 'evil' }
+		);
+		await assertFails(attempt.commit());
+		expect(options.manufacturers).toHaveLength(1);
+	});
+
+	test('no permite repetir el último ajuste de uso ni borrar mediante un lote parcial', async () => {
+		const db = admin();
+		await saveFirestoreFilament(db, inlineValues);
+		const item = (await getFirestoreFilament(db, 'FIL-001'))!;
+		const material = item.materialId;
+		const alternate = await saveFirestoreCatalog(db, 'materials', { name: 'PETG' });
+		await saveFirestoreFilament(
+			db,
+			{ ...inlineValues, materialId: alternate },
+			{ code: item.code }
+		);
+		const source = usage(db, 'materials', material);
+		const target = usage(db, 'materials', alternate);
+		expect((await getDocFromServer(source)).data()).toEqual({
+			count: 0,
+			childId: item.code,
+			delta: -1
+		});
+		expect((await getDocFromServer(target)).data()).toEqual({
+			count: 1,
+			childId: item.code,
+			delta: 1
+		});
+
+		const replay = writeBatch(db);
+		replay.update(doc(db, 'filaments', item.code), {
+			materialId: material,
+			updatedAt: serverTimestamp()
+		});
+		replay.set(source, { count: 1, childId: item.code, delta: 1 });
+		await assertFails(replay.commit());
+		expect((await getDocFromServer(source)).get('count')).toBe(0);
+		expect((await getFirestoreFilament(db, item.code))?.materialId).toBe(alternate);
+
+		const removeInUse = writeBatch(db);
+		removeInUse.delete(doc(db, 'materials', alternate));
+		removeInUse.delete(target);
+		removeInUse.delete(doc(db, 'catalogNames', 'materials', 'scopes', '-', 'entries', 'n70657467'));
+		removeInUse.update(doc(db, 'filaments', item.code), {
+			notes: 'No debe persistir',
+			updatedAt: serverTimestamp()
+		});
+		await assertFails(removeInUse.commit());
+		expect((await getFirestoreFilament(db, item.code))?.notes).toBeNull();
+	});
+
+	test('revoca escrituras en la sesión activa y bloquea las operaciones REST anónimas y no autorizadas', async () => {
+		const db = admin();
+		const { app, auth } = connectEmulators();
+		const credential = GoogleAuthProvider.credential(
+			JSON.stringify({
+				sub: 'demo-rest-uninvited',
+				email: 'demo-rest-uninvited@example.test',
+				email_verified: true
+			})
+		);
+		try {
+			const { user } = await signInWithCredential(auth, credential);
+			const token = await user.getIdToken();
+			const root = `http://${firestoreEmulator.host}:${firestoreEmulator.port}/v1/projects/${demoProjectId}/databases/(default)/documents`;
+			const rootPath = `projects/${demoProjectId}/databases/(default)/documents`;
+			function createValidMaterial(bearer?: string) {
+				const prefix = `${rootPath}/`;
+				const id = 'rest-attempt';
+				const writes = [
+					{ name: prefix + 'materials/' + id, fields: { name: { stringValue: 'Prueba REST' } } },
+					{
+						name: prefix + 'catalogUsage/materials/entries/' + id,
+						fields: {
+							count: { integerValue: '0' },
+							childId: { nullValue: null },
+							delta: { integerValue: '0' }
+						}
+					},
+					{
+						name:
+							prefix +
+							'catalogNames/materials/scopes/-/entries/n' +
+							Buffer.from('prueba rest').toString('hex').toUpperCase(),
+						fields: { id: { stringValue: id } }
+					}
+				].map((update) => ({ update, currentDocument: { exists: false } }));
+				return fetch(`${root}:commit`, {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						...(bearer ? { Authorization: `Bearer ${bearer}` } : {})
+					},
+					body: JSON.stringify({ writes })
+				});
+			}
+			for (const bearer of [undefined, token])
+				expect((await createValidMaterial(bearer)).status).toBe(403);
+			await withTestFirestore((setup) =>
+				setDoc(doc(setup, 'administrators', user.uid), { enabled: true })
+			);
+			expect((await createValidMaterial(token)).status).toBe(200);
+			await saveFirestoreFilament(db, inlineValues);
+			await withTestFirestore((setup) =>
+				setDoc(doc(setup, 'administrators', adminUid), { enabled: false })
+			);
+			await assertFails(setFirestoreAvailability(db, 'FIL-001', false));
+			await assertFails(saveFirestoreCatalog(db, 'finishes', { name: 'Otro' }));
+			await expect(getPublicFilament(db, 'FIL-001')).resolves.toMatchObject({ available: true });
+		} finally {
+			if (auth.currentUser) await deleteUser(auth.currentUser);
+			await deleteApp(app);
+		}
+	});
 });

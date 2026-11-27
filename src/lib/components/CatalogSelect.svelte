@@ -12,7 +12,7 @@
 	}: {
 		label: string;
 		name: string;
-		options: { id: number; name: string }[];
+		options: { id: string | number; name: string }[];
 		value?: string;
 		error?: string;
 		disabled?: boolean;

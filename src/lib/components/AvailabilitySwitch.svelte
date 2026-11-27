@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	let { available }: { available: boolean } = $props();
+	let {
+		available,
+		change
+	}: { available: boolean; change?: (available: boolean) => Promise<void> } = $props();
 	let pending = $state(false),
 		message = $state('');
 </script>
@@ -9,9 +12,23 @@
 	method="POST"
 	action="?/availability"
 	class="availability-form"
-	use:enhance={() => {
+	use:enhance={({ cancel }) => {
+		if (pending) {
+			cancel();
+			return;
+		}
 		pending = true;
 		message = '';
+		if (change) {
+			cancel();
+			void change(!available)
+				.catch((error: unknown) => {
+					message =
+						error instanceof Error ? error.message : 'No se pudo cambiar la disponibilidad.';
+				})
+				.finally(() => (pending = false));
+			return;
+		}
 		return async ({ result, update }) => {
 			try {
 				if (result.type === 'error')

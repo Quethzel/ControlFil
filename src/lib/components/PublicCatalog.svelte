@@ -19,7 +19,8 @@
 
 	let {
 		data,
-		catalogHref = '/'
+		catalogHref = '/',
+		newFilamentHref = '/admin/filamentos/nuevo'
 	}: {
 		data: CatalogPage & {
 			query: CatalogQuery;
@@ -29,6 +30,7 @@
 			demo?: boolean;
 		};
 		catalogHref?: string;
+		newFilamentHref?: string;
 	} = $props();
 	let filtersOpen = $state(false),
 		colorOpen = $state(false),
@@ -282,7 +284,7 @@
 						desiredSearch = null;
 						goto(catalogHref);
 					}}>Mostrar todos los filamentos</button
-				>{:else if data.admin}<a href="/admin/filamentos/nuevo">Agregar nuevo filamento</a>{/if}
+				>{:else if data.admin}<a href={newFilamentHref}>Agregar nuevo filamento</a>{/if}
 		</section>
 	{:else if data.query.view === 'grid'}<section class="filament-grid" aria-label="Filamentos">
 			{#each data.items as item (item.code)}<button

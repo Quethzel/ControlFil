@@ -93,7 +93,8 @@
 	{#snippet navigation()}
 		{#if !welcome && status !== 'loading'}
 			{#if status === 'administrator'}
-				<span class="future-admin">Administrador</span>
+				<a href="/firebase/admin/filamentos/nuevo">Nuevo filamento</a>
+				<a href="/firebase/admin/configuracion">Configuración</a>
 				<button class="text-button" disabled={busy} onclick={() => selectMode(false)}>
 					Cerrar sesión
 				</button>

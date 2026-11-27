@@ -5,13 +5,7 @@ import {
 	getDocsFromServer,
 	type Firestore
 } from 'firebase/firestore';
-import {
-	casefold,
-	paginateCatalog,
-	parseCatalogQuery,
-	type CatalogOptions,
-	type Filament
-} from '../catalog/search.js';
+import { casefold, paginateCatalog, parseCatalogQuery, type Filament } from '../catalog/search.js';
 import { getFirestoreFilament } from './catalog.js';
 import {
 	catalogEntry,
@@ -21,6 +15,8 @@ import {
 	firestoreFilamentDocument
 } from './model.js';
 
+import type { CatalogKind, CatalogReferences } from '../catalog/admin.js';
+
 type StoredFilament = NonNullable<Awaited<ReturnType<typeof getFirestoreFilament>>>;
 type CatalogFilament = Filament & {
 	manufacturerId: string;
@@ -28,29 +24,55 @@ type CatalogFilament = Filament & {
 	materialId: string;
 	finishId: string;
 };
-type PublicCatalog = { items: CatalogFilament[]; options: CatalogOptions<string> };
+type PublicCatalog = { items: CatalogFilament[]; options: CatalogReferences<string> };
 
-const catalogRequests = new WeakMap<Firestore, Promise<PublicCatalog>>();
+type PublicCollection = CatalogKind | 'filaments';
+type CollectionRequest = ReturnType<typeof getDocsFromServer>;
+type CatalogCache = {
+	catalog?: Promise<PublicCatalog>;
+	collections: Map<PublicCollection, CollectionRequest>;
+};
+const caches = new WeakMap<Firestore, CatalogCache>();
+
+export function invalidatePublicCatalog(db: Firestore, ...changed: PublicCollection[]) {
+	const cache = caches.get(db);
+	if (!cache) return;
+	delete cache.catalog;
+	for (const kind of changed) cache.collections.delete(kind);
+}
 
 export function getPublicCatalog(db: Firestore) {
-	const cached = catalogRequests.get(db);
-	if (cached) return cached;
-
-	const request = loadPublicCatalog(db).catch((error: unknown) => {
-		catalogRequests.delete(db);
+	let cache = caches.get(db);
+	if (!cache) {
+		cache = { collections: new Map() };
+		caches.set(db, cache);
+	}
+	if (cache.catalog) return cache.catalog;
+	const current = cache;
+	const request = loadPublicCatalog(db, current).catch((error: unknown) => {
+		// Retry an invalid collection or relation without evicting a newer request.
+		if (current.catalog === request) caches.delete(db);
 		throw error;
 	});
-	catalogRequests.set(db, request);
+	cache.catalog = request;
 	return request;
 }
 
-async function loadPublicCatalog(db: Firestore): Promise<PublicCatalog> {
+async function loadPublicCatalog(db: Firestore, cache: CatalogCache): Promise<PublicCatalog> {
+	function read(kind: PublicCollection) {
+		let request = cache.collections.get(kind);
+		if (!request) {
+			request = getDocsFromServer(collection(db, kind));
+			cache.collections.set(kind, request);
+		}
+		return request;
+	}
 	const [filaments, manufacturers, families, materials, finishes] = await Promise.all([
-		getDocsFromServer(collection(db, 'filaments')),
-		getDocsFromServer(collection(db, 'manufacturers')),
-		getDocsFromServer(collection(db, 'families')),
-		getDocsFromServer(collection(db, 'materials')),
-		getDocsFromServer(collection(db, 'finishes'))
+		read('filaments'),
+		read('manufacturers'),
+		read('families'),
+		read('materials'),
+		read('finishes')
 	]);
 	const options = {
 		manufacturers: manufacturers.docs.map((doc) => ({
@@ -122,7 +144,7 @@ export function searchPublicCatalog(catalog: PublicCatalog, params: URLSearchPar
 }
 
 export async function getPublicFilament(db: Firestore, code: string): Promise<Filament | null> {
-	const catalog = await catalogRequests.get(db)?.catch(() => undefined);
+	const catalog = caches.has(db) ? await getPublicCatalog(db).catch(() => undefined) : undefined;
 	if (catalog) return catalog.items.find((item) => item.code === code) ?? null;
 
 	const item = await getFirestoreFilament(db, code);

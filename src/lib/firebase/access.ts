@@ -1,6 +1,6 @@
 import { FirebaseError } from 'firebase/app';
 import { GoogleAuthProvider, onIdTokenChanged, signInWithPopup, type Auth } from 'firebase/auth';
-import { doc, getDocFromServer, type Firestore } from 'firebase/firestore';
+import { doc, onSnapshot, type Firestore } from 'firebase/firestore';
 
 export type FirebaseAccess = 'loading' | 'guest' | 'administrator' | 'unauthorized' | 'unavailable';
 
@@ -15,35 +15,35 @@ export function observeFirebaseAccess(
 	db: Firestore,
 	update: (access: FirebaseAccess) => void
 ) {
-	let revision = 0;
-	const unsubscribe = onIdTokenChanged(auth, async (user) => {
-		const current = ++revision;
+	let stopMarker: (() => void) | undefined;
+	const unsubscribe = onIdTokenChanged(auth, (user) => {
+		stopMarker?.();
 		if (!user) {
 			update('guest');
 			return;
 		}
-
 		update('loading');
-		try {
-			const marker = await getDocFromServer(doc(db, 'administrators', user.uid));
-			if (current === revision) {
-				const enabled = marker.data()?.enabled === true && !marker.metadata.hasPendingWrites;
-				update(enabled ? 'administrator' : 'unauthorized');
-			}
-		} catch (error) {
-			if (current === revision) {
+		stopMarker = onSnapshot(
+			doc(db, 'administrators', user.uid),
+			{ includeMetadataChanges: true },
+			(marker) => {
+				if (marker.metadata.fromCache || marker.metadata.hasPendingWrites) {
+					update('unavailable');
+					return;
+				}
+				update(marker.data()?.enabled === true ? 'administrator' : 'unauthorized');
+			},
+			(error) =>
 				update(
 					error instanceof FirebaseError && error.code === 'permission-denied'
 						? 'unauthorized'
 						: 'unavailable'
-				);
-			}
-		}
+				)
+		);
 	});
-
 	return () => {
-		revision += 1;
 		unsubscribe();
+		stopMarker?.();
 	};
 }
 
