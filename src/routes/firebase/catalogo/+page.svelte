@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { afterNavigate, goto } from '$app/navigation';
+	import { afterNavigate } from '$app/navigation';
 	import SavedToast from '#lib/components/SavedToast.svelte';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
@@ -19,12 +19,8 @@
 	onMount(loadCatalog);
 
 	let deleted = $state(false);
-	afterNavigate(() => {
-		deleted = page.url.searchParams.has('deleted');
-		if (!deleted) return;
-		const url = new URL(page.url.href);
-		url.searchParams.delete('deleted');
-		void goto(url, { state: page.state, shallow: true, replace: true, reset: false });
+	afterNavigate(({ type }) => {
+		deleted = type === 'goto' && page.state.firebaseNotice === 'filamentDeleted';
 	});
 </script>
 

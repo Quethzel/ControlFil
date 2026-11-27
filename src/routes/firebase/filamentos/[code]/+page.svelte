@@ -33,13 +33,9 @@
 
 	$effect(() => loadFilament(params.code));
 
-	afterNavigate(() => {
-		toast = '';
-		if (!page.url.searchParams.has('saved')) return;
-		toast = 'Filamento guardado.';
-		const url = new URL(page.url.href);
-		url.searchParams.delete('saved');
-		void goto(url, { state: page.state, shallow: true, replace: true, reset: false });
+	afterNavigate(({ type }) => {
+		toast =
+			type === 'goto' && page.state.firebaseNotice === 'filamentSaved' ? 'Filamento guardado.' : '';
 	});
 
 	async function changeAvailability(code: string, next: boolean) {
@@ -62,9 +58,7 @@
 		try {
 			await deleteFirestoreFilament(connectEmulators().db, code);
 			deleteDialog?.close();
-			const url = new URL(back, page.url.href);
-			url.searchParams.set('deleted', '1');
-			await goto(url);
+			await goto(back, { state: { firebaseNotice: 'filamentDeleted' } });
 		} catch (error) {
 			deleteError = adminError(error, 'No se pudo eliminar el filamento. Inténtalo de nuevo.');
 		} finally {

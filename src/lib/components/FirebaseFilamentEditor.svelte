@@ -62,8 +62,10 @@
 				};
 				return;
 			}
-			const params = new URLSearchParams({ saved: '1', returnTo: back });
-			await goto(`/filamentos/${result.code}?${params}`);
+			const params = new URLSearchParams({ returnTo: back });
+			await goto(`/filamentos/${result.code}?${params}`, {
+				state: { firebaseNotice: 'filamentSaved' }
+			});
 		} catch (error) {
 			form = {
 				message: adminError(error, 'No se pudo guardar. Inténtalo de nuevo.'),

@@ -9,7 +9,9 @@ declare global {
 			admin: boolean;
 		}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			firebaseNotice?: 'filamentSaved' | 'filamentDeleted';
+		}
 		// interface Platform {}
 	}
 }
