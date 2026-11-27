@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import FilamentBreadcrumbs from '#lib/components/FilamentBreadcrumbs.svelte';
 	import FilamentDetails from '#lib/components/FilamentDetails.svelte';
 	import { connectEmulators } from '#lib/firebase/emulators.js';
@@ -6,6 +7,9 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+	const catalogHref = '/firebase/catalogo';
+	const returnTo = $derived(page.url.searchParams.get('returnTo'));
+	const back = $derived(returnTo?.startsWith(catalogHref + '?') ? returnTo : catalogHref);
 	let request = $state<ReturnType<typeof getPublicFilament>>();
 
 	function loadFilament(code: string) {
@@ -18,7 +22,7 @@
 <svelte:head><title>{params.code} · Filbase</title></svelte:head>
 
 <main class="detail-page">
-	<FilamentBreadcrumbs catalogHref="/firebase/catalogo" code={params.code} />
+	<FilamentBreadcrumbs catalogHref={back} code={params.code} />
 	{#await request}
 		{@render loading()}
 	{:then item}

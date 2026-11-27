@@ -3,9 +3,10 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { dirname, resolve } from 'node:path';
 import { mkdirSync } from 'node:fs';
+import { casefold } from '../../catalog/search.js';
 import * as schema from './schema.js';
 
-export const casefold = (value: string) => value.normalize('NFC').trim().toLocaleLowerCase('es');
+export { casefold };
 
 export function openDatabase(path: string) {
 	if (path !== ':memory:') mkdirSync(dirname(resolve(path)), { recursive: true });

@@ -1,0 +1,349 @@
+<script lang="ts">
+	import { afterNavigate, goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { onDestroy, untrack } from 'svelte';
+	import {
+		Search,
+		SlidersHorizontal,
+		Pipette,
+		LayoutGrid,
+		List,
+		X,
+		ChevronLeft,
+		ChevronRight,
+		ArrowUpRight,
+		Info
+	} from '@lucide/svelte';
+	import FilamentDetails from '#lib/components/FilamentDetails.svelte';
+	import type { CatalogOptions, CatalogPage, CatalogQuery, Filament } from '#lib/catalog/search.js';
+
+	let {
+		data,
+		catalogHref = '/'
+	}: {
+		data: CatalogPage & {
+			query: CatalogQuery;
+			options: CatalogOptions;
+			catalogTotal: number;
+			admin?: boolean;
+			demo?: boolean;
+		};
+		catalogHref?: string;
+	} = $props();
+	let filtersOpen = $state(false),
+		colorOpen = $state(false),
+		searchText = $state(untrack(() => data.query.q)),
+		colorText = $state(untrack(() => data.query.colorInput));
+	let selected = $state<Filament | null>(null),
+		dialog: HTMLDialogElement;
+	let searchTimer: ReturnType<typeof setTimeout>, colorTimer: ReturnType<typeof setTimeout>;
+	onDestroy(() => {
+		clearTimeout(searchTimer);
+		clearTimeout(colorTimer);
+	});
+	afterNavigate(({ type }) => {
+		if (type !== 'goto') {
+			searchText = data.query.q;
+			colorText = data.query.colorInput;
+		}
+	});
+	$effect(() => {
+		if (selected && dialog && !dialog.open) dialog.showModal();
+	});
+	type FilterKey = 'manufacturer' | 'family' | 'material' | 'finish' | 'available';
+	const groups = $derived([
+		{
+			key: 'manufacturer' as FilterKey,
+			label: 'Fabricante',
+			options: data.options.manufacturers.map((o) => ({ id: String(o.id), name: o.name }))
+		},
+		{
+			key: 'material' as FilterKey,
+			label: 'Material',
+			options: data.options.materials.map((o) => ({ id: String(o.id), name: o.name }))
+		},
+		{
+			key: 'family' as FilterKey,
+			label: 'Familia',
+			options: data.options.families.map((o) => ({ id: String(o.id), name: o.name }))
+		},
+		{
+			key: 'finish' as FilterKey,
+			label: 'Acabado',
+			options: data.options.finishes.map((o) => ({ id: String(o.id), name: o.name }))
+		},
+		{
+			key: 'available' as FilterKey,
+			label: 'Disponibilidad',
+			options: [
+				{ id: '1', name: 'Disponible' },
+				{ id: '0', name: 'No disponible' }
+			]
+		}
+	]);
+	const hasFilters = $derived(groups.some((g) => page.url.searchParams.has(g.key)));
+	let desiredSearch: string | null = null;
+	let navigationId = 0;
+	const paramsForChange = () => new URLSearchParams(desiredSearch ?? page.url.search);
+	function navigate(params: URLSearchParams, reset = true) {
+		if (reset) params.delete('page');
+		desiredSearch = params.toString();
+		const requestId = ++navigationId;
+		return goto(`${catalogHref}?${params}`, { reset: false, replace: true }).finally(() => {
+			if (requestId === navigationId) desiredSearch = null;
+		});
+	}
+	function setParam(key: string, value: string, reset = true) {
+		const params = paramsForChange();
+		if (key === 'color') colorText = value;
+		if (key === 'q') searchText = value;
+		if (value) params.set(key, value);
+		else params.delete(key);
+		return navigate(params, reset);
+	}
+	function textChanged(value: string) {
+		clearTimeout(searchTimer);
+		searchTimer = setTimeout(() => setParam('q', value), 250);
+	}
+	function colorChanged(value: string) {
+		clearTimeout(colorTimer);
+		colorTimer = setTimeout(() => setParam('color', value), 250);
+	}
+	function toggleFilter(key: FilterKey, value: string) {
+		const params = paramsForChange(),
+			values = params.getAll(key);
+		params.delete(key);
+		for (const v of values) if (v !== value) params.append(key, v);
+		if (!values.includes(value)) params.append(key, value);
+		return navigate(params);
+	}
+	function clearFilters() {
+		const params = paramsForChange();
+		groups.forEach((g) => params.delete(g.key));
+		return navigate(params);
+	}
+	function pageLink(number: number) {
+		const p = new URLSearchParams(page.url.search);
+		p.set('page', String(number));
+		return `${catalogHref}?${p}`;
+	}
+	function closeDetail() {
+		dialog.close();
+		selected = null;
+	}
+	const detailHref = (code: string) =>
+		`/filamentos/${code}?returnTo=${encodeURIComponent(page.url.pathname + page.url.search)}`;
+</script>
+
+<svelte:head
+	><title>Catálogo de filamentos · Filbase</title><meta
+		name="description"
+		content="Explora filamentos por color, fabricante, material y acabado."
+	/></svelte:head
+>
+<main id="catalogo">
+	<section class="catalog-heading">
+		<h1>Catálogo</h1>
+		{#if data.demo}<div class="demo-note">
+				<Info size={14} /><span>Datos de demostración · colores y productos ficticios</span>
+			</div>{/if}
+	</section>
+	<div class="search-toolbar">
+		<label class="search-field line-field"
+			><input
+				type="search"
+				placeholder=" "
+				bind:value={searchText}
+				oninput={(e) => textChanged(e.currentTarget.value)}
+			/><span class="field-label">Buscar filamentos</span><Search
+				size={20}
+				aria-hidden="true"
+			/></label
+		><button
+			class="outline-button"
+			aria-expanded={filtersOpen}
+			aria-controls="filtros"
+			onclick={() => (filtersOpen = !filtersOpen)}><SlidersHorizontal size={18} />Filtros</button
+		><button
+			class="outline-button"
+			aria-expanded={colorOpen}
+			aria-controls="buscar-color"
+			onclick={() => (colorOpen = !colorOpen)}><Pipette size={18} />Buscar por color</button
+		>
+	</div>
+	{#if filtersOpen}<section id="filtros" class="filter-panel" aria-label="Filtros del catálogo">
+			{#each groups as group}<fieldset>
+					<legend>{group.label}</legend>{#each group.options as option}<label
+							><input
+								type="checkbox"
+								checked={page.url.searchParams.getAll(group.key).includes(option.id)}
+								onchange={() => toggleFilter(group.key, option.id)}
+							/>{option.name}</label
+						>{/each}{#if !group.options.length}<p class="muted">Sin valores registrados</p>{/if}
+				</fieldset>{/each}{#if hasFilters}<button class="filter-clear" onclick={clearFilters}
+					>Limpiar filtros</button
+				>{/if}
+		</section>{/if}
+	{#if colorOpen}<section id="buscar-color" class="color-panel" aria-label="Búsqueda cromática">
+			<label for="color-picker">Color de referencia</label><input
+				id="color-picker"
+				aria-label="Selector de color"
+				class="color-picker"
+				type="color"
+				value={data.query.color || '#A5B9AC'}
+				oninput={(e) => {
+					colorText = e.currentTarget.value.toUpperCase();
+					colorChanged(colorText);
+				}}
+			/><label class="line-field hex-field"
+				><input
+					id="hex-input"
+					class="hex-input"
+					placeholder=" "
+					bind:value={colorText}
+					oninput={(e) => colorChanged(e.currentTarget.value)}
+					maxlength={9}
+					aria-invalid={!!data.query.colorError}
+					aria-describedby={data.query.colorError ? 'color-error' : undefined}
+				/><span class="field-label">Color HEX</span></label
+			>{#if data.query.colorInput}<button
+					class="icon-button"
+					aria-label="Quitar búsqueda por color"
+					onclick={() => {
+						clearTimeout(colorTimer);
+						setParam('color', '');
+					}}><X size={18} /></button
+				>{/if}{#if data.query.colorError}<p class="color-error" id="color-error" role="alert">
+					{data.query.colorError}
+				</p>{:else if data.query.color}<span class="muted">Ordenados por similitud de color</span
+				>{/if}
+		</section>{/if}
+	{#if hasFilters || data.query.color}<div class="chips" aria-label="Criterios activos">
+			{#each groups as group}{#each group.options as option}{#if page.url.searchParams
+						.getAll(group.key)
+						.includes(option.id)}<button
+							class="chip"
+							aria-label={`Quitar filtro ${option.name}`}
+							onclick={() => toggleFilter(group.key, option.id)}
+							>{option.name}<X size={13} /></button
+						>{/if}{/each}{/each}{#if data.query.color}<button
+					class="chip"
+					aria-label="Quitar color"
+					onclick={() => setParam('color', '')}
+					><span class="chip-swatch" style:background-color={data.query.color}></span>{data.query
+						.color}<X size={13} /></button
+				>{/if}
+		</div>{/if}
+	<div class="results-toolbar">
+		<p class="results-count" role="status">
+			{data.total}
+			{data.total === 1 ? 'filamento' : 'filamentos'}
+		</p>
+		<div class="view-controls">
+			<label class="line-field">
+				<select
+					class="sort-select"
+					value={data.query.sort}
+					disabled={!!data.query.color}
+					onchange={(e) => setParam('sort', e.currentTarget.value)}
+				>
+					<option value="recent">Más recientes</option>
+					<option value="name">Nombre de color</option>
+					<option value="code">Identificador</option>
+				</select>
+				<span class="field-label">Ordenar filamentos</span>
+			</label>
+			<div class="view-toggle" role="group" aria-label="Vista del catálogo">
+				<button
+					aria-label="Ver cuadrícula"
+					aria-pressed={data.query.view === 'grid'}
+					onclick={() => setParam('view', 'grid', false)}><LayoutGrid size={20} /></button
+				><button
+					aria-label="Ver tabla"
+					aria-pressed={data.query.view === 'table'}
+					onclick={() => setParam('view', 'table', false)}><List size={20} /></button
+				>
+			</div>
+		</div>
+	</div>
+	{#if !data.items.length}<section class="empty-state">
+			{#if data.catalogTotal}<h2>Sin coincidencias</h2>{/if}
+			<p>
+				{data.catalogTotal
+					? 'Prueba con otro texto, color o combinación de filtros.'
+					: 'Todavía no hay filamentos registrados en esta instalación.'}
+			</p>
+			{#if data.catalogTotal}<button
+					onclick={() => {
+						clearTimeout(searchTimer);
+						clearTimeout(colorTimer);
+						searchText = '';
+						colorText = '';
+						desiredSearch = null;
+						goto(catalogHref);
+					}}>Mostrar todos los filamentos</button
+				>{:else if data.admin}<a href="/admin/filamentos/nuevo">Agregar nuevo filamento</a>{/if}
+		</section>
+	{:else if data.query.view === 'grid'}<section class="filament-grid" aria-label="Filamentos">
+			{#each data.items as item (item.code)}<button
+					class="filament-card"
+					aria-label={`Ver ${item.colorName}, ${item.code}`}
+					onclick={() => (selected = item)}
+					><span class="swatch" style:background-color={item.hexColor}></span>
+					<div class="card-info">
+						<p class="mono card-code">{item.code}</p>
+						<h2 class="card-name">{item.colorName}</h2>
+						<p class="card-brand">{item.manufacturer} · {item.material}</p>
+						{#if !item.available}<span class="unavailable">No disponible</span>{/if}
+					</div></button
+				>{/each}
+		</section>
+	{:else}<div class="table-wrap">
+			<table class="catalog-table">
+				<caption class="sr-only">Filamentos del catálogo</caption><thead
+					><tr
+						><th>Color</th><th>ID</th><th>Fabricante</th><th>Material</th><th>Acabado</th><th
+							>Disponibilidad</th
+						></tr
+					></thead
+				><tbody
+					>{#each data.items as item (item.code)}<tr
+							><td
+								><button
+									class="table-name"
+									aria-label={`Ver ${item.colorName}, ${item.code}`}
+									onclick={() => (selected = item)}
+									><span class="table-color" style:background-color={item.hexColor}
+									></span>{item.colorName}</button
+								></td
+							><td class="mono">{item.code}</td><td>{item.manufacturer}</td><td>{item.material}</td
+							><td>{item.finish}</td><td>{item.available ? 'Disponible' : 'No disponible'}</td></tr
+						>{/each}</tbody
+				>
+			</table>
+		</div>{/if}
+	{#if data.total}<nav class="pagination" aria-label="Paginación">
+			{#if data.page > 1}<a href={pageLink(data.page - 1)}><ChevronLeft size={16} />Anterior</a
+				>{/if}<span>Página {data.page} de {data.pages}</span>{#if data.page < data.pages}<a
+					href={pageLink(data.page + 1)}>Siguiente<ChevronRight size={16} /></a
+				>{/if}
+		</nav>{/if}
+</main>
+<dialog
+	bind:this={dialog}
+	class="quick-detail"
+	aria-label="Vista rápida del filamento"
+	onclose={() => (selected = null)}
+>
+	{#if selected}<div class="detail-topbar">
+			<span>Vista rápida</span><button
+				class="icon-button"
+				aria-label="Cerrar vista rápida"
+				onclick={closeDetail}><X size={21} /></button
+			>
+		</div>
+		<FilamentDetails item={selected} /><a
+			class="outline-button quick-link"
+			href={detailHref(selected.code)}>Ver ficha completa<ArrowUpRight size={17} /></a
+		>{/if}
+</dialog>

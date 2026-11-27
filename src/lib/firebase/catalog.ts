@@ -7,6 +7,7 @@ import {
 } from 'firebase/firestore';
 import {
 	familyDocument,
+	filamentCode,
 	filamentCounter,
 	firestoreFilamentDocument,
 	firestoreFilamentInput,
@@ -15,7 +16,7 @@ import {
 } from './model.js';
 
 export async function getFirestoreFilament(db: Firestore, code: string) {
-	if (!/^FIL-\d{3,}$/.test(code)) return null;
+	if (!filamentCode.safeParse(code).success) return null;
 	const snapshot = await getDocFromServer(doc(db, 'filaments', code));
 	return snapshot.exists() ? { ...firestoreFilamentDocument.parse(snapshot.data()), code } : null;
 }
