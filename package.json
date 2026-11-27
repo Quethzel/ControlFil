@@ -12,6 +12,7 @@
     "dev:firebase": "vite dev --host 127.0.0.1 --strictPort --mode firebase",
     "build": "vite build",
     "build:firebase": "vite build --mode firebase-production",
+    "build:firebase:deploy": "vite build --mode firebase-deploy",
     "build:firebase:emulator": "vite build --mode firebase",
     "preview": "vite preview",
     "prepare": "svelte-kit sync",

@@ -5,8 +5,13 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { loadEnv } from 'vite';
 import appPackage from './package.json' with { type: 'json' };
 
-function productionFirebaseConfig(mode: string) {
-	const env = loadEnv(mode, process.cwd(), 'PUBLIC_FIREBASE_');
+function productionFirebaseConfig(deploy: boolean) {
+	const targetProject = process.env.GCLOUD_PROJECT;
+	if (deploy && !targetProject?.trim()) {
+		throw new Error('Firebase CLI debe proporcionar GCLOUD_PROJECT en el hook de Hosting.');
+	}
+
+	const env = loadEnv('firebase-production', process.cwd(), 'PUBLIC_FIREBASE_');
 	const config = {
 		apiKey: env.PUBLIC_FIREBASE_API_KEY?.trim(),
 		authDomain: env.PUBLIC_FIREBASE_AUTH_DOMAIN?.trim(),
@@ -19,20 +24,21 @@ function productionFirebaseConfig(mode: string) {
 	if (config.projectId.startsWith('demo-')) {
 		throw new Error('El build Firebase de producción requiere un proyecto Firebase real.');
 	}
-	if (process.env.GCLOUD_PROJECT && process.env.GCLOUD_PROJECT !== config.projectId) {
+	if (deploy && targetProject !== config.projectId) {
 		throw new Error('PUBLIC_FIREBASE_PROJECT_ID debe coincidir con el proyecto de despliegue.');
 	}
 	return config;
 }
 
 export default defineConfig(({ mode }) => {
-	const production = mode === 'firebase-production';
+	const deploy = mode === 'firebase-deploy';
+	const production = mode === 'firebase-production' || deploy;
 	const firebase = production || mode === 'firebase';
 
 	return {
 		define: {
 			__APP_VERSION__: JSON.stringify(appPackage.version),
-			__FIREBASE_CONFIG__: JSON.stringify(production ? productionFirebaseConfig(mode) : null)
+			__FIREBASE_CONFIG__: JSON.stringify(production ? productionFirebaseConfig(deploy) : null)
 		},
 		plugins: [
 			sveltekit({

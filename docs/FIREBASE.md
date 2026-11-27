@@ -98,7 +98,7 @@ El comando inicia Auth y Firestore para `demo-filbase` y los detiene al terminar
 
 ### Validación de CF-30
 
-- `npm run check` terminó sin diagnósticos. `npm test` pasó 57 pruebas, `npm run test:firebase` pasó 19 y `npm run test:hosting` pasó 2. Compilaron el build Node y ambos builds estáticos. El build de producción se verificó con valores ficticios y mostró el aviso de Vite por el tamaño del módulo cliente de Firebase.
+- `npm run check` terminó sin diagnósticos. `npm test` pasó 63 pruebas, `npm run test:firebase` pasó 19 y `npm run test:hosting` pasó 2. Compilaron el build Node y ambos builds estáticos. El build de producción se verificó con valores ficticios y mostró el aviso de Vite por el tamaño del módulo cliente de Firebase. Las pruebas del predeploy cubren destino ausente, distinto y coincidente, además de la separación de emuladores.
 - El emulador de Hosting sirvió el build estático. Chromium comprobó fichas directas y recargas, URL de filtros y página, breadcrumbs, modos de acceso, sesión Google simulada, administración y revocación. Se revisaron 1440 × 900 y 390 × 844, incluida la persistencia de apariencia.
 - Chromium instaló y abrió la PWA. Se comprobó el aviso sin conexión, el reintento, la activación del worker tras otra compilación y el borrado de su caché anterior. El build Node conservó el acceso, la apariencia y la administración con SQLite temporal.
 
@@ -127,7 +127,9 @@ Este comando es local. `adapter-static` genera `build-firebase/` con un `index.h
 
 ### Publicar en el proyecto real
 
-Ejecuta estos comandos únicamente con autorización explícita. Sustituye `ID_DEL_PROYECTO` por el ID real, que puede diferir del ID del sitio de Hosting. Omite el comando de reglas si ya las publicaste desde la consola. El hook `predeploy` vuelve a generar el artefacto de producción y valida que el ID configurado coincida con el proyecto de destino. Así la CLI nunca publica el build de emulador que pueda estar presente en `build-firebase/`.
+Ejecuta estos comandos únicamente con autorización explícita. Sustituye `ID_DEL_PROYECTO` por el ID real, que puede diferir del ID del sitio de Hosting. Omite el comando de reglas si ya las publicaste desde la consola.
+
+Al desplegar Hosting, Firebase CLI entrega al hook `predeploy` el ID del proyecto seleccionado en `GCLOUD_PROJECT`, incluso al ejecutar la CLI desde una terminal local. El hook exige ese valor y cancela el despliegue si falta o difiere de `PUBLIC_FIREBASE_PROJECT_ID`. Usa las mismas variables públicas que `npm run build:firebase` y vuelve a compilar `build-firebase/`. La compilación local y la de emuladores se pueden ejecutar sin un destino de despliegue. [Variables de los hooks de Firebase CLI](https://firebase.google.com/docs/cli?hl=es-419#environment_variables)
 
 ```sh
 npx firebase login

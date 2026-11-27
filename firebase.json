@@ -4,7 +4,7 @@
 	},
 	"hosting": {
 		"public": "build-firebase",
-		"predeploy": "npm run build:firebase",
+		"predeploy": "npm run build:firebase:deploy",
 		"ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
 		"headers": [
 			{
