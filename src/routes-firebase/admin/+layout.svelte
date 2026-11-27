@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { getAccessContext } from '../access-context';
-	import type { LayoutProps } from './$types';
+	import type { Snippet } from 'svelte';
 
-	let { children }: LayoutProps = $props();
+	let { children }: { children: Snippet } = $props();
 	const access = getAccessContext();
 </script>
 
@@ -18,7 +18,7 @@
 			<button class="outline-button" onclick={() => location.reload()}>Reintentar</button>
 		{:else}
 			<p>Inicia sesión con una cuenta Google autorizada.</p>
-			<a class="outline-button" href="/firebase/acceso">Ir a acceso</a>
+			<a class="outline-button" href="/acceso">Ir a acceso</a>
 		{/if}
 	</main>
 {/if}

@@ -2,13 +2,14 @@
 	import { onMount } from 'svelte';
 	import type { CatalogKind, ManagedCatalogs } from '#lib/catalog/admin.js';
 	import CatalogSettings from '#lib/components/CatalogSettings.svelte';
+	import ThemeSetting from '#lib/components/ThemeSetting.svelte';
 	import {
 		catalogKind,
 		deleteFirestoreCatalog,
 		saveFirestoreCatalog
 	} from '#lib/firebase/admin-catalogs.js';
 	import { adminError } from '#lib/firebase/admin-feedback.js';
-	import { connectEmulators } from '#lib/firebase/emulators.js';
+	import { getFirebaseClient } from '#lib/firebase/client.js';
 	import { getPublicCatalog } from '#lib/firebase/public-catalog.js';
 
 	let request = $state<Promise<ManagedCatalogs>>();
@@ -21,7 +22,7 @@
 	};
 
 	async function loadCatalogs() {
-		const { options, items } = await getPublicCatalog(connectEmulators().db);
+		const { options, items } = await getPublicCatalog(getFirebaseClient().db);
 		function count(ids: string[]) {
 			const counts = new Map<string, number>();
 			for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
@@ -58,7 +59,7 @@
 	onMount(load);
 
 	async function mutate(form: FormData, remove: boolean) {
-		const db = connectEmulators().db;
+		const db = getFirebaseClient().db;
 		let message: string;
 		try {
 			const kind = catalogKind.parse(form.get('kind'));
@@ -90,7 +91,9 @@
 </script>
 
 {#if catalogs}
-	<CatalogSettings {catalogs} {mutate} catalogHref="/firebase/catalogo" />
+	<CatalogSettings {catalogs} {mutate}>
+		<ThemeSetting />
+	</CatalogSettings>
 {:else}
 	<main class="admin-page">
 		<h1>Configuración de filamentos</h1>

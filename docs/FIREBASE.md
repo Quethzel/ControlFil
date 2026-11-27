@@ -1,6 +1,6 @@
 # Firebase y Emulator Suite
 
-[CF-26](https://github.com/Quethzel/ControlFil/issues/32) prepara Cloud Firestore y Firebase Authentication. [CF-27](https://github.com/Quethzel/ControlFil/issues/33) añade el acceso como invitado o administrador autorizado. [CF-28](https://github.com/Quethzel/ControlFil/issues/34) completa el catálogo público y las fichas. [CF-29](https://github.com/Quethzel/ControlFil/issues/35) añade la administración a la vista previa local. `npm run dev` y Docker sirven la aplicación SQLite.
+[CF-30](https://github.com/Quethzel/ControlFil/issues/36) prepara el catálogo y la administración de Firestore como PWA para Firebase Hosting tradicional. Las reglas y el modelo de Firebase se mantienen desde CF-26 a CF-29. `npm run dev`, `npm run build` y Docker siguen usando SQLite.
 
 ## Ejecutar en local
 
@@ -18,6 +18,7 @@ La configuración de [firebase.json](../firebase.json) limita los emuladores a l
 | Authentication | `127.0.0.1:9099` |
 | Firestore | `127.0.0.1:8080` |
 | Emulator Suite UI | `http://127.0.0.1:4000` |
+| Hosting (al ejecutar `firebase:hosting:emulator`) | `http://127.0.0.1:5006` |
 
 Inicia Filbase en otra terminal.
 
@@ -25,7 +26,15 @@ Inicia Filbase en otra terminal.
 npm run dev:firebase
 ```
 
-Abre [Filbase local](http://127.0.0.1:5173/) y elige **Continuar con Google** o **Explorar como invitado**. Google abre el selector de cuentas ficticias del emulador. Firebase Auth restaura su sesión desde el navegador, donde también se guarda la elección de invitado. El [catálogo público](http://127.0.0.1:5173/firebase/catalogo) y las fichas, por ejemplo `/filamentos/FIL-001`, se pueden abrir directamente sin sesión. Los enlaces anteriores como `/firebase/filamentos/FIL-001` siguen funcionando en la vista previa. La base de demostración arranca vacía en cada ejecución. `dev:firebase` escucha en `127.0.0.1`.
+Abre [Filbase local](http://127.0.0.1:5173/) y elige **Continuar con Google** o **Explorar como invitado**. Google abre el selector de cuentas ficticias del emulador. Firebase Auth restaura su sesión desde el navegador, donde también se guarda la elección de invitado. En una visita nueva sin filtros, `/` muestra la bienvenida hasta que se elige un modo. Las fichas como `/filamentos/FIL-001` y el catálogo con filtros se abren directamente sin sesión. Usa `/acceso` para elegir modo y `/admin/configuracion` para administrar los catálogos y elegir la apariencia. La base de demostración arranca vacía en cada ejecución.
+
+Para probar el artefacto que sirve Hosting, detén los emuladores anteriores y ejecuta:
+
+```sh
+npm run firebase:hosting:emulator
+```
+
+Abre [Filbase en Hosting local](http://127.0.0.1:5006/). El comando genera los archivos estáticos y los sirve con las mismas rutas, rewrites y encabezados del despliegue. Esta variante usa únicamente `demo-filbase` y los emuladores en loopback, aunque exista un archivo de configuración de producción. El service worker se registra en el build estático servido por Hosting.
 
 ### Autorizar o revocar a un administrador
 
@@ -62,11 +71,12 @@ Detén los emuladores con Ctrl+C para liberar los puertos y ejecuta la suite.
 
 ```sh
 npm run test:firebase
+npm run test:hosting
 ```
 
 El comando inicia Auth y Firestore para `demo-filbase` y los detiene al terminar. La suite limpia solo Firestore del proyecto ficticio. Las pruebas de reglas usan clientes sin sesión, con identidades de Google y con credenciales que no cumplen las condiciones del marcador. Comprueban lectura pública, protección de documentos privados y bloqueo de escrituras, incluida la autoautorización. Una identidad Google ficticia de Auth comprueba el reconocimiento, la revocación y el rechazo de escrituras REST. El contexto privilegiado prepara marcadores y datos ficticios. Las operaciones de administración y los intentos de violar las invariantes se ejecutan con clientes sujetos a las reglas. [Documentación del entorno de pruebas](https://firebase.google.com/docs/rules/unit-tests)
 
-`npm test` ejecuta la suite habitual sin emuladores. Las pruebas de Firebase usan exclusivamente el proyecto ficticio. Google real, cuotas, índices de producción, Hosting y PWA corresponden a etapas posteriores. [Proyectos de demostración y conexión de Firestore](https://firebase.google.com/docs/emulator-suite/connect_firestore)
+`npm run test:hosting` genera el build de emulador y comprueba directamente que Hosting entregue el HTML de la SPA en rutas públicas y administrativas, junto con los recursos de la PWA. `npm test` ejecuta la suite habitual sin emuladores. Las pruebas usan exclusivamente el proyecto ficticio. [Proyectos de demostración y conexión de Firestore](https://firebase.google.com/docs/emulator-suite/connect_firestore)
 
 ### Validación de CF-27
 
@@ -85,6 +95,57 @@ El comando inicia Auth y Firestore para `demo-filbase` y los detiene al terminar
 - `npm run check` terminó sin diagnósticos. `npm test` pasó 57 pruebas y `npm run test:firebase` pasó 19 con las reglas reales. `npm run build` produjo el build Node con el aviso de Vite por el tamaño del módulo cliente de Firebase.
 - En Chrome se verificaron el alta inline de los cuatro catálogos, el aviso y la confirmación de duplicados, la edición, el cambio de disponibilidad, la baja y la revocación durante la sesión. Se revisaron escritorio (1440 × 900, tema claro) y móvil (390 × 844, tema oscuro).
 - Con SQLite temporal se comprobó el inicio de sesión heredado, el alta y edición de fabricantes y la edición y baja de un filamento en el build Node.
+
+### Validación de CF-30
+
+- `npm run check` terminó sin diagnósticos. `npm test` pasó 63 pruebas, `npm run test:firebase` pasó 19 y `npm run test:hosting` pasó 2. Compilaron el build Node y ambos builds estáticos. El build de producción se verificó con valores ficticios y mostró el aviso de Vite por el tamaño del módulo cliente de Firebase. Las pruebas del predeploy cubren destino ausente, distinto y coincidente, además de la separación de emuladores.
+- El emulador de Hosting sirvió el build estático. Chromium comprobó fichas directas y recargas, URL de filtros y página, breadcrumbs, modos de acceso, sesión Google simulada, administración y revocación. Se revisaron 1440 × 900 y 390 × 844, incluida la persistencia de apariencia.
+- Chromium instaló y abrió la PWA. Se comprobó el aviso sin conexión, el reintento, la activación del worker tras otra compilación y el borrado de su caché anterior. El build Node conservó el acceso, la apariencia y la administración con SQLite temporal.
+
+## Compilación y despliegue manual
+
+### Requisitos y configuración de Firebase Console
+
+Usa la versión de Node.js del repositorio, npm, `npm ci` y una cuenta con acceso al proyecto Firebase y permisos para administrar Authentication, Firestore y Hosting. Las siguientes operaciones de consola requieren autorización del propietario y afectan al proyecto real.
+
+1. Crea o selecciona el proyecto dedicado a FILBASE. En **Hosting**, prepara el sitio tradicional predeterminado y anota su dominio. Registra una app web en **Configuración del proyecto → General** y copia la configuración del SDK web. [Configurar una app web](https://firebase.google.com/docs/web/setup) · [Sitio predeterminado de Hosting](https://firebase.google.com/docs/hosting/default-site)
+2. En **Authentication → Sign-in method**, habilita Google y selecciona un correo de asistencia. En **Authentication → Settings → Authorized domains**, verifica el dominio donde se abrirá FILBASE. Añade el dominio personalizado si lo usas. [Google Sign-In](https://firebase.google.com/docs/auth/web/google-signin)
+3. Crea la base Cloud Firestore `(default)` de edición Standard en la región elegida por el propietario y en modo de producción. Empieza con el catálogo vacío. [Configurar Cloud Firestore](https://firebase.google.com/docs/firestore/quickstart)
+4. Publica el contenido de [firestore.rules](../firestore.rules) en **Firestore Database → Rules**, o usa el comando de reglas de la sección de publicación. Comprueba que las reglas publicadas correspondan al commit que se va a desplegar. [Publicar reglas](https://firebase.google.com/docs/firestore/security/get-started)
+
+### Compilar localmente
+
+Copia [.env.firebase-production.example](../.env.firebase-production.example) a `.env.firebase-production.local`. Rellena `PUBLIC_FIREBASE_API_KEY`, `PUBLIC_FIREBASE_AUTH_DOMAIN`, `PUBLIC_FIREBASE_PROJECT_ID` y `PUBLIC_FIREBASE_APP_ID` con `apiKey`, `authDomain`, `projectId` y `appId` de la app web. Estos valores son públicos y se incorporan al JavaScript. Guarda las credenciales de administración fuera del repositorio y del entorno del build cliente.
+
+```sh
+cp .env.firebase-production.example .env.firebase-production.local
+# Edita .env.firebase-production.local con los valores de la app web.
+npm run build:firebase
+```
+
+Este comando es local. `adapter-static` genera `build-firebase/` con un `index.html` de fallback y rutas resueltas por SvelteKit en el navegador. `firebase.json` reescribe las rutas sin archivo físico a ese HTML, por lo que una recarga de ficha o de administración arranca en la misma URL. Hosting publica solo archivos estáticos. Node se usa para compilar y ejecutar la CLI. SQLite mantiene `adapter-node`, sus rutas y su salida `build/`. [Fallback de SvelteKit](https://svelte.dev/docs/kit/single-page-apps) · [Rewrites de Hosting](https://firebase.google.com/docs/hosting/full-config)
+
+### Publicar en el proyecto real
+
+Ejecuta estos comandos únicamente con autorización explícita. Sustituye `ID_DEL_PROYECTO` por el ID real, que puede diferir del ID del sitio de Hosting. Omite el comando de reglas si ya las publicaste desde la consola.
+
+Al desplegar Hosting, Firebase CLI entrega al hook `predeploy` el ID del proyecto seleccionado en `GCLOUD_PROJECT`, incluso al ejecutar la CLI desde una terminal local. El hook exige ese valor y cancela el despliegue si falta o difiere de `PUBLIC_FIREBASE_PROJECT_ID`. Usa las mismas variables públicas que `npm run build:firebase` y vuelve a compilar `build-firebase/`. La compilación local y la de emuladores se pueden ejecutar sin un destino de despliegue. [Variables de los hooks de Firebase CLI](https://firebase.google.com/docs/cli?hl=es-419#environment_variables)
+
+```sh
+npx firebase login
+npx firebase deploy --only firestore:rules --project ID_DEL_PROYECTO
+npx firebase deploy --only hosting --project ID_DEL_PROYECTO
+```
+
+1. Abre el dominio HTTPS del sitio. Desde la bienvenida, la persona que administrará FILBASE inicia sesión con Google y recibe el aviso de cuenta sin autorización. En **Authentication → Users**, el propietario confirma la identidad y copia su UID.
+2. En **Firestore Database → Data**, el propietario crea el documento `administrators/{uid}` con el campo booleano `enabled: true`. La sesión detecta el cambio. Para revocar, cambia el valor a `false` o elimina el documento. Las reglas vuelven a comprobar la autorización en cada escritura.
+3. En una ventana privada, elige **Explorar como invitado** y confirma que el catálogo aparece y carece de controles administrativos. Con los registros de prueba autorizados de [CF-31](https://github.com/Quethzel/ControlFil/issues/37), abre una ficha pública directamente, recárgala, comprueba el breadcrumb con filtros y prueba un segundo Google sin marcador. Con el administrador autorizado, recarga una ruta administrativa y comprueba la sesión. Revisa la versión del pie, el modo oscuro y la instalación desde un navegador compatible. [Publicar en Firebase Hosting](https://firebase.google.com/docs/hosting/quickstart)
+
+### PWA, actualizaciones y rollback
+
+El manifiesto configura FILBASE como aplicación independiente con inicio y alcance en `/`. Hosting envía `Cache-Control: no-cache` para revalidar sus archivos. El service worker pide las navegaciones a la red y guarda una sola página estática de «Sin conexión» como fallback. Deja pasar los recursos del SDK, las escrituras y las peticiones del namespace reservado `/__/`. Firestore conserva su caché de memoria y Auth su persistencia de sesión habitual. Al instalar una nueva compilación, el worker precarga la página de aviso, activa el nuevo caché y borra los cachés anteriores de FILBASE. Una recarga obtiene el HTML vigente y sus módulos con hash. Las pestañas abiertas pueden seguir en la versión anterior hasta navegar o recargar.
+
+Para volver a una versión de la web, abre **Hosting → Historial de versiones** del sitio, selecciona la versión anterior conocida y usa **Roll back**. Esto restaura los archivos y la configuración de Hosting. Verifica la versión del pie y recarga una ruta pública y otra administrativa. Si solo existe la primera publicación, aún no hay una versión web anterior. Los documentos de Firestore, sus reglas y las cuentas de Authentication quedan fuera de este procedimiento. [Historial y rollback de Hosting](https://firebase.google.com/docs/hosting/manage-hosting-resources#roll_back_to_a_previous_version_of_your_site)
 
 ## Modelo documental
 

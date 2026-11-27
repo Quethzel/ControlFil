@@ -4,16 +4,16 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import PublicCatalog from '#lib/components/PublicCatalog.svelte';
-	import { connectEmulators } from '#lib/firebase/emulators.js';
+	import { getFirebaseClient } from '#lib/firebase/client.js';
 	import { getPublicCatalog, searchPublicCatalog } from '#lib/firebase/public-catalog.js';
 
-	import { getAccessContext } from '../access-context';
+	import { getAccessContext } from './access-context';
 
 	const access = getAccessContext();
 	let request = $state<ReturnType<typeof getPublicCatalog>>();
 
 	function loadCatalog() {
-		request = getPublicCatalog(connectEmulators().db);
+		request = getPublicCatalog(getFirebaseClient().db);
 	}
 
 	onMount(loadCatalog);
@@ -37,8 +37,6 @@
 				...searchPublicCatalog(catalog, new URLSearchParams(page.url.search)),
 				admin: access.status === 'administrator'
 			}}
-			catalogHref="/firebase/catalogo"
-			newFilamentHref="/firebase/admin/filamentos/nuevo"
 		/>
 	{:else}
 		{@render loading()}

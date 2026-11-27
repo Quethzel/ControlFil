@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getAccessContext } from '../access-context';
+	import { getAccessContext } from './access-context';
 
 	const access = getAccessContext();
 </script>
@@ -11,7 +11,7 @@
 	{#if access.message}<p class="form-error" role="alert">{access.message}</p>{/if}
 	{#if access.status === 'loading'}
 		<p role="status">Comprobando el acceso…</p>
-	{:else if access.openingCatalog && !access.message}
+	{:else if access.status === 'administrator' && !access.message}
 		<p role="status">Abriendo el catálogo…</p>
 	{:else}
 		{#if access.status === 'unauthorized'}
