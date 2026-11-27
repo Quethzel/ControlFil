@@ -84,12 +84,11 @@
 		padding: 24px;
 		border: 1px solid var(--border);
 		border-radius: 4px;
-		color: inherit;
 	}
 	dialog h2 {
 		font-size: 22px;
 	}
 	.delete-button {
-		color: #a12720;
+		color: var(--danger);
 	}
 </style>

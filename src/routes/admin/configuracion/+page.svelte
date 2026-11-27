@@ -288,8 +288,8 @@
 		cursor: pointer;
 	}
 	.segments [aria-selected='true'] {
-		background: #202323;
-		color: white;
+		background: var(--primary);
+		color: var(--primary-text);
 	}
 	.admin-page > .catalog-help {
 		color: var(--muted);

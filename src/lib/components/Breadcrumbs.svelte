@@ -37,7 +37,7 @@
 		list-style: none;
 	}
 	span[aria-hidden] {
-		color: #62666b;
+		color: var(--muted);
 	}
 	[aria-current] {
 		font-weight: 600;

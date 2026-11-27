@@ -179,10 +179,10 @@ CF-13 incorpora la mejora aprobada: selector único con búsqueda y opción Crea
 |---|---|---|
 | [CF-15 — #15](https://github.com/Quethzel/ControlFil/issues/15) | Imagen ARM64/AMD64, Compose aislado, persistencia de SQLite/WAL, configuración, reinicio, salud, tags versionados y despliegue manual reproducible | H5, **Ready** |
 | [CF-16 — #16](https://github.com/Quethzel/ControlFil/issues/16) | Respaldo consistente, migraciones, actualización y recuperación de datos | H5, pendiente |
-| [CF-24 — #24](https://github.com/Quethzel/ControlFil/issues/24) | Automatizar validaciones, build y publicación de imágenes multiarquitectura versionadas mediante GitHub Actions | **Backlog posterior al MVP**, sin milestone |
-| [CF-25 — #25](https://github.com/Quethzel/ControlFil/issues/25) | Evaluar y eventualmente implementar actualizaciones automáticas seguras con controles de migración, backup, salud y recuperación | **Backlog posterior al MVP**, sin milestone |
+| [CF-21 — #24](https://github.com/Quethzel/ControlFil/issues/24) | Automatizar validaciones, build y publicación de imágenes multiarquitectura versionadas mediante GitHub Actions | **Backlog posterior al MVP**, sin milestone |
+| [CF-22 — #25](https://github.com/Quethzel/ControlFil/issues/25) | Evaluar y eventualmente implementar actualizaciones automáticas seguras con controles de migración, backup, salud y recuperación | **Backlog posterior al MVP**, sin milestone |
 
-CF-24 depende de CF-15. CF-25 depende de CF-15, CF-16 y CF-24, además de una versión estable validada (CF-17/18); su registro no implica autorización para activar actualizaciones automáticas. No se instalará Watchtower ni se configurarán actualizaciones desatendidas durante el MVP.
+CF-21 depende de CF-15. CF-22 depende de CF-15, CF-16 y CF-21, además de una versión estable validada (CF-17/18); su registro no implica autorización para activar actualizaciones automáticas. No se instalará Watchtower ni se configurarán actualizaciones desatendidas durante el MVP.
 
 El contador histórico de 20 Issues y las instantáneas de avance más antiguas en este documento son registros de su fecha original, **no el total vigente**. Al 22 de noviembre se incorporan estos dos Issues nuevos; los números #21–#23 corresponden a Pull Requests y no a IDs CF. Los estados visuales de GitHub Project requieren sincronización en el tablero y no se dan por modificados por esta documentación.
 
@@ -197,6 +197,7 @@ El contador histórico de 20 Issues y las instantáneas de avance más antiguas 
 |---|---|---|
 | CF-23 | [#27 — Estabilizar dirección LAN de studio-pi](https://github.com/Quethzel/ControlFil/issues/27) | Requisito previo a release: preferir **reserva DHCP en router**, evaluar `studio-pi.local`/mDNS; VPN/Tailscale solo si aparece necesidad futura de acceso remoto, no para fijar IP local |
 | CF-24 | [#28 — Primer administrador desde la web](https://github.com/Quethzel/ControlFil/issues/28) | Mejora UX candidata al MVP, condicionada a **autorización inicial segura** que impida apropiación por un visitante de la LAN; no abrir bootstrap simplemente porque no existe administrador |
+| CF-25 | [#30 — Dark Mode y preparación de FILBASE 0.1.1](https://github.com/Quethzel/ControlFil/issues/30) | Preferencia de apariencia y versión de compilación tras integrar [CF-16](https://github.com/Quethzel/ControlFil/pull/29). Actualización entre versiones reservada para el ensayo aislado |
 
 **Dependencias actualizadas:** CF-16 debe cubrir respaldo consistente antes de migraciones que se ejecutan al arrancar contenedores. CF-17 ya tiene evidencia parcial desde Mac, pendiente iPad y teléfono. CF-18 requiere estabilidad LAN (CF-23); se decidirá si CF-24 entra al MVP tras seleccionar su mecanismo de seguridad. Los workflows automatizados siguen en [CF-21/#24](https://github.com/Quethzel/ControlFil/issues/24) y [CF-22/#25](https://github.com/Quethzel/ControlFil/issues/25), posteriores al MVP. Nota: los identificadores **CF** no siempre coinciden con los números **#** de GitHub debido a los Pull Requests.
 

@@ -197,7 +197,7 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.danger-note {
-		color: #8d241c;
+		color: var(--danger);
 	}
 	.actions {
 		display: flex;
@@ -206,10 +206,10 @@
 	}
 	.danger-button {
 		padding: 10px 16px;
-		border: 1px solid #8d241c;
+		border: 1px solid var(--danger-fill);
 		border-radius: 4px;
-		background: #8d241c;
-		color: white;
+		background: var(--danger-fill);
+		color: var(--danger-text);
 		font: inherit;
 		font-weight: 650;
 		cursor: pointer;

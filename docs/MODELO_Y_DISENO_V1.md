@@ -141,6 +141,8 @@ El cierre aprobado especifica **minimalismo industrial, tema claro y diseño res
 
 ET-06 aprueba CSS de Svelte con variables de diseño, iconografía Lucide y validación Zod. No se incorpora un framework visual completo al MVP.
 
+[CF-25](https://github.com/Quethzel/ControlFil/issues/30) amplía la apariencia a Claro, Oscuro y Automático. Los tokens en `src/lib/styles/app.css` definen la interfaz para ambas paletas. El documento aplica la elección manual antes de cargar los estilos y CSS sigue el tema del sistema cuando no hay una elección manual. Las muestras siguen usando directamente el HEX del catálogo.
+
 ET-01 establece una web responsiva preparada para una futura PWA instalable. La instalación puede quedar fuera del MVP; no se contemplan aplicaciones nativas independientes ni funcionamiento offline del catálogo en esta versión.
 
 ## 5. Respaldos — AF-06 y AT-02
