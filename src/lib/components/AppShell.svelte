@@ -11,8 +11,8 @@
 
 <div class="shell">
 	<header class="app-header">
-		<a href={home} class="wordmark" aria-label="Filbase, catálogo">
-			<img src={favicon} alt="" />Filbase
+		<a href={home} class="wordmark" aria-label="FILBASE, catálogo">
+			<img src={favicon} alt="" />FILBASE
 		</a>
 		<nav class="header-nav" aria-label="Principal">
 			{@render navigation()}

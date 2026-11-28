@@ -26,7 +26,7 @@ Inicia Filbase en otra terminal.
 npm run dev
 ```
 
-Abre [Filbase local](http://127.0.0.1:5173/) y elige **Continuar con Google** o **Explorar como invitado**. Google abre el selector de cuentas ficticias del emulador. Firebase Auth restaura su sesión desde el navegador, donde también se guarda la elección de invitado. En una visita nueva sin filtros, `/` muestra la bienvenida hasta que se elige un modo. Las fichas como `/filamentos/FIL-001` y el catálogo con filtros se abren directamente sin sesión. Usa `/acceso` para elegir modo y `/admin/configuracion` para administrar los catálogos y elegir la apariencia. La base de demostración arranca vacía en cada ejecución.
+Abre [FILBASE local](http://127.0.0.1:5173/) para consultar el catálogo público. Las fichas como `/filamentos/FIL-001` y el catálogo con filtros también se abren directamente sin sesión. Selecciona **Iniciar sesión** o visita `/acceso` para elegir **Continuar con Google** o **Explorar como invitado**. Google abre el selector de cuentas ficticias del emulador. Firebase Auth restaura su sesión desde el navegador, donde también se guarda la elección de invitado. Usa `/admin/configuracion` para administrar los catálogos y elegir la apariencia. La base de demostración arranca vacía en cada ejecución.
 
 Para probar el artefacto que sirve Hosting, detén los emuladores anteriores y ejecuta:
 
@@ -124,7 +124,7 @@ npx firebase deploy --only hosting --project ID_DEL_PROYECTO
 
 1. Abre el dominio HTTPS del sitio. Desde la bienvenida, la persona que administrará FILBASE inicia sesión con Google y recibe el aviso de cuenta sin autorización. En **Authentication → Users**, el propietario confirma la identidad y copia su UID.
 2. En **Firestore Database → Data**, el propietario crea el documento `administrators/{uid}` con el campo booleano `enabled: true`. La sesión detecta el cambio. Para revocar, cambia el valor a `false` o elimina el documento. Las reglas vuelven a comprobar la autorización en cada escritura.
-3. En una ventana privada, elige **Explorar como invitado** y confirma que el catálogo aparece y carece de controles administrativos. Con los registros de prueba autorizados de [CF-31](https://github.com/Quethzel/ControlFil/issues/37), abre una ficha pública directamente, recárgala, comprueba el breadcrumb con filtros y prueba un segundo Google sin marcador. Con el administrador autorizado, recarga una ruta administrativa y comprueba la sesión. Revisa la versión del pie, el modo oscuro y la instalación desde un navegador compatible. [Publicar en Firebase Hosting](https://firebase.google.com/docs/hosting/quickstart)
+3. En una ventana privada, abre `/` y confirma que el catálogo aparece de inmediato y carece de controles administrativos. Con los registros de prueba autorizados de [CF-31](https://github.com/Quethzel/ControlFil/issues/37), abre una ficha pública directamente, recárgala, comprueba el breadcrumb con filtros y usa **Iniciar sesión** para probar un segundo Google sin marcador. Con el administrador autorizado, recarga una ruta administrativa y comprueba la sesión. Revisa la versión del pie, el modo oscuro y la instalación desde un navegador compatible. [Publicar en Firebase Hosting](https://firebase.google.com/docs/hosting/quickstart)
 
 ### PWA, actualizaciones y rollback
 

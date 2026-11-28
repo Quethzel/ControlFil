@@ -75,7 +75,7 @@ Material y acabado son clasificaciones independientes de la familia. Cada filame
 
 ### UX-01 — Navegación
 
-- La bienvenida permite iniciar sesión con Google o explorar como invitado. Las fichas y las URL del catálogo con filtros se abren directamente.
+- El catálogo público abre directamente en `/`, igual que las fichas y las URL con filtros. La pantalla `/acceso` permite iniciar sesión con Google o explorar como invitado.
 - Consulta pública del catálogo y sus fichas, búsqueda, filtros y ordenamientos.
 - No hay páginas públicas independientes de fabricantes, familias, materiales ni acabados.
 - El administrador utiliza el mismo catálogo con acciones adicionales: **Nuevo filamento** y **Configuración**.

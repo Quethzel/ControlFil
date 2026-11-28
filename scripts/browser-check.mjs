@@ -47,34 +47,79 @@ try {
 			.waitFor();
 	const detail = (code) => `/filamentos/${code}`;
 	const screenshot = (name) => page.screenshot({ path: join(photos, name + '.png') });
+	const catalog = page.getByRole('main', { name: 'Catálogo' });
 
+	const firestoreRequests = `http://${address(firestore)}/**`;
+	const pendingCatalog = Promise.withResolvers();
+	const delayCatalog = async (route) => {
+		await pendingCatalog.promise;
+		await route.continue();
+	};
+	await page.route(firestoreRequests, delayCatalog);
 	await page.goto(origin);
-	await button('Explorar como invitado').click();
+	await catalog.getByRole('status').filter({ hasText: 'Cargando catálogo…' }).waitFor();
+	pendingCatalog.resolve();
+	await page.unroute(firestoreRequests, delayCatalog);
 	await page.getByText('Todavía no hay filamentos registrados', { exact: false }).waitFor();
-	assert.equal(await page.title(), 'Catálogo de filamentos · Filbase');
-	await page.goto(origin + '/admin/configuracion');
-	await link('Ir a acceso').click();
+	assert.equal(page.url(), origin + '/');
+	assert.equal(await page.title(), 'FILBASE');
+	assert.equal(await button('Continuar con Google').count(), 0);
+	assert.equal(await link('Nuevo filamento').count(), 0);
+	assert.equal(await catalog.getByRole('heading', { name: 'Catálogo', level: 1 }).count(), 1);
+	assert.equal(
+		await heading('Catálogo').evaluate((el) => getComputedStyle(el).clip),
+		'rect(0px, 0px, 0px, 0px)'
+	);
+	const wordmark = link('FILBASE, catálogo');
+	assert.equal((await wordmark.textContent()).trim(), 'FILBASE');
+	const spacing = await wordmark.evaluate(
+		(el) =>
+			parseFloat(getComputedStyle(el).letterSpacing) / parseFloat(getComputedStyle(el).fontSize)
+	);
+	assert.ok(spacing >= 0.1 && spacing <= 0.14);
+	await screenshot('inicio-claro');
+	await page.goto(origin + '/acceso');
+	await button('Continuar con Google').waitFor();
+	await button('Explorar como invitado').waitFor();
+	assert.equal(await page.title(), 'FILBASE');
 
-	const email = 'cf32-browser@example.test';
-	const signedIn = context.waitForEvent('response', {
-		predicate: (response) => {
-			const url = new URL(response.url());
-			return (
-				url.host === address(auth) &&
-				url.pathname.endsWith('/accounts:signInWithIdp') &&
-				response.ok()
-			);
+	const email = 'cf34-browser@example.test';
+	async function signIn({ newAccount = false } = {}) {
+		const signedIn = context.waitForEvent('response', {
+			predicate: (response) => {
+				const url = new URL(response.url());
+				return (
+					url.host === address(auth) &&
+					url.pathname.endsWith('/accounts:signInWithIdp') &&
+					response.ok()
+				);
+			}
+		});
+		const popupPromise = page.waitForEvent('popup');
+		await button('Continuar con Google').click();
+		const popup = await popupPromise;
+		if (newAccount) {
+			await popup.getByRole('button', { name: 'Add new account' }).click();
+			await popup.locator('#email-input').fill(email);
+			await popup.locator('#sign-in').click();
+		} else {
+			await popup.getByText(email, { exact: true }).click();
 		}
-	});
-	const popupPromise = page.waitForEvent('popup');
-	await button('Continuar con Google').click();
-	const popup = await popupPromise;
-	await popup.getByRole('button', { name: 'Add new account' }).click();
-	await popup.locator('#email-input').fill(email);
-	await popup.locator('#sign-in').click();
-	const { localId: uid } = await (await signedIn).json();
+		return (await signedIn).json();
+	}
+
+	const { localId: uid } = await signIn({ newAccount: true });
 	assert.ok(uid, 'UID de la identidad ficticia');
 	await page.getByText('Esta cuenta de Google no está autorizada', { exact: false }).waitFor();
+	assert.equal(new URL(page.url()).pathname, '/acceso');
+	await page.goto(origin);
+	await catalog.waitFor();
+	await button('Cambiar modo de acceso').waitFor();
+	assert.equal(await link('Nuevo filamento').count(), 0);
+	await button('Cambiar modo de acceso').click();
+	await button('Explorar como invitado').click();
+	await page.waitForURL(origin + '/');
+	await catalog.waitFor();
 
 	const marker = `http://${address(firestore)}/v1/projects/${project}/databases/(default)/documents/administrators/${encodeURIComponent(uid)}`;
 	async function authorize(enabled) {
@@ -87,8 +132,17 @@ try {
 	}
 
 	await authorize(true);
+	await button('Cambiar modo de acceso').click();
+	await signIn();
+	await page.waitForURL(origin + '/');
+	await link('Nuevo filamento').waitFor();
+	await page.goto(origin);
+	await catalog.waitFor();
+	await link('Nuevo filamento').waitFor();
+	assert.equal(await page.title(), 'FILBASE');
 	await link('Configuración').click();
 	await heading('Configuración de filamentos').waitFor();
+	assert.equal(await page.title(), 'FILBASE');
 	await page.reload();
 	await heading('Configuración de filamentos').waitFor();
 	await page.getByRole('combobox', { name: 'Apariencia' }).selectOption('dark');
@@ -154,7 +208,7 @@ try {
 	await quickView.getByRole('button', { name: 'Copiar HEX' }).click();
 	assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '#A5B9AC');
 	await quickView.getByRole('link', { name: 'Ver ficha completa' }).click();
-	await heading('Salvia editada').waitFor();
+	await page.getByRole('heading', { name: 'Salvia editada', exact: true, level: 1 }).waitFor();
 	await page
 		.getByRole('navigation', { name: 'Ruta de navegación' })
 		.getByRole('link', { name: 'Catálogo' })
@@ -181,6 +235,8 @@ try {
 	await count(2);
 
 	await page.setViewportSize({ width: 390, height: 844 });
+	assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+	await screenshot('inicio-movil-oscuro');
 	await button('Ver Coral ficticio, FIL-003').click();
 	await page.getByRole('dialog').waitFor();
 	assert.equal(Math.round((await page.getByRole('dialog').boundingBox()).width), 390);
@@ -188,7 +244,7 @@ try {
 	await page.getByRole('dialog').waitFor({ state: 'hidden' });
 	await page.goto(origin + detail('FIL-001'));
 	await heading('Salvia editada').waitFor();
-	assert.equal(await page.title(), 'FIL-001 · Filbase');
+	assert.equal(await page.title(), 'FILBASE');
 	assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 	await screenshot('movil');
 
@@ -209,6 +265,54 @@ try {
 	await context.setOffline(false);
 	await button('Reintentar').click();
 	await heading('Salvia editada').waitFor();
+
+	const visitor = await browser.newContext({ viewport: { width: 390, height: 844 } });
+	try {
+		const direct = await visitor.newPage();
+		await direct.goto(origin + detail('FIL-001'));
+		const name = direct.getByRole('heading', { name: 'Salvia editada', exact: true });
+		await name.waitFor();
+		await direct.reload();
+		await name.waitFor();
+		assert.equal(await direct.title(), 'FILBASE');
+		assert.equal(await direct.getByRole('link', { name: 'Editar', exact: true }).count(), 0);
+		await direct
+			.getByRole('navigation', { name: 'Ruta de navegación' })
+			.getByRole('link', { name: 'Catálogo' })
+			.click();
+		await direct.getByRole('main', { name: 'Catálogo' }).getByRole('searchbox').waitFor();
+		assert.equal(direct.url(), origin + '/');
+
+		const invalidFixture = `http://${address(firestore)}/v1/projects/${project}/databases/(default)/documents/manufacturers/invalid-browser-fixture`;
+		const headers = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
+		try {
+			const response = await fetch(invalidFixture, {
+				method: 'PATCH',
+				headers,
+				body: JSON.stringify({ fields: {} })
+			});
+			assert.ok(response.ok, 'El emulador acepta el documento ficticio para probar el error');
+			await direct.reload();
+			await direct
+				.getByRole('main', { name: 'Catálogo' })
+				.getByRole('alert')
+				.filter({ hasText: 'No se pudo cargar el catálogo.' })
+				.waitFor();
+		} finally {
+			assert.ok((await fetch(invalidFixture, { method: 'DELETE', headers })).ok);
+		}
+		await direct.getByRole('button', { name: 'Reintentar' }).click();
+		await direct.getByRole('searchbox', { name: 'Buscar filamentos' }).waitFor();
+	} finally {
+		await visitor.close();
+	}
+
+	await authorize(true);
+	await button('Cerrar sesión').click();
+	await page.waitForURL(origin + '/');
+	await catalog.waitFor();
+	await button('Iniciar sesión').waitFor();
+	assert.equal(await button('Continuar con Google').count(), 0);
 
 	console.log(
 		`Hosting en Chrome: acceso, revocación, CRUD, numeración, catálogo y PWA aprobados. Capturas: ${photos}`

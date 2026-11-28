@@ -135,16 +135,8 @@
 		`/filamentos/${code}?returnTo=${encodeURIComponent(page.url.pathname + page.url.search)}`;
 </script>
 
-<svelte:head
-	><title>Catálogo de filamentos · Filbase</title><meta
-		name="description"
-		content="Explora filamentos por color, fabricante, material y acabado."
-	/></svelte:head
->
-<main id="catalogo">
-	<section class="catalog-heading">
-		<h1>Catálogo</h1>
-	</section>
+<main id="catalogo" class="catalog-page" aria-labelledby="catalog-title">
+	<h1 id="catalog-title" class="sr-only">Catálogo</h1>
 	<div class="search-toolbar">
 		<label class="search-field line-field"
 			><input

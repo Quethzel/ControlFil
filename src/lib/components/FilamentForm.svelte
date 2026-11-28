@@ -81,9 +81,6 @@
 	});
 </script>
 
-<svelte:head
-	><title>{data.item ? 'Editar filamento' : 'Nuevo filamento'} · Filbase</title></svelte:head
->
 <main class="detail-page filament-editor">
 	<FilamentBreadcrumbs {catalogHref} {detailHref} code={data.item?.code} editing={!!data.item} />
 	<h1 class="sr-only">{data.item ? `Editar ${data.item.code}` : 'Nuevo filamento'}</h1>

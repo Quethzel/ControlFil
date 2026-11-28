@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { beforeNavigate, goto } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { FirebaseError } from 'firebase/app';
 	import { signOut } from 'firebase/auth';
@@ -22,26 +22,8 @@
 	let busy = $state(false);
 	let message = $state('');
 	let guestSelected = $state(false);
-	let catalogVisited = $state(false);
 	let offline = $state(false);
-	const accessPage = $derived(page.url.pathname === '/acceso');
-	const welcome = $derived(
-		accessPage ||
-			(page.route.id === '/' &&
-				!catalogVisited &&
-				!page.url.search &&
-				!guestSelected &&
-				status !== 'administrator')
-	);
-
-	beforeNavigate(({ from, to }) => {
-		if (
-			to?.route.id === '/' &&
-			(from?.route.id === '/filamentos/[code]' || (from?.route.id === '/' && from.url.search))
-		) {
-			catalogVisited = true;
-		}
-	});
+	const accessPage = $derived(page.route.id === '/acceso');
 
 	onMount(() => {
 		updateConnection();
@@ -78,15 +60,14 @@
 		}
 	}
 
-	async function selectMode(asGuest: boolean) {
+	async function selectMode(asGuest: boolean, destination: '/' | '/acceso' = '/') {
 		busy = true;
 		message = '';
 		try {
 			await signOut(getFirebaseClient().auth);
 			guestSelected = asGuest;
-			catalogVisited = false;
 			rememberGuest(asGuest);
-			await goto(asGuest ? '/' : '/acceso');
+			await goto(destination);
 		} catch {
 			message = 'No se pudo cambiar el modo de acceso. Inténtalo de nuevo.';
 		} finally {
@@ -104,9 +85,6 @@
 		get message() {
 			return message;
 		},
-		get welcome() {
-			return welcome;
-		},
 		signIn,
 		explore: () => selectMode(true)
 	});
@@ -122,7 +100,7 @@
 
 <AppShell>
 	{#snippet navigation()}
-		{#if !welcome && status !== 'loading'}
+		{#if !accessPage && status !== 'loading'}
 			{#if status === 'administrator'}
 				<a href="/admin/filamentos/nuevo">Nuevo filamento</a>
 				<a href="/admin/configuracion">Configuración</a>
@@ -130,7 +108,7 @@
 					Cerrar sesión
 				</button>
 			{:else}
-				<button class="text-button" disabled={busy} onclick={() => selectMode(false)}>
+				<button class="text-button" disabled={busy} onclick={() => selectMode(false, '/acceso')}>
 					{status === 'guest' && !guestSelected ? 'Iniciar sesión' : 'Cambiar modo de acceso'}
 				</button>
 			{/if}
@@ -139,6 +117,6 @@
 	{#if offline}<p class="notice" role="status">
 			Sin conexión. Vuelve a conectarte para consultar datos actualizados o hacer cambios.
 		</p>{/if}
-	{#if !welcome && message}<p class="notice" role="alert">{message}</p>{/if}
+	{#if !accessPage && message}<p class="notice" role="alert">{message}</p>{/if}
 	{@render children()}
 </AppShell>
