@@ -34,7 +34,7 @@ SvelteKit y TypeScript generan una aplicación estática con `adapter-static`. E
 
 La versión visible se define en `package.json` y se incorpora al compilar. Para preparar un release, actualiza los manifiestos con `npm version <versión> --no-git-tag-version`. Tras integrar el cambio, crea un tag coincidente, por ejemplo `v0.1.1`, y la release de GitHub desde ese tag. Compila desde el tag para publicar.
 
-En **Configuración → Apariencia**, la preferencia inicial sigue el sistema. **Claro** y **Oscuro** se guardan en el navegador y se aplican también al catálogo público.
+En **Cuenta → Apariencia**, la preferencia inicial sigue el sistema. **Claro** y **Oscuro** se guardan en el navegador y se aplican también al catálogo público.
 
 ## Seguimiento e historial
 

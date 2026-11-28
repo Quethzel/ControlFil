@@ -207,16 +207,32 @@ try {
 		.waitFor();
 	await page.getByText(email, { exact: true }).waitFor();
 	const theme = page.getByRole('combobox', { name: 'Apariencia' });
-	await theme.selectOption('light');
-	await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
-	await theme.selectOption('auto');
-	await page.waitForFunction(() => !document.documentElement.hasAttribute('data-theme'));
-	await theme.selectOption('dark');
-	await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
-	await page.reload();
-	await heading('Cuenta').waitFor();
-	await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
-	assert.equal(await page.locator('#theme:enabled').inputValue(), 'dark');
+	const enabledTheme = theme.and(page.locator(':enabled'));
+	const background = () =>
+		page.locator('html').evaluate((element) => getComputedStyle(element).backgroundColor);
+
+	async function selectAndReloadTheme(value) {
+		const attribute = value === 'auto' ? null : value;
+		await theme.selectOption(value);
+		await page.waitForFunction(
+			(expected) => document.documentElement.getAttribute('data-theme') === expected,
+			attribute
+		);
+		await page.reload();
+		assert.equal(await enabledTheme.inputValue(), value);
+		assert.equal(await page.locator('html').getAttribute('data-theme'), attribute);
+	}
+
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await selectAndReloadTheme('light');
+	const lightBackground = await background();
+	await selectAndReloadTheme('auto');
+	const darkBackground = await background();
+	assert.notEqual(darkBackground, lightBackground);
+	await page.emulateMedia({ colorScheme: 'light' });
+	assert.equal(await background(), lightBackground);
+	await selectAndReloadTheme('dark');
+	assert.equal(await background(), darkBackground);
 
 	await page.setViewportSize({ width: 320, height: 800 });
 	assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -234,7 +250,9 @@ try {
 	await options.waitFor({ state: 'hidden' });
 	await page.setViewportSize({ width: 1440, height: 900 });
 	assert.equal(await page.title(), 'FILBASE');
-	assert.equal(await page.locator('#theme:enabled').inputValue(), 'dark');
+	await page.getByRole('tab', { name: 'Fabricantes', exact: true }).waitFor();
+	assert.equal(await theme.count(), 0);
+	assert.equal(await background(), darkBackground);
 
 	await page.getByLabel('Nuevo fabricante').fill('Marca temporal');
 	await button('Agregar').click();
@@ -284,6 +302,7 @@ try {
 
 	await page.goto(origin + '/?sort=code');
 	await count(2);
+	assert.equal(await background(), darkBackground);
 	await screenshot('escritorio');
 	const search = page.getByRole('searchbox', { name: 'Buscar filamentos' });
 	await search.fill('salvia');

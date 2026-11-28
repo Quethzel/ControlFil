@@ -79,7 +79,7 @@ Material y acabado son clasificaciones independientes de la familia. Cada filame
 - Consulta pública del catálogo y sus fichas, búsqueda, filtros y ordenamientos.
 - No hay páginas públicas independientes de fabricantes, familias, materiales ni acabados.
 - El administrador utiliza el mismo catálogo con acciones adicionales: **Nuevo filamento** y **Configuración**.
-- Configuración contiene los catálogos auxiliares y la apariencia. La versión de la aplicación aparece al pie.
+- El menú de perfil abre **Configuración de filamentos** para administrar los catálogos auxiliares y **Cuenta** para consultar los datos de Google y cambiar la apariencia. La versión de la aplicación aparece al pie.
 - Navegación compacta en móvil, evitando menús permanentes que reduzcan el espacio para el color.
 
 ### UX-02 — Tarjetas: opción A aprobada
