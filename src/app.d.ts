@@ -7,6 +7,7 @@ declare global {
 	namespace App {
 		interface PageState {
 			firebaseNotice?: 'filamentSaved' | 'filamentDeleted';
+			createdFilamentCode?: string;
 		}
 	}
 }
