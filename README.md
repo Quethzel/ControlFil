@@ -7,7 +7,7 @@ Catálogo de filamentos y muestras físicas con consulta pública y administraci
 Usa la versión de Node.js indicada en `.nvmrc`, npm y Java 21 para Firestore Emulator. Puedes abrir la carpeta en VS Code y trabajar con Codex siguiendo [AGENTS.md](AGENTS.md) y el Issue asignado. Las extensiones recomendadas están en [.vscode/extensions.json](.vscode/extensions.json).
 
 ```sh
-npm ci
+MODE=firebase-emulator npm ci
 npm run firebase:emulators
 ```
 
@@ -18,13 +18,13 @@ Para servir el build estático con el emulador de Hosting, detén los emuladores
 ## Pruebas
 
 ```sh
-npm run check
+MODE=firebase-emulator npm run check
 npm test
 npm run test:firebase
 npm run test:hosting
 ```
 
-Las pruebas de Firebase ejecutan las reglas, el acceso y la administración contra Emulator Suite. Las pruebas de Hosting comprueban rutas directas, recursos estáticos y PWA. Libera los puertos locales antes de ejecutar estas suites. Consulta [Firebase y Emulator Suite](docs/FIREBASE.md#ejecutar-las-pruebas) para más detalles.
+`MODE=firebase-emulator` permite que SvelteKit genere tipos sin configuración de producción. Las pruebas de Firebase ejecutan las reglas, el acceso y la administración contra Emulator Suite. Las pruebas de Hosting comprueban rutas directas, recursos estáticos y PWA. Libera los puertos locales antes de ejecutar estas suites. Consulta [Firebase y Emulator Suite](docs/FIREBASE.md#ejecutar-las-pruebas) para más detalles.
 
 ## Arquitectura y publicación
 

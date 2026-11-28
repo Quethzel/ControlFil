@@ -41,7 +41,11 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm ci
+        env:
+          MODE: firebase-emulator
       - run: npm run check
+        env:
+          MODE: firebase-emulator
       - run: npm test
       - run: npm run test:firebase
       - run: npm run test:hosting
@@ -74,6 +78,8 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm ci
+        env:
+          MODE: firebase-emulator
       - name: Confirm the release before authenticating
         env:
           GH_TOKEN: ${{ github.token }}
