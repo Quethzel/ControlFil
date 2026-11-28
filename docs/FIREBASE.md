@@ -89,6 +89,8 @@ La [validación funcional del MVP publicado](https://github.com/Quethzel/Control
 
 ## Compilación y despliegue manual
 
+El flujo habitual de publicación de Hosting se inicia con una GitHub Release. Consulta la [guía de releases](RELEASES.md) para configurar Actions y OIDC, rastrear un despliegue y reintentar una ejecución. Los pasos de esta sección sirven para la configuración inicial y operaciones manuales autorizadas.
+
 ### Requisitos y configuración de Firebase Console
 
 Usa la versión de Node.js del repositorio, npm, `npm ci` y una cuenta con acceso al proyecto Firebase y permisos para administrar Authentication, Firestore y Hosting. Las siguientes operaciones de consola requieren autorización del propietario y afectan al proyecto real.
