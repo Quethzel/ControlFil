@@ -21,6 +21,7 @@ test('Hosting sirve el mismo HTML estático para las rutas de la SPA', async () 
 		'/?material=pla&page=2',
 		'/acceso',
 		'/admin/configuracion',
+		'/admin/cuenta',
 		'/admin/filamentos/nuevo',
 		'/admin/filamentos/FIL-001'
 	]) {

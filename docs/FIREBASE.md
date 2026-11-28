@@ -26,7 +26,7 @@ Inicia Filbase en otra terminal.
 npm run dev
 ```
 
-Abre [FILBASE local](http://127.0.0.1:5173/) para consultar el catálogo público. Las fichas como `/filamentos/FIL-001` y el catálogo con filtros también se abren directamente sin sesión. Selecciona **Iniciar sesión** o visita `/acceso` para elegir **Continuar con Google** o **Explorar como invitado**. Google abre el selector de cuentas ficticias del emulador. Firebase Auth restaura su sesión desde el navegador, donde también se guarda la elección de invitado. Usa `/admin/configuracion` para administrar los catálogos y elegir la apariencia. La base de demostración arranca vacía en cada ejecución.
+Abre [FILBASE local](http://127.0.0.1:5173/) para consultar el catálogo público. Las fichas como `/filamentos/FIL-001` y el catálogo con filtros también se abren directamente sin sesión. Selecciona **Cuenta** o visita `/acceso` para elegir **Continuar con Google** o **Explorar como invitado**. Google abre el selector de cuentas ficticias del emulador. Firebase Auth restaura su sesión desde el navegador. Con acceso administrativo, el menú de perfil abre **Configuración de filamentos** (`/admin/configuracion`) y **Cuenta** (`/admin/cuenta`), donde están los datos de Google y la apariencia. La base de demostración arranca vacía en cada ejecución.
 
 Para probar el artefacto que sirve Hosting, detén los emuladores anteriores y ejecuta:
 

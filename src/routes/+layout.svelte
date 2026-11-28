@@ -2,15 +2,14 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { FirebaseError } from 'firebase/app';
-	import { signOut } from 'firebase/auth';
+	import { signOut, type User } from 'firebase/auth';
 	import { onMount, type Snippet } from 'svelte';
+	import AccountNavigation from '#lib/components/AccountNavigation.svelte';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import favicon from '#lib/assets/favicon.svg';
 	import '#lib/styles/app.css';
 	import {
 		observeFirebaseAccess,
-		rememberGuest,
-		remembersGuest,
 		signInWithGoogle,
 		type FirebaseAccess
 	} from '#lib/firebase/access.js';
@@ -18,22 +17,20 @@
 	import { setAccessContext } from './access-context';
 
 	let { children }: { children: Snippet } = $props();
-	let status = $state<FirebaseAccess>('loading');
+	let session = $state<{ status: FirebaseAccess; user?: User }>({ status: 'loading' });
 	let busy = $state(false);
 	let message = $state('');
-	let guestSelected = $state(false);
 	let offline = $state(false);
 	const accessPage = $derived(page.route.id === '/acceso');
 
 	onMount(() => {
 		updateConnection();
-		guestSelected = remembersGuest();
 		const { auth, db } = getFirebaseClient();
-		return observeFirebaseAccess(auth, db, (access) => (status = access));
+		return observeFirebaseAccess(auth, db, (status, user) => (session = { status, user }));
 	});
 
 	$effect(() => {
-		if (accessPage && status === 'administrator' && !busy && !message) {
+		if (accessPage && session.status === 'administrator' && !busy && !message) {
 			void goto('/', { replace: true }).catch(() => {
 				message = 'No se pudo abrir el catálogo. Inténtalo de nuevo.';
 			});
@@ -60,16 +57,14 @@
 		}
 	}
 
-	async function selectMode(asGuest: boolean, destination: '/' | '/acceso' = '/') {
+	async function returnToCatalog() {
 		busy = true;
 		message = '';
 		try {
 			await signOut(getFirebaseClient().auth);
-			guestSelected = asGuest;
-			rememberGuest(asGuest);
-			await goto(destination);
+			await goto('/');
 		} catch {
-			message = 'No se pudo cambiar el modo de acceso. Inténtalo de nuevo.';
+			message = 'No se pudo volver al catálogo. Inténtalo de nuevo.';
 		} finally {
 			busy = false;
 		}
@@ -77,7 +72,10 @@
 
 	setAccessContext({
 		get status() {
-			return status;
+			return session.status;
+		},
+		get user() {
+			return session.user;
 		},
 		get busy() {
 			return busy;
@@ -86,7 +84,7 @@
 			return message;
 		},
 		signIn,
-		explore: () => selectMode(true)
+		explore: returnToCatalog
 	});
 </script>
 
@@ -100,18 +98,11 @@
 
 <AppShell>
 	{#snippet navigation()}
-		{#if !accessPage && status !== 'loading'}
-			{#if status === 'administrator'}
+		{#if !accessPage}
+			{#if session.status === 'administrator'}
 				<a href="/admin/filamentos/nuevo">Nuevo filamento</a>
-				<a href="/admin/configuracion">Configuración</a>
-				<button class="text-button" disabled={busy} onclick={() => selectMode(false)}>
-					Cerrar sesión
-				</button>
-			{:else}
-				<button class="text-button" disabled={busy} onclick={() => selectMode(false, '/acceso')}>
-					{status === 'guest' && !guestSelected ? 'Iniciar sesión' : 'Cambiar modo de acceso'}
-				</button>
 			{/if}
+			<AccountNavigation user={session.user} {busy} signOut={returnToCatalog} />
 		{/if}
 	{/snippet}
 	{#if offline}<p class="notice" role="status">

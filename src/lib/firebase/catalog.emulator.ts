@@ -5,7 +5,13 @@ import {
 	type RulesTestEnvironment
 } from '@firebase/rules-unit-testing';
 import { deleteApp } from 'firebase/app';
-import { deleteUser, GoogleAuthProvider, signInWithCredential, signOut } from 'firebase/auth';
+import {
+	deleteUser,
+	GoogleAuthProvider,
+	signInWithCredential,
+	signOut,
+	type User
+} from 'firebase/auth';
 import {
 	collection,
 	deleteDoc,
@@ -338,11 +344,12 @@ describe('reglas de acceso de clientes', () => {
 
 test('Auth reconoce a Google por su marcador y revalida después de revocarlo', async () => {
 	const { app, auth, db } = connectEmulators();
-	const changes = vi.fn<(access: FirebaseAccess) => void>();
+	const changes = vi.fn<(access: FirebaseAccess, user?: User) => void>();
 	const stop = observeFirebaseAccess(auth, db, changes);
 	const google = GoogleAuthProvider.credential(
 		JSON.stringify({
 			sub: 'demo-google-access',
+			name: 'Cuenta Google de prueba',
 			email: 'demo-google-access@example.test',
 			email_verified: true
 		})
@@ -360,7 +367,16 @@ test('Auth reconoce a Google por su marcador y revalida después de revocarlo', 
 		});
 		await signOut(auth);
 		await signInWithCredential(auth, google);
-		await vi.waitFor(() => expect(changes).toHaveBeenLastCalledWith('administrator'));
+		await vi.waitFor(() =>
+			expect(changes).toHaveBeenLastCalledWith(
+				'administrator',
+				expect.objectContaining({
+					uid,
+					displayName: 'Cuenta Google de prueba',
+					email: 'demo-google-access@example.test'
+				})
+			)
+		);
 
 		await withTestFirestore(async (fixtureDb) => {
 			await deleteDoc(doc(fixtureDb, 'administrators', uid));

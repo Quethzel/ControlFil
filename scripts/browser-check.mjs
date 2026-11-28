@@ -26,6 +26,7 @@ const browser = await chromium.launch({
 try {
 	const context = await browser.newContext({
 		viewport: { width: 1440, height: 900 },
+		hasTouch: true,
 		colorScheme: 'light',
 		permissions: ['clipboard-read', 'clipboard-write']
 	});
@@ -65,6 +66,7 @@ try {
 	assert.equal(await page.title(), 'FILBASE');
 	assert.equal(await button('Continuar con Google').count(), 0);
 	assert.equal(await link('Nuevo filamento').count(), 0);
+	assert.equal(await link('Cuenta').getAttribute('href'), '/acceso');
 	assert.equal(await catalog.getByRole('heading', { name: 'Catálogo', level: 1 }).count(), 1);
 	assert.equal(
 		await heading('Catálogo').evaluate((el) => getComputedStyle(el).clip),
@@ -78,13 +80,22 @@ try {
 	);
 	assert.ok(spacing >= 0.1 && spacing <= 0.14);
 	await screenshot('inicio-claro');
-	await page.goto(origin + '/acceso');
+	await link('Cuenta').click();
 	await button('Continuar con Google').waitFor();
 	await button('Explorar como invitado').waitFor();
 	assert.equal(await page.title(), 'FILBASE');
 
-	const email = 'cf34-browser@example.test';
-	async function signIn({ newAccount = false } = {}) {
+	const email = 'cf37-browser@example.test';
+	const displayName = 'Administradora ' + 'Nombremuylargo'.repeat(8);
+	const avatarURL = origin + '/icons/filbase-192.png?perfil=cf37';
+	const profile = button(displayName);
+	const options = page.locator('.account-options');
+	async function signIn({
+		newAccount = false,
+		accountEmail = email,
+		name = displayName,
+		photo = avatarURL
+	} = {}) {
 		const signedIn = context.waitForEvent('response', {
 			predicate: (response) => {
 				const url = new URL(response.url());
@@ -100,10 +111,12 @@ try {
 		const popup = await popupPromise;
 		if (newAccount) {
 			await popup.getByRole('button', { name: 'Add new account' }).click();
-			await popup.locator('#email-input').fill(email);
+			await popup.locator('#email-input').fill(accountEmail);
+			await popup.locator('#display-name-input').fill(name);
+			if (photo) await popup.locator('#profile-photo-input').fill(photo);
 			await popup.locator('#sign-in').click();
 		} else {
-			await popup.getByText(email, { exact: true }).click();
+			await popup.getByText(accountEmail, { exact: true }).click();
 		}
 		return (await signedIn).json();
 	}
@@ -114,15 +127,18 @@ try {
 	assert.equal(new URL(page.url()).pathname, '/acceso');
 	await page.goto(origin);
 	await catalog.waitFor();
-	await button('Cambiar modo de acceso').waitFor();
+	await link('Cuenta').waitFor();
 	assert.equal(await link('Nuevo filamento').count(), 0);
-	await button('Cambiar modo de acceso').click();
+	assert.equal(await profile.count(), 0);
+	await page.goto(origin + '/admin/cuenta');
+	await link('Ir a acceso').click();
+	await page.getByText('Esta cuenta de Google no está autorizada', { exact: false }).waitFor();
 	await button('Explorar como invitado').click();
 	await page.waitForURL(origin + '/');
 	await catalog.waitFor();
 
-	const marker = `http://${address(firestore)}/v1/projects/${project}/databases/(default)/documents/administrators/${encodeURIComponent(uid)}`;
-	async function authorize(enabled) {
+	async function authorize(enabled, identity = uid) {
+		const marker = `http://${address(firestore)}/v1/projects/${project}/databases/(default)/documents/administrators/${encodeURIComponent(identity)}`;
 		const response = await fetch(marker, {
 			method: 'PATCH',
 			headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
@@ -132,7 +148,7 @@ try {
 	}
 
 	await authorize(true);
-	await button('Cambiar modo de acceso').click();
+	await link('Cuenta').click();
 	await signIn();
 	await page.waitForURL(origin + '/');
 	await link('Nuevo filamento').waitFor();
@@ -140,15 +156,84 @@ try {
 	await catalog.waitFor();
 	await link('Nuevo filamento').waitFor();
 	assert.equal(await page.title(), 'FILBASE');
-	await link('Configuración').click();
+	const avatar = profile.locator('img');
+	await avatar.waitFor();
+	await page.waitForFunction(
+		(src) => Array.from(document.images).some((img) => img.src === src && img.naturalWidth > 0),
+		avatarURL
+	);
+	assert.equal(await avatar.getAttribute('src'), avatarURL);
+	assert.equal(await profile.getAttribute('aria-expanded'), 'false');
+	assert.equal(await profile.getAttribute('aria-controls'), await options.getAttribute('id'));
+	await profile.press('Enter');
+	assert.equal(await profile.getAttribute('aria-expanded'), 'true');
+	await page.keyboard.press('Tab');
+	assert.ok(
+		await link('Configuración de filamentos').evaluate((el) => el === document.activeElement)
+	);
+	await page.keyboard.press('Escape');
+	await options.waitFor({ state: 'hidden' });
+	assert.ok(await profile.evaluate((el) => el === document.activeElement));
+	await avatar.click();
+	await options.waitFor();
+	await page.locator('.app-footer').click();
+	await options.waitFor({ state: 'hidden' });
+	await profile.press('Enter');
+	await page.keyboard.press('Shift+Tab');
+	await options.waitFor({ state: 'hidden' });
+	assert.ok(await link('Nuevo filamento').evaluate((el) => el === document.activeElement));
+
+	await page.route(avatarURL, (route) =>
+		route.fulfill({ contentType: 'image/png', body: 'imagen ficticia inválida' })
+	);
+	await page.reload();
+	await profile.locator('.avatar svg').waitFor();
+	assert.equal(await avatar.count(), 0);
+	await page.unroute(avatarURL);
+	await page.reload();
+	await avatar.waitFor();
+
+	await profile.click();
+	await screenshot('perfil-escritorio');
+	await options.getByRole('link', { name: 'Cuenta', exact: true }).click();
+	await heading('Cuenta').waitFor();
+	await options.waitFor({ state: 'hidden' });
+	assert.equal(new URL(page.url()).pathname, '/admin/cuenta');
+	assert.equal(await page.locator('[aria-current="page"]').textContent(), 'Cuenta');
+	await page
+		.getByText(displayName, { exact: true })
+		.filter({ visible: true })
+		.and(page.locator('dd'))
+		.waitFor();
+	await page.getByText(email, { exact: true }).waitFor();
+	const theme = page.getByRole('combobox', { name: 'Apariencia' });
+	await theme.selectOption('light');
+	await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+	await theme.selectOption('auto');
+	await page.waitForFunction(() => !document.documentElement.hasAttribute('data-theme'));
+	await theme.selectOption('dark');
+	await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+	await page.reload();
+	await heading('Cuenta').waitFor();
+	await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+	assert.equal(await page.locator('#theme:enabled').inputValue(), 'dark');
+
+	await page.setViewportSize({ width: 320, height: 800 });
+	assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+	const nameWidth = await profile.locator('.account-name').evaluate((el) => el.clientWidth);
+	assert.ok(nameWidth >= 36, 'El nombre conserva espacio para texto y puntos suspensivos a 320 px');
+	await screenshot('cuenta-movil');
+	await profile.tap();
+	await options.waitFor();
+	const mobileMenu = await options.boundingBox();
+	assert.ok(mobileMenu.x >= 0 && mobileMenu.x + mobileMenu.width <= 320);
+	assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+	await screenshot('perfil-movil');
+	await link('Configuración de filamentos').tap();
 	await heading('Configuración de filamentos').waitFor();
+	await options.waitFor({ state: 'hidden' });
+	await page.setViewportSize({ width: 1440, height: 900 });
 	assert.equal(await page.title(), 'FILBASE');
-	await page.reload();
-	await heading('Configuración de filamentos').waitFor();
-	await page.getByRole('combobox', { name: 'Apariencia' }).selectOption('dark');
-	await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
-	await page.reload();
-	await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
 	assert.equal(await page.locator('#theme:enabled').inputValue(), 'dark');
 
 	await page.getByLabel('Nuevo fabricante').fill('Marca temporal');
@@ -248,9 +333,18 @@ try {
 	assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 	await screenshot('movil');
 
-	await page.goto(origin + '/admin/filamentos/FIL-001');
-	await heading('Editar FIL-001').waitFor();
+	await page.goto(origin + '/admin/cuenta');
+	await heading('Cuenta').waitFor();
+	await profile.press('Enter');
+	await page.keyboard.press('Tab');
+	await options.waitFor();
 	await authorize(false);
+	await link('Ir a acceso').waitFor();
+	await heading('Cuenta').waitFor({ state: 'hidden' });
+	await options.waitFor({ state: 'hidden' });
+	assert.equal(await page.getByText(email, { exact: true }).count(), 0);
+	assert.ok(await link('Cuenta').evaluate((el) => el === document.activeElement));
+	await page.goto(origin + '/admin/filamentos/FIL-001');
 	await link('Ir a acceso').waitFor();
 	await page.goto(origin + detail('FIL-001'));
 	await heading('Salvia editada').waitFor();
@@ -269,6 +363,9 @@ try {
 	const visitor = await browser.newContext({ viewport: { width: 390, height: 844 } });
 	try {
 		const direct = await visitor.newPage();
+		await direct.goto(origin + '/admin/cuenta');
+		await direct.getByRole('link', { name: 'Ir a acceso' }).waitFor();
+		assert.equal(await direct.getByText(email, { exact: true }).count(), 0);
 		await direct.goto(origin + detail('FIL-001'));
 		const name = direct.getByRole('heading', { name: 'Salvia editada', exact: true });
 		await name.waitFor();
@@ -308,14 +405,33 @@ try {
 	}
 
 	await authorize(true);
+	await profile.waitFor();
+	await profile.click();
 	await button('Cerrar sesión').click();
 	await page.waitForURL(origin + '/');
 	await catalog.waitFor();
-	await button('Iniciar sesión').waitFor();
+	await link('Cuenta').waitFor();
+	assert.equal(await link('Nuevo filamento').count(), 0);
 	assert.equal(await button('Continuar con Google').count(), 0);
+	await link('Cuenta').click();
+	await button('Continuar con Google').waitFor();
+	assert.equal(await page.getByRole('alert').count(), 0);
+
+	const noPhoto = 'Administradora sin foto';
+	const { localId: noPhotoUid } = await signIn({
+		newAccount: true,
+		accountEmail: 'cf37-sin-foto@example.test',
+		name: noPhoto,
+		photo: null
+	});
+	await page.getByText('Esta cuenta de Google no está autorizada', { exact: false }).waitFor();
+	await authorize(true, noPhotoUid);
+	await page.waitForURL(origin + '/');
+	await button(noPhoto).locator('.avatar svg').waitFor();
+	assert.equal(await button(noPhoto).locator('img').count(), 0);
 
 	console.log(
-		`Hosting en Chrome: acceso, revocación, CRUD, numeración, catálogo y PWA aprobados. Capturas: ${photos}`
+		`Hosting en Chrome: perfil, cuenta, tema, acceso, revocación, CRUD, catálogo y PWA aprobados. Capturas: ${photos}`
 	);
 } finally {
 	await browser.close();
