@@ -133,8 +133,11 @@
 		dialog.close();
 		selected = null;
 	}
-	const detailHref = (code: string) =>
-		`/filamentos/${code}?returnTo=${encodeURIComponent(page.url.pathname + page.url.search)}`;
+	const returnTo = $derived(encodeURIComponent(page.url.pathname + page.url.search));
+	const detailHref = (code: string) => `/filamentos/${code}?returnTo=${returnTo}`;
+	const createHref = $derived(
+		page.url.search ? `${newFilamentHref}?returnTo=${returnTo}` : newFilamentHref
+	);
 </script>
 
 <main id="catalogo" class="catalog-page" aria-labelledby="catalog-title">
@@ -300,7 +303,7 @@
 			{#if data.admin}
 				<a
 					class="catalog-create"
-					href={newFilamentHref}
+					href={createHref}
 					aria-label="Nuevo filamento"
 					title="Nuevo filamento"
 				>

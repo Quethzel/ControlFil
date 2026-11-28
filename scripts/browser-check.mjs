@@ -33,8 +33,19 @@ try {
 	context.setDefaultTimeout(10_000);
 	const page = await context.newPage();
 	const errors = [];
+	const firestoreOrigin = `http://${address(firestore)}`;
+	const documentPath = `/v1/projects/${project}/databases/(default)/documents`;
+	const isCommit = (url) =>
+		url.origin === firestoreOrigin && url.pathname === `${documentPath}:commit`;
+	let expectCommitRejection = false;
 	page.on('pageerror', (error) => errors.push(error.message));
 	page.on('console', (message) => {
+		if (
+			expectCommitRejection &&
+			message.text().includes('403 (Forbidden)') &&
+			isCommit(new URL(message.location().url, origin))
+		)
+			return;
 		if (message.type() === 'error') errors.push(message.text());
 	});
 
@@ -280,10 +291,14 @@ try {
 	await edited.getByRole('button', { name: 'Eliminar' }).click();
 	await edited.waitFor({ state: 'hidden' });
 
-	async function create(name, hex, material, code) {
-		await wordmark.click();
-		await addFilament.click();
-		await page.getByRole('textbox', { name: 'Nombre comercial del color' }).fill(name);
+	const colorName = page.getByRole('textbox', { name: 'Nombre comercial del color' });
+	const save = button('Guardar filamento');
+	const saving = button('Guardando…');
+	const toast = page.locator('.saved-toast');
+	const createdNotice = (code) => toast.filter({ hasText: `${code} creado correctamente` });
+
+	async function fillFilament(name, hexColor, material) {
+		await colorName.fill(name);
 		for (const [label, value] of [
 			['Fabricante', 'Marca de prueba'],
 			['Familia', 'Serie ficticia'],
@@ -294,27 +309,157 @@ try {
 			await field.fill(value);
 			await field.press('Tab');
 		}
-		await page.getByRole('textbox', { name: 'Color HEX', exact: true }).fill(hex);
-		await button('Guardar filamento').click();
+		await hex.fill(hexColor);
+	}
+
+	async function openDetail(name, code) {
+		await button(`Ver ${name}, ${code}`).click();
+		await page.getByRole('dialog').getByRole('link', { name: 'Ver ficha completa' }).click();
 		await page.waitForURL((url) => url.pathname === detail(code));
 		await heading(name).waitFor();
 	}
 
-	await create('Salvia ficticia', '#A5B9AC', 'PLA', 'FIL-001');
+	const createURL = origin + '/admin/filamentos/nuevo';
+	await wordmark.click();
+	await count(0);
+	await addFilament.click();
+	await fillFilament('Salvia ficticia', 'mal', 'PLA');
+	await save.click();
+	assert.equal(page.url(), createURL);
+	assert.equal(await hex.inputValue(), 'mal');
+	assert.equal(await colorName.inputValue(), 'Salvia ficticia');
+	assert.ok(await hex.evaluate((field) => field.validity.patternMismatch));
+	assert.equal(await toast.count(), 0);
+	await hex.fill('#A5B9AC');
+
+	// Enviar el commit sin credenciales solo al emulador y devolver su rechazo al SDK.
+	const rejectCommit = async (route) => {
+		const response = await fetch(`${firestoreOrigin}${documentPath}:commit`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: route.request().postData()
+		});
+		assert.equal(response.status, 403);
+		await route.fulfill({
+			status: response.status,
+			contentType: 'application/json',
+			body: await response.text()
+		});
+	};
+	expectCommitRejection = true;
+	await page.route(isCommit, rejectCommit);
+	await save.click();
+	await page.getByRole('alert').filter({ hasText: 'Firestore rechazó la operación.' }).waitFor();
+	await page.unroute(isCommit, rejectCommit);
+	expectCommitRejection = false;
+	assert.equal(page.url(), createURL);
+	assert.equal(await colorName.inputValue(), 'Salvia ficticia');
+	assert.equal(await hex.inputValue(), '#A5B9AC');
+	assert.equal(await toast.count(), 0);
+	await screenshot('error-de-alta');
+	const discard = page.waitForEvent('dialog');
+	const leave = wordmark.click();
+	const warningDialog = await discard;
+	assert.match(warningDialog.message(), /cambios sin guardar/);
+	await warningDialog.dismiss();
+	await leave;
+	assert.equal(page.url(), createURL);
+
+	const pendingCommit = Promise.withResolvers();
+	let commitCount = 0;
+	const holdCommit = async (route) => {
+		commitCount++;
+		await pendingCommit.promise;
+		await route.continue();
+	};
+	await page.route(isCommit, holdCommit);
+	try {
+		const commitRequested = page.waitForRequest((request) => isCommit(new URL(request.url())));
+		await save.click();
+		await commitRequested;
+		assert.equal(await saving.isDisabled(), true);
+		await page.locator('form.admin-form').evaluate((form) => {
+			form.requestSubmit();
+			form.requestSubmit();
+		});
+		assert.equal(page.url(), createURL);
+		assert.equal(await toast.count(), 0);
+	} finally {
+		pendingCommit.resolve();
+	}
+	await page.waitForURL(origin + '/');
+	await createdNotice('FIL-001').waitFor();
+	assert.equal(await toast.count(), 1);
+	await count(1);
+	assert.equal(commitCount, 1);
+	await page.unroute(isCommit, holdCommit);
+	const counter = await fetch(`${firestoreOrigin}${documentPath}/counters/filament`, {
+		headers: { Authorization: 'Bearer owner' }
+	});
+	assert.equal((await counter.json()).fields.lastValue.integerValue, '1');
+	await screenshot('alta-escritorio');
+	await page.reload();
+	await count(1);
+	assert.equal(await toast.count(), 0);
+
+	await addFilament.click();
+	await fillFilament('Salvia ficticia', '#A5B9AC', 'PLA');
+	await save.click();
+	await page.getByText('Posibles duplicados: FIL-001').waitFor();
+	assert.equal(page.url(), createURL);
+	assert.equal(await colorName.inputValue(), 'Salvia ficticia');
+	assert.equal(await toast.count(), 0);
+	page.once('dialog', (dialog) => dialog.accept());
+	await wordmark.click();
+	await count(1);
+	await search.fill('salvia');
+	await page.waitForURL(origin + '/?q=salvia');
+	await openDetail('Salvia ficticia', 'FIL-001');
 	await link('Editar').click();
-	await page.getByRole('textbox', { name: 'Nombre comercial del color' }).fill('Salvia editada');
-	await button('Guardar filamento').click();
+	await colorName.fill('Salvia editada');
+	await save.click();
 	await heading('Salvia editada').waitFor();
+	assert.equal(new URL(page.url()).pathname, detail('FIL-001'));
+	assert.equal(new URL(page.url()).searchParams.get('returnTo'), '/?q=salvia');
+	await toast.filter({ hasText: 'Filamento guardado.' }).waitFor();
+	assert.equal(await toast.count(), 1);
+	await button('Cerrar confirmación').click();
+	assert.equal(await toast.count(), 0);
 	await page.getByRole('switch', { name: 'Disponibilidad', checked: true }).press('Space');
 	await page.getByRole('switch', { name: 'Disponibilidad', checked: false }).waitFor();
 
-	await create('Coral ficticio', '#FF7000', 'PETG', 'FIL-002');
+	await wordmark.click();
+	await addFilament.click();
+	await fillFilament('Coral ficticio', '#FF7000', 'PETG');
+	await save.click();
+	await createdNotice('FIL-002').waitFor();
+	await openDetail('Coral ficticio', 'FIL-002');
 	await button('Eliminar filamento').click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Eliminar definitivamente' }).click();
 	await count(1);
 	await page.goto(origin + detail('FIL-002'));
 	await heading('Filamento no encontrado').waitFor();
-	await create('Coral ficticio', '#FF7000', 'PETG', 'FIL-003');
+	await page.setViewportSize({ width: 390, height: 844 });
+	const filteredCatalog = '/?q=salvia&sort=code&view=table&available=0';
+	await page.goto(origin + filteredCatalog);
+	await count(1);
+	await addFilament.tap();
+	await page.waitForURL((url) => url.searchParams.get('returnTo') === filteredCatalog);
+	await fillFilament('Coral ficticio', '#FF7000', 'PETG');
+	await save.tap();
+	await page.waitForURL(origin + filteredCatalog);
+	const mobileNotice = createdNotice('FIL-003');
+	await mobileNotice.waitFor();
+	const noticeBox = await mobileNotice.boundingBox();
+	assert.ok(noticeBox.x >= 0 && noticeBox.x + noticeBox.width <= 390);
+	await count(1);
+	assert.equal(await sort.inputValue(), 'code');
+	assert.equal(await tableView.getAttribute('aria-pressed'), 'true');
+	assert.equal(await search.inputValue(), 'salvia');
+	assert.match(await page.locator('tbody').innerText(), /Salvia editada/);
+	assert.doesNotMatch(await page.locator('tbody').innerText(), /Coral ficticio/);
+	await screenshot('alta-movil-con-filtros');
+	await page.setViewportSize({ width: 1440, height: 900 });
 
 	await page.goto(origin + '/?sort=code');
 	await count(2);

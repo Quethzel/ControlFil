@@ -18,9 +18,13 @@
 
 	onMount(loadCatalog);
 
-	let deleted = $state(false);
+	let toast = $state('');
 	afterNavigate(({ type }) => {
-		deleted = type === 'goto' && page.state.firebaseNotice === 'filamentDeleted';
+		toast = '';
+		if (type !== 'goto') return;
+		const { firebaseNotice, createdFilamentCode } = page.state;
+		if (createdFilamentCode) toast = `${createdFilamentCode} creado correctamente`;
+		else if (firebaseNotice === 'filamentDeleted') toast = 'Filamento eliminado.';
 	});
 </script>
 
@@ -31,7 +35,7 @@
 	/>
 </svelte:head>
 
-{#if access.status === 'administrator' && deleted}<SavedToast message="Filamento eliminado." />{/if}
+{#if access.status === 'administrator' && toast}<SavedToast message={toast} />{/if}
 
 {#await request}
 	{@render loading()}
