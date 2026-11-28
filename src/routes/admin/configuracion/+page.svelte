@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import type { CatalogKind, ManagedCatalogs } from '#lib/catalog/admin.js';
 	import CatalogSettings from '#lib/components/CatalogSettings.svelte';
-	import ThemeSetting from '#lib/components/ThemeSetting.svelte';
 	import {
 		catalogKind,
 		deleteFirestoreCatalog,
@@ -91,9 +90,7 @@
 </script>
 
 {#if catalogs}
-	<CatalogSettings {catalogs} {mutate}>
-		<ThemeSetting />
-	</CatalogSettings>
+	<CatalogSettings {catalogs} {mutate} />
 {:else}
 	<main class="admin-page">
 		<h1>Configuración de filamentos</h1>

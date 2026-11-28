@@ -166,6 +166,8 @@ h3 {
 	display: flex;
 	gap: 32px;
 	align-items: center;
+	justify-content: flex-end;
+	min-width: 0;
 }
 .future-admin {
 	font-size: 13px;
@@ -911,9 +913,6 @@ dialog::backdrop {
 	text-decoration: underline;
 	text-underline-offset: 4px;
 }
-.header-nav {
-	flex-wrap: wrap;
-}
 .header-nav form {
 	display: inline-flex;
 }
@@ -1002,6 +1001,21 @@ pre {
 	}
 	.admin-section.narrow {
 		max-width: none;
+	}
+}
+
+@media (max-width: 400px) {
+	.app-header,
+	.header-nav {
+		gap: 8px;
+	}
+	.wordmark {
+		gap: 6px;
+		font-size: clamp(17px, 5.5vw, 22px);
+	}
+	.wordmark img {
+		width: 24px;
+		height: 24px;
 	}
 }
 

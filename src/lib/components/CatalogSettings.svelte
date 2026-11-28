@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick, type Snippet } from 'svelte';
+	import { tick } from 'svelte';
 	import Breadcrumbs from '#lib/components/Breadcrumbs.svelte';
 	import SavedToast from '#lib/components/SavedToast.svelte';
 	import type { CatalogFeedback, CatalogId, ManagedCatalogs } from '#lib/catalog/admin.js';
@@ -7,13 +7,11 @@
 	let {
 		catalogs,
 		catalogHref = '/',
-		mutate,
-		children
+		mutate
 	}: {
 		catalogs: ManagedCatalogs;
 		catalogHref?: string;
 		mutate: (data: FormData, remove: boolean) => Promise<CatalogFeedback>;
-		children?: Snippet;
 	} = $props();
 	const sections = [
 		{ key: 'manufacturers', label: 'Fabricantes', name: 'Fabricante', add: 'Nuevo fabricante' },
@@ -258,7 +256,6 @@
 			</table>
 		{/key}
 	</div>
-	{@render children?.()}
 </main>
 
 <style>
