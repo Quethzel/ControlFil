@@ -15,6 +15,7 @@ test('Hosting sirve el mismo HTML estático para las rutas de la SPA', async () 
 	const index = await get('/');
 	assert.match(index.headers.get('cache-control'), /\bno-cache\b/);
 	const shell = await index.text();
+	assert.deepEqual(shell.match(/<title>[^<]*<\/title>/g), ['<title>FILBASE</title>']);
 	for (const path of [
 		'/filamentos/FIL-001',
 		'/?material=pla&page=2',
@@ -39,6 +40,7 @@ test('Hosting entrega el manifiesto, los iconos y los recursos offline', async (
 	assert.match(response.headers.get('content-type'), /(?:manifest\+)?json/);
 	const manifest = await response.json();
 	assert.equal(manifest.name, 'FILBASE');
+	assert.equal(manifest.short_name, 'FILBASE');
 	assert.equal(manifest.start_url, '/');
 	assert.equal(manifest.scope, '/');
 	assert.equal(manifest.display, 'standalone');
@@ -56,5 +58,7 @@ test('Hosting entrega el manifiesto, los iconos y los recursos offline', async (
 	const worker = await get('/service-worker.js');
 	assert.match(worker.headers.get('content-type'), /javascript/);
 	assert.match(worker.headers.get('cache-control'), /\bno-cache\b/);
-	assert.match(await (await get('/offline.html')).text(), /<h1>Sin conexión<\/h1>/);
+	const offline = await (await get('/offline.html')).text();
+	assert.match(offline, /<title>FILBASE<\/title>/);
+	assert.match(offline, /<h1>Sin conexión<\/h1>/);
 });

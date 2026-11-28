@@ -66,8 +66,6 @@
 	}
 </script>
 
-<svelte:head><title>{params.code} · Filbase</title></svelte:head>
-
 <main class="detail-page">
 	<FilamentBreadcrumbs catalogHref={back} code={params.code} />
 	{#await request}
