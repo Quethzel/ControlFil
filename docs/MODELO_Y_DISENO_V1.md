@@ -1,8 +1,6 @@
 # Filbase — Modelo de datos y diseño aprobados V1.0
 
-Recuperación: 12 de noviembre de 2026. Documento de referencia para continuar el desarrollo local; no introduce decisiones nuevas ni acredita que estas funciones estén implementadas.
-
-El modelo conceptual y el diseño son referencia para la transición. Las secciones de SQLite, administración local y respaldos describen la arquitectura heredada. El [modelo documental de Firestore](FIREBASE.md#modelo-documental) conserva las relaciones y reglas de numeración.
+El modelo conceptual y el diseño aprobados en noviembre de 2026 son la referencia de producto. El [modelo documental de Firestore](FIREBASE.md#modelo-documental) especifica la persistencia vigente.
 
 ## Fuentes y aprobación
 
@@ -27,33 +25,30 @@ Filbase es un catálogo de filamentos y muestras, no un inventario de bobinas.
 | Material | Puede utilizarse en múltiples filamentos y fabricantes |
 | Acabado | Puede utilizarse en múltiples filamentos y fabricantes |
 
-El fabricante del filamento se obtiene **mediante la familia**. No se duplica `manufacturer_id` en `filaments`. En el formulario se elige primero fabricante y después una familia de ese fabricante.
+El fabricante del filamento se obtiene **mediante la familia**. La ficha obtiene ese dato a partir de la referencia de familia. En el formulario se elige primero fabricante y después una familia de ese fabricante.
 
 Material y acabado son clasificaciones independientes de la familia. Cada filamento tiene exactamente uno de cada uno; no se deducen del nombre comercial de la familia ni se almacenan como categorías compuestas «PLA Mate».
 
 ## 2. Campos del filamento
 
-| Campo físico | Tipo SQLite | Regla aprobada |
-|---|---|---|
-| `id` | TEXT | Clave primaria técnica, interna, única e inmutable |
-| `code` | TEXT | Público, único, automático, secuencial e inmutable: `FIL-001` |
-| `family_id` | INTEGER | Relación obligatoria con familia |
-| `material_id` | INTEGER | Relación obligatoria con material |
-| `finish_id` | INTEGER | Relación obligatoria con acabado |
-| `color_name` | TEXT | Nombre comercial obligatorio |
-| `hex_color` | TEXT | Un único HEX principal obligatorio, normalizado a mayúsculas |
-| `external_id` | TEXT | Opcional, editable y no único; admite guiones y ceros iniciales |
-| `available` | INTEGER | Booleano `0/1`, predeterminado `1` |
-| `notes` | TEXT | Opcional |
-| `created_at` | INTEGER | Fecha y hora automáticas de creación |
-| `updated_at` | INTEGER | Fecha y hora automáticas de modificación |
+| Campo | Regla aprobada |
+|---|---|
+| ID técnico | Interno, único e inmutable |
+| Código FIL | Público, único, automático, secuencial e inmutable |
+| Familia, material y acabado | Tres referencias obligatorias |
+| Nombre del color | Nombre comercial obligatorio |
+| HEX | Color principal obligatorio, normalizado a mayúsculas |
+| ID externo | Opcional, editable, admite guiones y ceros iniciales |
+| Disponibilidad | Booleano. Disponible por defecto |
+| Notas | Opcionales |
+| Creación y modificación | Fechas y horas automáticas |
 
 ### Identificadores — MI-04 y AT-02
 
-- El identificador técnico es distinto del código visible. UUID se planteó como opción; su formato concreto quedó para la implementación, no se congeló como obligación.
+- El filamento guarda un UUID técnico y se consulta públicamente mediante el código FIL.
 - `FIL-###` tiene un mínimo de tres dígitos: después de `FIL-999` continúa `FIL-1000`.
 - El código nunca cambia ni se reutiliza, aunque el filamento deje de estar disponible.
-- La tabla `counters` almacena `name` y `last_value`; la entrada `filament` gobierna la numeración.
+- El documento `counters/filament` gobierna la numeración.
 - Incremento del contador y creación del registro en una transacción para evitar duplicados concurrentes.
 
 ### Color — MI-05
@@ -71,31 +66,20 @@ Material y acabado son clasificaciones independientes de la familia. Cada filame
 
 ## 3. Catálogos auxiliares e integridad — MI-06 y AT-02
 
-| Tabla | Campos principales | Unicidad |
-|---|---|---|
-| `manufacturers` | `id`, `name` | Nombre sin distinguir mayúsculas/minúsculas |
-| `families` | `id`, `manufacturer_id`, `name` | Nombre dentro del fabricante, sin distinguir mayúsculas/minúsculas |
-| `materials` | `id`, `name` | Nombre dentro de su catálogo, sin distinguir mayúsculas/minúsculas |
-| `finishes` | `id`, `name` | Nombre dentro de su catálogo, sin distinguir mayúsculas/minúsculas |
-
-- Claves primarias internas y nombres obligatorios.
-- Claves foráneas habilitadas; índices de relaciones y búsquedas frecuentes.
-- Restricciones de código único, HEX válido y disponibilidad `0/1`.
-- Los valores se crean y renombran desde administración; los cambios se reflejan globalmente en sus filamentos.
-- No eliminar valores en uso. No hay fusión de catálogos duplicados en el MVP.
-- Advertir posibles duplicados de filamento por combinación de fabricante, familia, nombre de color e ID externo; no bloquear automáticamente casos legítimos.
-
-Las seis tablas anteriores (`filaments`, cuatro auxiliares y `counters`) se complementan con `admin_account` y `sessions`. Estas dos últimas son infraestructura, no nuevas entidades del catálogo.
+- Fabricantes, materiales y acabados tienen nombres únicos en sus respectivos catálogos. El nombre de cada familia es único dentro de su fabricante.
+- Los nombres se comparan sin distinguir mayúsculas según el repertorio admitido en el [modelo documental](FIREBASE.md#integridad-de-las-escrituras).
+- Los valores se crean y renombran desde administración. Los cambios se reflejan globalmente en sus filamentos.
+- Se impide eliminar valores en uso. La administración advierte de posibles duplicados de filamento por fabricante, familia, nombre de color e ID externo y permite confirmar el guardado.
 
 ## 4. Diseño UX/UI aprobado
 
 ### UX-01 — Navegación
 
-- El catálogo es la pantalla inicial, sin dashboard ni página de bienvenida definitiva.
+- La bienvenida permite iniciar sesión con Google o explorar como invitado. Las fichas y las URL del catálogo con filtros se abren directamente.
 - Consulta pública del catálogo y sus fichas, búsqueda, filtros y ordenamientos.
 - No hay páginas públicas independientes de fabricantes, familias, materiales ni acabados.
 - El administrador utiliza el mismo catálogo con acciones adicionales: **Nuevo filamento** y **Configuración**.
-- Configuración contiene catálogos auxiliares, contraseña, respaldos y versión de la aplicación.
+- Configuración contiene los catálogos auxiliares y la apariencia. La versión de la aplicación aparece al pie.
 - Navegación compacta en móvil, evitando menús permanentes que reduzcan el espacio para el color.
 
 ### UX-02 — Tarjetas: opción A aprobada
@@ -114,7 +98,7 @@ Las seis tablas anteriores (`filaments`, cuatro auxiliares y `counters`) se comp
 - Filtros activos como etiquetas removibles.
 - Aplicación inmediata, sin botón «Aplicar». «Limpiar filtros» no borra automáticamente texto ni color: tienen controles propios.
 - Control independiente para búsqueda cromática, mediante selector visual o HEX.
-- Alternar cuadrícula/tabla conserva criterios. El servidor conserva los criterios en la URL y calcula la similitud OKLab después de aplicar filtros y texto.
+- Alternar cuadrícula/tabla conserva criterios. El navegador conserva los criterios en la URL y calcula la similitud OKLab después de aplicar filtros y texto.
 
 ### UX-04 — Dos niveles de detalle
 
@@ -145,25 +129,10 @@ ET-06 aprueba CSS de Svelte con variables de diseño, iconografía Lucide y vali
 
 [CF-25](https://github.com/Quethzel/ControlFil/issues/30) amplía la apariencia a Claro, Oscuro y Automático. Los tokens en `src/lib/styles/app.css` definen la interfaz para ambas paletas. El documento aplica la elección manual antes de cargar los estilos y CSS sigue el tema del sistema cuando no hay una elección manual. Las muestras siguen usando directamente el HEX del catálogo.
 
-ET-01 establece una web responsiva preparada para una futura PWA instalable. La instalación puede quedar fuera del MVP; no se contemplan aplicaciones nativas independientes ni funcionamiento offline del catálogo en esta versión.
+La PWA se instala desde un navegador compatible. Si la red falla al navegar, el service worker presenta una página de aviso. [PWA y actualizaciones](FIREBASE.md#pwa-actualizaciones-y-rollback)
 
-## 5. Respaldos — AF-06 y AT-02
+## 5. Organización de código
 
-- Exportación manual JSON completa y versionada: catálogo, relaciones, metadatos y contador de numeración.
-- Excluir contraseñas, sesiones y secretos.
-- Restauración de **reemplazo completo**, no fusión. Validar compatibilidad, presentar resumen, pedir confirmación explícita y ejecutar atómicamente.
-- Mantener continuidad de `FIL-###` al restaurar; no deducirla solo de los registros presentes.
-- Respaldos automáticos y recuperación de infraestructura fuera del MVP de la aplicación.
+Las páginas viven en `src/routes`. La interfaz usa `src/lib/components` y `src/lib/styles`; el acceso a Firestore y Auth vive en `src/lib/firebase`. Las validaciones y cálculos compartidos viven en `src/lib/schemas` y `src/lib/catalog`.
 
-## 6. Organización de código — AT-01
-
-Un repositorio SvelteKit. `src/routes` para páginas y sus operaciones; `src/lib/components` y `styles` para interfaz; `schemas` para validaciones compartidas; `server/db`, `filaments`, `catalogs`, `search`, `auth` y `backup` para lógica privada. Migraciones en `drizzle/`. Sin separación en proyectos frontend/backend ni repositorios genéricos adicionales.
-
-## 7. Detalles que siguen abiertos
-
-- Formato exacto del ID técnico y unidad concreta de las marcas UTC: decisiones de implementación, respetando persistencia e inmutabilidad.
-- Tipografía, medidas y puntos de ruptura definitivos: previstos para ajuste durante construcción, no requisitos faltantes que obliguen a rediseñar el producto.
-- Revisar la interacción entre el campo «Disponible» del formulario compartido (UX-05) y el cambio de disponibilidad reservado a ficha completa (UX-04) al implementar edición. No introducir silenciosamente un segundo control de cambio fuera de la ficha.
-- Etiqueta física sin QR durante el MVP: imprimir FIL-###, nombre comercial y material y comprobar la búsqueda manual en Filbase. No exigir URL/dominio/IP fijo para la etiqueta. Los QR solo podrán reevaluarse en una versión futura, sin compromiso actual.
-- Verificar compatibilidad real de las dependencias en Linux ARM64.
-- La evidencia recuperada permite continuar con el esquema y el catálogo. Este documento no declara cerrados todos los requisitos funcionales ni todos los Issues del Hito 1.
+La [etiqueta física del MVP](https://github.com/Quethzel/ControlFil/issues/20) lleva el código FIL, el nombre comercial y el material. La correspondencia se comprueba con la búsqueda manual del código.

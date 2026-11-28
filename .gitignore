@@ -21,9 +21,6 @@ Thumbs.db
 # Env
 .env
 .env.*
-!.env.example
-!.env.test
-!.env.docker.example
 !.env.firebase-production.example
 
 # Firebase Emulator Suite

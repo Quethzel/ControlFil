@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import { tick, type Snippet } from 'svelte';
 	import Breadcrumbs from '#lib/components/Breadcrumbs.svelte';
 	import SavedToast from '#lib/components/SavedToast.svelte';
@@ -7,15 +6,13 @@
 
 	let {
 		catalogs,
-		form = null,
 		catalogHref = '/',
 		mutate,
 		children
 	}: {
 		catalogs: ManagedCatalogs;
-		form?: CatalogFeedback | null;
 		catalogHref?: string;
-		mutate?: (data: FormData, remove: boolean) => Promise<CatalogFeedback>;
+		mutate: (data: FormData, remove: boolean) => Promise<CatalogFeedback>;
 		children?: Snippet;
 	} = $props();
 	const sections = [
@@ -61,54 +58,22 @@
 		document.getElementById(edit ? `name-${id}` : `edit-${id}`)?.focus();
 	}
 
-	const submit: NonNullable<Parameters<typeof enhance>[1]> = ({
-		cancel,
-		formElement,
-		formData
-	}) => {
+	async function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+		event.preventDefault();
+		const formElement = event.currentTarget;
 		const deleteName = formElement.dataset.deleteName;
-		if (pending || (deleteName && !confirm(`¿Eliminar ${deleteName}?`))) {
-			cancel();
-			return;
-		}
+		if (pending || (deleteName && !confirm(`¿Eliminar ${deleteName}?`))) return;
+
 		// The form has a field named "id", which can shadow its DOM id property.
 		const formId = formElement.getAttribute('id');
 		const editedId = formId === 'catalog-edit' ? editing : null;
 		pending = true;
 		feedback = null;
 		networkError = false;
-		if (mutate) {
-			cancel();
-			void submitClient(mutate, formData, formElement, formId, editedId, !!deleteName);
-			return;
-		}
-		return async ({ result, update }) => {
-			try {
-				if (result.type === 'error') {
-					networkError = true;
-					return;
-				}
-				await update({ reset: result.type === 'success' && formId === 'catalog-new' });
-				feedback = form;
-				pending = false;
-				if (result.type === 'success' && editedId !== null) await editRow(editedId, false);
-			} finally {
-				pending = false;
-			}
-		};
-	};
-	async function submitClient(
-		action: NonNullable<typeof mutate>,
-		values: FormData,
-		element: HTMLFormElement,
-		formId: string | null,
-		editedId: CatalogId | null,
-		remove: boolean
-	) {
 		try {
-			feedback = await action(values, remove);
+			feedback = await mutate(new FormData(formElement), !!deleteName);
 			if (feedback.error) return;
-			if (formId === 'catalog-new') HTMLFormElement.prototype.reset.call(element);
+			if (formId === 'catalog-new') HTMLFormElement.prototype.reset.call(formElement);
 			if (editedId !== null) await editRow(editedId, false);
 		} catch {
 			networkError = true;
@@ -168,11 +133,9 @@
 		{#key feedback}<SavedToast message={feedback.message} />{/key}
 	{/if}
 	<div id="catalog-panel" role="tabpanel" aria-labelledby={`tab-${section.key}`}>
-		{#if networkError || feedback?.error || (feedback === undefined && form?.error && !pending)}
+		{#if networkError || feedback?.error}
 			<p class="form-error notice" role="alert">
-				{networkError
-					? 'No se pudo completar la acción. Inténtalo de nuevo.'
-					: (feedback ?? form)?.message}
+				{networkError ? 'No se pudo completar la acción. Inténtalo de nuevo.' : feedback?.message}
 			</p>
 		{/if}
 		{#key section.key}
@@ -210,7 +173,7 @@
 							>{/if}
 						<td role="cell" class="count">—</td>
 						<td role="cell" class="actions"
-							><form id="catalog-new" method="POST" action="?/save" use:enhance={submit}>
+							><form id="catalog-new" onsubmit={submit}>
 								<input type="hidden" name="kind" value={section.key} />
 								<button class="primary" disabled={pending}>Agregar</button>
 							</form></td
@@ -253,7 +216,7 @@
 							>
 							<td role="cell" class="actions">
 								{#if editing === item.id}
-									<form id="catalog-edit" method="POST" action="?/save" use:enhance={submit}>
+									<form id="catalog-edit" onsubmit={submit}>
 										<input type="hidden" name="kind" value={section.key} />
 										<input type="hidden" name="id" value={item.id} />
 										<button class="primary" disabled={pending}>Guardar</button>
@@ -272,12 +235,7 @@
 										disabled={pending || editing !== null}
 										onclick={() => editRow(item.id, true)}>Editar</button
 									>
-									<form
-										method="POST"
-										action="?/remove"
-										use:enhance={submit}
-										data-delete-name={item.name}
-									>
+									<form onsubmit={submit} data-delete-name={item.name}>
 										<input type="hidden" name="kind" value={section.key} />
 										<input type="hidden" name="id" value={item.id} />
 										<button

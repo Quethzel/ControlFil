@@ -11,8 +11,7 @@
 		X,
 		ChevronLeft,
 		ChevronRight,
-		ArrowUpRight,
-		Info
+		ArrowUpRight
 	} from '@lucide/svelte';
 	import FilamentDetails from '#lib/components/FilamentDetails.svelte';
 	import type { CatalogOptions, CatalogPage, CatalogQuery, Filament } from '#lib/catalog/search.js';
@@ -27,7 +26,6 @@
 			options: CatalogOptions;
 			catalogTotal: number;
 			admin?: boolean;
-			demo?: boolean;
 		};
 		catalogHref?: string;
 		newFilamentHref?: string;
@@ -146,9 +144,6 @@
 <main id="catalogo">
 	<section class="catalog-heading">
 		<h1>Catálogo</h1>
-		{#if data.demo}<div class="demo-note">
-				<Info size={14} /><span>Datos de demostración · colores y productos ficticios</span>
-			</div>{/if}
 	</section>
 	<div class="search-toolbar">
 		<label class="search-field line-field"

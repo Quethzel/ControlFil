@@ -27,11 +27,24 @@ it('el predeploy genera la misma configuración web que el build local para el p
 	vi.stubEnv('GCLOUD_PROJECT', projectId);
 	const deployment = configForMode('firebase-deploy').define?.__FIREBASE_CONFIG__;
 	vi.stubEnv('GCLOUD_PROJECT', undefined);
-	expect(deployment).toBe(configForMode('firebase-production').define?.__FIREBASE_CONFIG__);
+	expect(deployment).toBe(configForMode('production').define?.__FIREBASE_CONFIG__);
 	expect(JSON.parse(deployment)).toMatchObject({ projectId });
 });
 
-it('el build de emuladores ignora el destino y las variables de producción', () => {
+it('el build de producción rechaza un proyecto de demostración', () => {
+	vi.stubEnv('PUBLIC_FIREBASE_PROJECT_ID', 'demo-filbase');
+	expect(() => configForMode('production')).toThrow('requiere un proyecto Firebase real');
+});
+
+it('el build de producción exige la configuración web completa', () => {
+	vi.stubEnv('PUBLIC_FIREBASE_APP_ID', ' ');
+	expect(() => configForMode('production')).toThrow('Completa las variables');
+});
+
+it('el desarrollo y el build de emuladores ignoran el destino y las variables de producción', () => {
 	vi.stubEnv('GCLOUD_PROJECT', 'filbase-other-project');
-	expect(configForMode('firebase').define?.__FIREBASE_CONFIG__).toBe('null');
+	expect(configForMode('firebase-emulator').define?.__FIREBASE_CONFIG__).toBe('null');
+	expect(viteConfig({ command: 'serve', mode: 'development' }).define?.__FIREBASE_CONFIG__).toBe(
+		'null'
+	);
 });

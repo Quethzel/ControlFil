@@ -2,15 +2,13 @@
 	let {
 		item,
 		dialog = $bindable(),
-		action,
 		remove,
 		pending = false,
 		message = ''
 	}: {
 		item: { colorName: string; code: string };
 		dialog?: HTMLDialogElement;
-		action?: string;
-		remove?: () => void;
+		remove: () => void;
 		pending?: boolean;
 		message?: string;
 	} = $props();
@@ -31,21 +29,9 @@
 	{#if message}<p class="form-error" role="alert">{message}</p>{/if}
 	<div class="delete-actions">
 		<form method="dialog"><button class="outline-button" disabled={pending}>Cancelar</button></form>
-		<form
-			method="POST"
-			{action}
-			onsubmit={remove
-				? (event) => {
-						event.preventDefault();
-						if (!pending) remove?.();
-					}
-				: undefined}
+		<button type="button" class="outline-button delete-button" disabled={pending} onclick={remove}
+			>Eliminar definitivamente</button
 		>
-			<input type="hidden" name="confirmCode" value={item.code} />
-			<button class="outline-button delete-button" disabled={pending}
-				>Eliminar definitivamente</button
-			>
-		</form>
 	</div>
 </dialog>
 

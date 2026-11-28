@@ -1,5 +1,4 @@
 import { defineConfig } from 'vitest/config';
-import adapterNode from '@sveltejs/adapter-node';
 import adapterStatic from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { loadEnv } from 'vite';
@@ -30,10 +29,9 @@ function productionFirebaseConfig(deploy: boolean) {
 	return config;
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
 	const deploy = mode === 'firebase-deploy';
-	const production = mode === 'firebase-production' || deploy;
-	const firebase = production || mode === 'firebase';
+	const production = command === 'build' && mode !== 'firebase-emulator';
 
 	return {
 		define: {
@@ -47,32 +45,12 @@ export default defineConfig(({ mode }) => {
 					runes: ({ filename }) =>
 						filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 				},
-				adapter: firebase
-					? adapterStatic({ pages: 'build-firebase', fallback: 'index.html' })
-					: adapterNode(),
-				...(firebase && {
-					files: {
-						// Resolve Firebase's service worker and hooks independently of the Node build.
-						src: 'src/firebase-app',
-						routes: 'src/routes-firebase',
-						appTemplate: 'src/app.html'
-					}
-				})
+				adapter: adapterStatic({ pages: 'build-firebase', fallback: 'index.html' })
 			})
 		],
 		test: {
 			expect: { requireAssertions: true },
-			projects: [
-				{
-					extends: './vite.config.ts',
-					test: {
-						name: 'server',
-						environment: 'node',
-						include: ['src/**/*.{test,spec}.{js,ts}', 'scripts/**/*.{test,spec}.{js,ts}'],
-						exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
-					}
-				}
-			]
+			include: ['{src,scripts}/**/*.spec.ts']
 		}
 	};
 });

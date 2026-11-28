@@ -1,6 +1,6 @@
 # Firebase y Emulator Suite
 
-[CF-30](https://github.com/Quethzel/ControlFil/issues/36) prepara el catálogo y la administración de Firestore como PWA para Firebase Hosting tradicional. Las reglas y el modelo de Firebase se mantienen desde CF-26 a CF-29. `npm run dev`, `npm run build` y Docker siguen usando SQLite.
+FILBASE usa Cloud Firestore, Firebase Authentication con Google y Firebase Hosting tradicional. SvelteKit compila la PWA estática desde `src/routes` con `adapter-static`. Las reglas de Firestore controlan el acceso del SDK web.
 
 ## Ejecutar en local
 
@@ -23,7 +23,7 @@ La configuración de [firebase.json](../firebase.json) limita los emuladores a l
 Inicia Filbase en otra terminal.
 
 ```sh
-npm run dev:firebase
+npm run dev
 ```
 
 Abre [Filbase local](http://127.0.0.1:5173/) y elige **Continuar con Google** o **Explorar como invitado**. Google abre el selector de cuentas ficticias del emulador. Firebase Auth restaura su sesión desde el navegador, donde también se guarda la elección de invitado. En una visita nueva sin filtros, `/` muestra la bienvenida hasta que se elige un modo. Las fichas como `/filamentos/FIL-001` y el catálogo con filtros se abren directamente sin sesión. Usa `/acceso` para elegir modo y `/admin/configuracion` para administrar los catálogos y elegir la apariencia. La base de demostración arranca vacía en cada ejecución.
@@ -74,33 +74,18 @@ npm run test:firebase
 npm run test:hosting
 ```
 
-El comando inicia Auth y Firestore para `demo-filbase` y los detiene al terminar. La suite limpia solo Firestore del proyecto ficticio. Las pruebas de reglas usan clientes sin sesión, con identidades de Google y con credenciales que no cumplen las condiciones del marcador. Comprueban lectura pública, protección de documentos privados y bloqueo de escrituras, incluida la autoautorización. Una identidad Google ficticia de Auth comprueba el reconocimiento, la revocación y el rechazo de escrituras REST. El contexto privilegiado prepara marcadores y datos ficticios. Las operaciones de administración y los intentos de violar las invariantes se ejecutan con clientes sujetos a las reglas. [Documentación del entorno de pruebas](https://firebase.google.com/docs/rules/unit-tests)
+`npm run test:firebase` inicia Auth y Firestore para `demo-filbase` y los detiene al terminar. La suite prepara y limpia sus documentos ficticios en el emulador. Las pruebas de reglas usan clientes sin sesión, con identidades de Google y con credenciales que no cumplen las condiciones del marcador. Comprueban lectura pública, protección de documentos privados y bloqueo de escrituras, incluida la autoautorización. Una identidad Google ficticia de Auth comprueba el reconocimiento, la revocación y el rechazo de escrituras REST. El contexto privilegiado prepara marcadores y datos ficticios. Las operaciones de administración y los intentos de violar las invariantes se ejecutan con clientes sujetos a las reglas. [Documentación del entorno de pruebas](https://firebase.google.com/docs/rules/unit-tests)
 
 `npm run test:hosting` genera el build de emulador y comprueba directamente que Hosting entregue el HTML de la SPA en rutas públicas y administrativas, junto con los recursos de la PWA. `npm test` ejecuta la suite habitual sin emuladores. Las pruebas usan exclusivamente el proyecto ficticio. [Proyectos de demostración y conexión de Firestore](https://firebase.google.com/docs/emulator-suite/connect_firestore)
 
-### Validación de CF-27
+Para la regresión en navegador, el [guion de Chrome](../scripts/browser-check.mjs) comprueba el catálogo responsive, el acceso Google simulado, la administración y el aviso sin conexión. Requiere Google Chrome y que Node pueda resolver Playwright, por ejemplo mediante `NODE_PATH` con la ruta de un `node_modules` que lo contenga. Arranca una sesión nueva de los emuladores para que el guion pueda crear sus datos ficticios en un catálogo vacío.
 
-- `npm run check` terminó sin diagnósticos, `npm test` pasó 57 pruebas y `npm run test:firebase` pasó 9. El build Node terminó con un aviso de Vite por el tamaño del módulo cliente de Firebase.
-- En Chromium se verificaron el selector de Google simulado, el aviso de cuenta sin autorización, la persistencia de sesión, el cierre de sesión entre pestañas y la preferencia de invitado. También se comprobaron los estados de carga, catálogo vacío, ficha inexistente y reintento tras un error, con ventanas de 1440 × 900 y 390 × 844 y la ficha móvil en modo oscuro.
-- El build Node respondió en `/health`, sirvió el catálogo y el acceso administrativo usando una base SQLite temporal, y devolvió 404 en las rutas de Firebase.
+```sh
+npm run build:emulator
+npx firebase emulators:exec --only auth,firestore,hosting --project demo-filbase "node scripts/browser-check.mjs"
+```
 
-### Validación de CF-28
-
-- En Chromium, con 14 filamentos y ocho referencias ficticias, el listado emitió cinco consultas que devolvieron 22 documentos. Cambiar texto, filtros, orden, color, vista o página y volver de una ficha no emitió más consultas. Una ficha abierta en frío emitió cinco consultas por documento y un código ausente de formato válido emitió una. Se contó la incorporación de cada destino de consulta del SDK en la red del navegador contra el emulador.
-- Se revisaron escritorio (1440 × 900) y móvil (390 × 844) con temas claro y oscuro. Se verificaron tabla, cuadrícula, vista rápida, ficha directa sin sesión, regreso con filtros, carga, vacío, ausencia y reintento tras reparar una referencia ficticia.
-- El build Node sirvió el catálogo, la búsqueda, la ficha y el acceso administrativo de SQLite con una base temporal de demostración.
-
-### Validación de CF-29
-
-- `npm run check` terminó sin diagnósticos. `npm test` pasó 57 pruebas y `npm run test:firebase` pasó 19 con las reglas reales. `npm run build` produjo el build Node con el aviso de Vite por el tamaño del módulo cliente de Firebase.
-- En Chrome se verificaron el alta inline de los cuatro catálogos, el aviso y la confirmación de duplicados, la edición, el cambio de disponibilidad, la baja y la revocación durante la sesión. Se revisaron escritorio (1440 × 900, tema claro) y móvil (390 × 844, tema oscuro).
-- Con SQLite temporal se comprobó el inicio de sesión heredado, el alta y edición de fabricantes y la edición y baja de un filamento en el build Node.
-
-### Validación de CF-30
-
-- `npm run check` terminó sin diagnósticos. `npm test` pasó 63 pruebas, `npm run test:firebase` pasó 19 y `npm run test:hosting` pasó 2. Compilaron el build Node y ambos builds estáticos. El build de producción se verificó con valores ficticios y mostró el aviso de Vite por el tamaño del módulo cliente de Firebase. Las pruebas del predeploy cubren destino ausente, distinto y coincidente, además de la separación de emuladores.
-- El emulador de Hosting sirvió el build estático. Chromium comprobó fichas directas y recargas, URL de filtros y página, breadcrumbs, modos de acceso, sesión Google simulada, administración y revocación. Se revisaron 1440 × 900 y 390 × 844, incluida la persistencia de apariencia.
-- Chromium instaló y abrió la PWA. Se comprobó el aviso sin conexión, el reintento, la activación del worker tras otra compilación y el borrado de su caché anterior. El build Node conservó el acceso, la apariencia y la administración con SQLite temporal.
+La [validación funcional del MVP publicado](https://github.com/Quethzel/ControlFil/issues/37) registra las comprobaciones del propietario en Firebase real.
 
 ## Compilación y despliegue manual
 
@@ -120,16 +105,16 @@ Copia [.env.firebase-production.example](../.env.firebase-production.example) a 
 ```sh
 cp .env.firebase-production.example .env.firebase-production.local
 # Edita .env.firebase-production.local con los valores de la app web.
-npm run build:firebase
+npm run build
 ```
 
-Este comando es local. `adapter-static` genera `build-firebase/` con un `index.html` de fallback y rutas resueltas por SvelteKit en el navegador. `firebase.json` reescribe las rutas sin archivo físico a ese HTML, por lo que una recarga de ficha o de administración arranca en la misma URL. Hosting publica solo archivos estáticos. Node se usa para compilar y ejecutar la CLI. SQLite mantiene `adapter-node`, sus rutas y su salida `build/`. [Fallback de SvelteKit](https://svelte.dev/docs/kit/single-page-apps) · [Rewrites de Hosting](https://firebase.google.com/docs/hosting/full-config)
+Este comando es local. `adapter-static` genera `build-firebase/` con un `index.html` de fallback y rutas resueltas por SvelteKit en el navegador. `firebase.json` reescribe las rutas sin archivo físico a ese HTML, por lo que una recarga de ficha o de administración arranca en la misma URL. Hosting publica solo archivos estáticos. Node se usa para compilar y ejecutar la CLI. [Fallback de SvelteKit](https://svelte.dev/docs/kit/single-page-apps) · [Rewrites de Hosting](https://firebase.google.com/docs/hosting/full-config)
 
 ### Publicar en el proyecto real
 
 Ejecuta estos comandos únicamente con autorización explícita. Sustituye `ID_DEL_PROYECTO` por el ID real, que puede diferir del ID del sitio de Hosting. Omite el comando de reglas si ya las publicaste desde la consola.
 
-Al desplegar Hosting, Firebase CLI entrega al hook `predeploy` el ID del proyecto seleccionado en `GCLOUD_PROJECT`, incluso al ejecutar la CLI desde una terminal local. El hook exige ese valor y cancela el despliegue si falta o difiere de `PUBLIC_FIREBASE_PROJECT_ID`. Usa las mismas variables públicas que `npm run build:firebase` y vuelve a compilar `build-firebase/`. La compilación local y la de emuladores se pueden ejecutar sin un destino de despliegue. [Variables de los hooks de Firebase CLI](https://firebase.google.com/docs/cli?hl=es-419#environment_variables)
+Al desplegar Hosting, Firebase CLI entrega a `npm run build:deploy`, ejecutado por el hook `predeploy`, el ID del proyecto seleccionado en `GCLOUD_PROJECT`, incluso al ejecutar la CLI desde una terminal local. El hook exige ese valor y cancela el despliegue si falta o difiere de `PUBLIC_FIREBASE_PROJECT_ID`. Usa las mismas variables públicas que `npm run build` y vuelve a compilar `build-firebase/`. La compilación local y la de emuladores se pueden ejecutar sin un destino de despliegue. [Variables de los hooks de Firebase CLI](https://firebase.google.com/docs/cli?hl=es-419#environment_variables)
 
 ```sh
 npx firebase login
@@ -172,13 +157,8 @@ Los catálogos usan identificadores de documento estables y referencias mediante
 
 **Posibles duplicados.** Son un aviso de aplicación que el administrador puede confirmar. El SDK web consulta los filamentos de la familia antes del guardado. Dos ediciones concurrentes podrían coincidir después de la consulta. Las reglas garantizan la unicidad del código FIL y de los nombres de catálogo admitidos.
 
-## Frontera de persistencia y camino hacia Hosting
+## Código y persistencia
 
-- Actualmente, `hooks.server.ts` usa SQLite para sesiones y `+page.server.ts` y las acciones de formulario llaman a servicios de búsqueda, catálogos, filamentos y respaldos. Esos servicios usan Drizzle y `better-sqlite3` a través de `src/lib/server/db`. El adaptador Node permite ejecutar esos puntos de entrada y las dependencias nativas. Docker empaqueta la misma aplicación.
-- Para Firestore, [catalog.ts](../src/lib/firebase/catalog.ts) contiene la lectura por código y [admin-filaments.ts](../src/lib/firebase/admin-filaments.ts) implementa la creación, edición, disponibilidad y baja transaccionales. [public-catalog.ts](../src/lib/firebase/public-catalog.ts) usa el SDK web para el listado, los filtros y las fichas. Ambos modos comparten la interfaz del catálogo, la ficha y la lógica de orden, paginación y similitud. Las reglas de Firestore son la frontera de autorización del navegador.
-- Para pasar a Hosting tradicional, se trasladarán cargas y acciones que dependan de Node al SDK web y se retirará la dependencia del hook de sesiones de SQLite cuando las rutas tengan su reemplazo. Se conservarán componentes, estilos, validación y cálculos de color que puedan ejecutarse en el navegador.
-- Una vez retiradas las dependencias de servidor de las rutas a publicar, se podrá generar HTML y recursos estáticos con `adapter-static` y un fallback de SPA. Una futura regla de Hosting servirá ese fallback al abrir directamente fichas como `/filamentos/FIL-001`. El manifiesto y el service worker se añadirán en la etapa PWA. El build de esta etapa sigue usando el adaptador Node. La elección del plan y su validación corresponden al propietario. [SvelteKit y el fallback SPA](https://svelte.dev/docs/kit/single-page-apps)
+Las rutas y el service worker residen en `src/routes` y `src/service-worker`. [public-catalog.ts](../src/lib/firebase/public-catalog.ts) resuelve las lecturas del catálogo y las fichas, y [admin-filaments.ts](../src/lib/firebase/admin-filaments.ts) contiene las escrituras transaccionales de filamentos. El navegador aplica las validaciones Zod y los cálculos OKLab. Las reglas en [firestore.rules](../firestore.rules) hacen cumplir la autorización y las invariantes de persistencia.
 
-## Siguientes etapas
-
-- [CF-30](https://github.com/Quethzel/ControlFil/issues/36) trasladará la entrada del catálogo a `/` según el flujo de acceso y conectará las fichas directamente a `/filamentos/[code]` en el build estático. El mapeo de la vista previa se podrá retirar, conservando redirecciones desde las URL temporales bajo `/firebase/`. En ese build queda pendiente comprobar la navegación directa, la sesión Google y el acceso administrativo con las reglas de Firestore.
+`npm run dev` y `npm run build:emulator` usan los emuladores aunque exista configuración de producción. `npm run build` y el predeploy de Hosting requieren la configuración pública de la app web.

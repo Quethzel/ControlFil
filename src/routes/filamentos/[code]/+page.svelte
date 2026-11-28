@@ -1,65 +1,130 @@
 <script lang="ts">
 	import { afterNavigate, goto } from '$app/navigation';
-	import { Info } from '@lucide/svelte';
+	import { page } from '$app/state';
 	import AvailabilitySwitch from '#lib/components/AvailabilitySwitch.svelte';
+	import DeleteFilamentDialog from '#lib/components/DeleteFilamentDialog.svelte';
 	import FilamentBreadcrumbs from '#lib/components/FilamentBreadcrumbs.svelte';
 	import FilamentDetails from '#lib/components/FilamentDetails.svelte';
-	import DeleteFilamentDialog from '#lib/components/DeleteFilamentDialog.svelte';
 	import SavedToast from '#lib/components/SavedToast.svelte';
-	import type { PageData } from './$types';
-	let saveCount = $state(0);
+	import { adminError } from '#lib/firebase/admin-feedback.js';
+	import {
+		deleteFirestoreFilament,
+		setFirestoreAvailability
+	} from '#lib/firebase/admin-filaments.js';
+	import { getFirebaseClient } from '#lib/firebase/client.js';
+	import { getPublicFilament } from '#lib/firebase/public-catalog.js';
+	import { getAccessContext } from '../../access-context';
+
+	let { params }: { params: { code: string } } = $props();
+	const access = getAccessContext();
+	const catalogHref = '/';
+	const returnTo = $derived(page.url.searchParams.get('returnTo'));
+	const back = $derived(returnTo?.startsWith(catalogHref + '?') ? returnTo : catalogHref);
+	let request = $state<ReturnType<typeof getPublicFilament>>();
+	let toast = $state('');
 	let deleteDialog = $state<HTMLDialogElement>();
-	afterNavigate(() => {
-		const url = new URL(window.location.href);
-		if (!data.admin || !url.searchParams.has('saved')) return;
-		saveCount += 1;
-		url.searchParams.delete('saved');
-		void goto(url, { replace: true, reset: false, shallow: true });
+	let removing = $state(false);
+	let deleteError = $state('');
+
+	function loadFilament(code: string) {
+		request = getPublicFilament(getFirebaseClient().db, code);
+	}
+
+	$effect(() => loadFilament(params.code));
+
+	afterNavigate(({ type }) => {
+		toast =
+			type === 'goto' && page.state.firebaseNotice === 'filamentSaved' ? 'Filamento guardado.' : '';
 	});
-	let { data, form }: { data: PageData; form: import('./$types').ActionData } = $props();
+
+	async function changeAvailability(code: string, next: boolean) {
+		try {
+			await setFirestoreAvailability(getFirebaseClient().db, code, next);
+			if (params.code === code) {
+				loadFilament(code);
+				toast = next ? 'Filamento disponible.' : 'Filamento no disponible.';
+			}
+		} catch (error) {
+			throw new Error(
+				adminError(error, 'No se pudo cambiar la disponibilidad. Inténtalo de nuevo.')
+			);
+		}
+	}
+
+	async function remove(code: string) {
+		removing = true;
+		deleteError = '';
+		try {
+			await deleteFirestoreFilament(getFirebaseClient().db, code);
+			deleteDialog?.close();
+			await goto(back, { state: { firebaseNotice: 'filamentDeleted' } });
+		} catch (error) {
+			deleteError = adminError(error, 'No se pudo eliminar el filamento. Inténtalo de nuevo.');
+		} finally {
+			removing = false;
+		}
+	}
 </script>
 
-<svelte:head><title>{data.item.colorName} · {data.item.code} · Filbase</title></svelte:head>
+<svelte:head><title>{params.code} · Filbase</title></svelte:head>
+
 <main class="detail-page">
-	<FilamentBreadcrumbs catalogHref={data.returnTo} code={data.item.code} />
-	{#if data.demo}<p class="demo-note">
-			<Info size={14} />Datos de demostración · producto ficticio
-		</p>{/if}
-	{#if data.admin && saveCount}
-		{#key saveCount}<SavedToast message="Filamento guardado." />{/key}
-	{/if}
-	{#if form?.message && !form.success}<p class="notice" role="status">{form.message}</p>{/if}
-	<div class="filament-layout">
-		{#if data.admin}
-			<FilamentDetails item={data.item} full>
-				{#snippet availability()}
-					<AvailabilitySwitch available={data.item.available} />
-				{/snippet}
-				{#snippet actions()}
-					<div class="detail-actions">
-						<a class="primary" href={`/admin/filamentos/${data.item.code}`}>Editar</a>
-						<button
-							type="button"
-							class="outline-button delete-button"
-							onclick={() => deleteDialog?.showModal()}
-						>
-							Eliminar filamento
-						</button>
-					</div>
-				{/snippet}
-			</FilamentDetails>
+	<FilamentBreadcrumbs catalogHref={back} code={params.code} />
+	{#await request}
+		{@render loading()}
+	{:then item}
+		{#if item === undefined}
+			{@render loading()}
+		{:else if item}
+			{#if access.status === 'administrator'}
+				{#if toast}{#key toast}<SavedToast message={toast} />{/key}{/if}
+				<div class="filament-layout">
+					<FilamentDetails {item} full>
+						{#snippet availability()}
+							<AvailabilitySwitch
+								available={item.available}
+								change={(next) => changeAvailability(item.code, next)}
+							/>
+						{/snippet}
+						{#snippet actions()}
+							<div class="detail-actions">
+								<a
+									class="primary"
+									href={`/admin/filamentos/${item.code}?returnTo=${encodeURIComponent(back)}`}
+									>Editar</a
+								>
+								<button
+									type="button"
+									class="outline-button delete-button"
+									onclick={() => {
+										deleteError = '';
+										deleteDialog?.showModal();
+									}}>Eliminar filamento</button
+								>
+							</div>
+						{/snippet}
+					</FilamentDetails>
+				</div>
+				<DeleteFilamentDialog
+					bind:dialog={deleteDialog}
+					{item}
+					remove={() => remove(item.code)}
+					pending={removing}
+					message={deleteError}
+				/>
+			{:else}
+				<div class="filament-layout"><FilamentDetails {item} full /></div>
+			{/if}
 		{:else}
-			<FilamentDetails item={data.item} full />
+			<h1>Filamento no encontrado</h1>
 		{/if}
-	</div>
-	{#if data.admin}
-		<DeleteFilamentDialog
-			bind:dialog={deleteDialog}
-			item={data.item}
-			action={`?/remove&returnTo=${encodeURIComponent(data.returnTo)}`}
-		/>
-	{/if}
+	{:catch}
+		<p class="form-error" role="alert">No se pudo cargar la ficha del filamento.</p>
+		<button class="outline-button" onclick={() => loadFilament(params.code)}>Reintentar</button>
+	{/await}
 </main>
+
+{#snippet loading()}<p role="status">Cargando ficha…</p>{/snippet}
 
 <style>
 	.detail-actions {

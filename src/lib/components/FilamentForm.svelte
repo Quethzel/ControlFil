@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import { beforeNavigate } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
 	import CatalogSelect from './CatalogSelect.svelte';
@@ -37,22 +36,17 @@
 		form: FilamentFeedback | null;
 		catalogHref?: string;
 		detailHref?: string;
-		save?: (values: FormData) => Promise<void>;
+		save: (values: FormData) => Promise<void>;
 	} = $props();
-	// Snapshot initial values; enhanced actions preserve the user's edits.
-	const initial = untrack(() => ({ data, form }));
-	let manufacturer = $state(
-		String(initial.form?.values?.manufacturerId || initial.data.manufacturerId || '')
-	);
-	let family = $state(String(initial.form?.values?.familyId || initial.data.item?.familyId || ''));
-	let material = $state(
-		String(initial.form?.values?.materialId || initial.data.item?.materialId || '')
-	);
-	let finish = $state(String(initial.form?.values?.finishId || initial.data.item?.finishId || ''));
-	let colorName = $state(initial.form?.values?.colorName ?? initial.data.item?.colorName ?? '');
-	let hex = $state(initial.form?.values?.hexColor ?? initial.data.item?.hexColor ?? '#A5B9AC');
-	let external = $state(initial.form?.values?.externalId ?? initial.data.item?.externalId ?? '');
-	let notes = $state(initial.form?.values?.notes ?? initial.data.item?.notes ?? '');
+	const initial = untrack(() => data);
+	let manufacturer = $state(String(initial.manufacturerId ?? ''));
+	let family = $state(String(initial.item?.familyId ?? ''));
+	let material = $state(String(initial.item?.materialId ?? ''));
+	let finish = $state(String(initial.item?.finishId ?? ''));
+	let colorName = $state(initial.item?.colorName ?? '');
+	let hex = $state(initial.item?.hexColor ?? '#A5B9AC');
+	let external = $state(initial.item?.externalId ?? '');
+	let notes = $state(initial.item?.notes ?? '');
 	let dirty = $state(false),
 		saving = $state(false);
 	const familyOptions = $derived(
@@ -97,29 +91,18 @@
 		<FilamentSwatch {hex} />
 		<div>
 			<form
-				method="POST"
-				action="?/save"
 				class="admin-form"
 				oninput={() => (dirty = true)}
 				onchange={() => (dirty = true)}
-				use:enhance={({ cancel, formData }) => {
-					if (saving) {
-						cancel();
-						return;
-					}
+				onsubmit={async (event) => {
+					event.preventDefault();
+					if (saving) return;
 					saving = true;
-					if (save) {
-						cancel();
-						void save(formData).finally(() => (saving = false));
-						return;
+					try {
+						await save(new FormData(event.currentTarget));
+					} finally {
+						saving = false;
 					}
-					return async ({ update }) => {
-						try {
-							await update({ reset: false });
-						} finally {
-							saving = false;
-						}
-					};
 				}}
 			>
 				<div>
