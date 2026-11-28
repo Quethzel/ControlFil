@@ -8,7 +8,9 @@
 		Pipette,
 		LayoutGrid,
 		List,
+		Plus,
 		X,
+		ChevronDown,
 		ChevronLeft,
 		ChevronRight,
 		ArrowUpRight
@@ -138,75 +140,104 @@
 <main id="catalogo" class="catalog-page" aria-labelledby="catalog-title">
 	<h1 id="catalog-title" class="sr-only">Catálogo</h1>
 	<div class="search-toolbar">
-		<label class="search-field line-field"
-			><input
+		<button
+			class="outline-button search-tool"
+			class:active={hasFilters}
+			aria-label="Filtros"
+			title="Filtros"
+			aria-expanded={filtersOpen}
+			aria-controls="filtros"
+			onclick={() => (filtersOpen = !filtersOpen)}
+		>
+			<SlidersHorizontal size={20} aria-hidden="true" />
+		</button>
+		<button
+			class="outline-button search-tool"
+			class:active={!!data.query.color}
+			aria-label="Buscar por color"
+			title="Buscar por color"
+			aria-expanded={colorOpen}
+			aria-controls="buscar-color"
+			onclick={() => (colorOpen = !colorOpen)}
+		>
+			<Pipette size={20} aria-hidden="true" />
+		</button>
+		<label class="search-field line-field">
+			<input
 				type="search"
 				placeholder=" "
 				bind:value={searchText}
 				oninput={(e) => textChanged(e.currentTarget.value)}
-			/><span class="field-label">Buscar filamentos</span><Search
-				size={20}
-				aria-hidden="true"
-			/></label
-		><button
-			class="outline-button"
-			aria-expanded={filtersOpen}
-			aria-controls="filtros"
-			onclick={() => (filtersOpen = !filtersOpen)}><SlidersHorizontal size={18} />Filtros</button
-		><button
-			class="outline-button"
-			aria-expanded={colorOpen}
-			aria-controls="buscar-color"
-			onclick={() => (colorOpen = !colorOpen)}><Pipette size={18} />Buscar por color</button
-		>
+			/>
+			<span class="field-label">Buscar filamentos</span>
+			<Search size={20} aria-hidden="true" />
+		</label>
 	</div>
-	{#if filtersOpen}<section id="filtros" class="filter-panel" aria-label="Filtros del catálogo">
-			{#each groups as group}<fieldset>
-					<legend>{group.label}</legend>{#each group.options as option}<label
-							><input
-								type="checkbox"
-								checked={page.url.searchParams.getAll(group.key).includes(option.id)}
-								onchange={() => toggleFilter(group.key, option.id)}
-							/>{option.name}</label
-						>{/each}{#if !group.options.length}<p class="muted">Sin valores registrados</p>{/if}
-				</fieldset>{/each}{#if hasFilters}<button class="filter-clear" onclick={clearFilters}
-					>Limpiar filtros</button
-				>{/if}
-		</section>{/if}
-	{#if colorOpen}<section id="buscar-color" class="color-panel" aria-label="Búsqueda cromática">
-			<label for="color-picker">Color de referencia</label><input
-				id="color-picker"
-				aria-label="Selector de color"
-				class="color-picker"
-				type="color"
-				value={data.query.color || '#A5B9AC'}
-				oninput={(e) => {
-					colorText = e.currentTarget.value.toUpperCase();
-					colorChanged(colorText);
-				}}
-			/><label class="line-field hex-field"
-				><input
-					id="hex-input"
-					class="hex-input"
-					placeholder=" "
-					bind:value={colorText}
-					oninput={(e) => colorChanged(e.currentTarget.value)}
-					maxlength={9}
-					aria-invalid={!!data.query.colorError}
-					aria-describedby={data.query.colorError ? 'color-error' : undefined}
-				/><span class="field-label">Color HEX</span></label
-			>{#if data.query.colorInput}<button
-					class="icon-button"
-					aria-label="Quitar búsqueda por color"
-					onclick={() => {
-						clearTimeout(colorTimer);
-						setParam('color', '');
-					}}><X size={18} /></button
-				>{/if}{#if data.query.colorError}<p class="color-error" id="color-error" role="alert">
-					{data.query.colorError}
-				</p>{:else if data.query.color}<span class="muted">Ordenados por similitud de color</span
-				>{/if}
-		</section>{/if}
+	<section
+		id="filtros"
+		class="filter-panel"
+		aria-label="Filtros del catálogo"
+		hidden={!filtersOpen}
+	>
+		{#each groups as group}
+			<fieldset>
+				<legend>{group.label}</legend>
+				{#each group.options as option}
+					<label>
+						<input
+							type="checkbox"
+							checked={page.url.searchParams.getAll(group.key).includes(option.id)}
+							onchange={() => toggleFilter(group.key, option.id)}
+						/>
+						<span>{option.name}</span>
+					</label>
+				{:else}
+					<p class="muted">Sin valores registrados</p>
+				{/each}
+			</fieldset>
+		{/each}
+		{#if hasFilters}
+			<button class="filter-clear" onclick={clearFilters}>Limpiar filtros</button>
+		{/if}
+	</section>
+	<section
+		id="buscar-color"
+		class="color-panel"
+		aria-label="Búsqueda cromática"
+		hidden={!colorOpen}
+	>
+		<label for="color-picker">Color de referencia</label><input
+			id="color-picker"
+			aria-label="Selector de color"
+			class="color-picker"
+			type="color"
+			value={data.query.color || '#A5B9AC'}
+			oninput={(e) => {
+				colorText = e.currentTarget.value.toUpperCase();
+				colorChanged(colorText);
+			}}
+		/><label class="line-field hex-field"
+			><input
+				id="hex-input"
+				class="hex-input"
+				placeholder=" "
+				bind:value={colorText}
+				oninput={(e) => colorChanged(e.currentTarget.value)}
+				maxlength={9}
+				aria-invalid={!!data.query.colorError}
+				aria-describedby={data.query.colorError ? 'color-error' : undefined}
+			/><span class="field-label">Color HEX</span></label
+		>{#if data.query.colorInput}<button
+				class="icon-button"
+				aria-label="Quitar búsqueda por color"
+				onclick={() => {
+					clearTimeout(colorTimer);
+					setParam('color', '');
+				}}><X size={18} /></button
+			>{/if}{#if data.query.colorError}<p class="color-error" id="color-error" role="alert">
+				{data.query.colorError}
+			</p>{/if}
+	</section>
 	{#if hasFilters || data.query.color}<div class="chips" aria-label="Criterios activos">
 			{#each groups as group}{#each group.options as option}{#if page.url.searchParams
 						.getAll(group.key)
@@ -224,35 +255,58 @@
 				>{/if}
 		</div>{/if}
 	<div class="results-toolbar">
-		<p class="results-count" role="status">
-			{data.total}
-			{data.total === 1 ? 'filamento' : 'filamentos'}
-		</p>
+		<div class="results-summary">
+			<p class="results-count" role="status">
+				{data.total}
+				{data.total === 1 ? 'filamento' : 'filamentos'}
+			</p>
+			<span aria-hidden="true">·</span>
+			{#if data.query.color}
+				<span class="color-sort" role="status">Similitud de color</span>
+			{:else}
+				<div class="sort-control">
+					<select
+						aria-label="Ordenar filamentos"
+						value={data.query.sort}
+						onchange={(e) => setParam('sort', e.currentTarget.value)}
+					>
+						<option value="recent">Más recientes</option>
+						<option value="name">Nombre de color</option>
+						<option value="code">Identificador</option>
+					</select>
+					<ChevronDown size={14} aria-hidden="true" />
+				</div>
+			{/if}
+		</div>
 		<div class="view-controls">
-			<label class="line-field">
-				<select
-					class="sort-select"
-					value={data.query.sort}
-					disabled={!!data.query.color}
-					onchange={(e) => setParam('sort', e.currentTarget.value)}
-				>
-					<option value="recent">Más recientes</option>
-					<option value="name">Nombre de color</option>
-					<option value="code">Identificador</option>
-				</select>
-				<span class="field-label">Ordenar filamentos</span>
-			</label>
 			<div class="view-toggle" role="group" aria-label="Vista del catálogo">
 				<button
 					aria-label="Ver cuadrícula"
+					title="Ver cuadrícula"
 					aria-pressed={data.query.view === 'grid'}
-					onclick={() => setParam('view', 'grid', false)}><LayoutGrid size={20} /></button
-				><button
-					aria-label="Ver tabla"
-					aria-pressed={data.query.view === 'table'}
-					onclick={() => setParam('view', 'table', false)}><List size={20} /></button
+					onclick={() => setParam('view', 'grid', false)}
 				>
+					<LayoutGrid size={20} aria-hidden="true" />
+				</button>
+				<button
+					aria-label="Ver tabla"
+					title="Ver tabla"
+					aria-pressed={data.query.view === 'table'}
+					onclick={() => setParam('view', 'table', false)}
+				>
+					<List size={20} aria-hidden="true" />
+				</button>
 			</div>
+			{#if data.admin}
+				<a
+					class="catalog-create"
+					href={newFilamentHref}
+					aria-label="Nuevo filamento"
+					title="Nuevo filamento"
+				>
+					<Plus size={22} aria-hidden="true" />
+				</a>
+			{/if}
 		</div>
 	</div>
 	{#if !data.items.length}<section class="empty-state">
@@ -271,7 +325,7 @@
 						desiredSearch = null;
 						goto(catalogHref);
 					}}>Mostrar todos los filamentos</button
-				>{:else if data.admin}<a href={newFilamentHref}>Agregar nuevo filamento</a>{/if}
+				>{/if}
 		</section>
 	{:else if data.query.view === 'grid'}<section class="filament-grid" aria-label="Filamentos">
 			{#each data.items as item (item.code)}<button

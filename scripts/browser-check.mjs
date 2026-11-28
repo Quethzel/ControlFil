@@ -41,6 +41,7 @@ try {
 	const heading = (name) => page.getByRole('heading', { name, exact: true });
 	const button = (name) => page.getByRole('button', { name, exact: true });
 	const link = (name) => page.getByRole('link', { name, exact: true });
+	const addFilament = link('Nuevo filamento');
 	const count = (number) =>
 		page
 			.locator('.results-count')
@@ -49,6 +50,15 @@ try {
 	const detail = (code) => `/filamentos/${code}`;
 	const screenshot = (name) => page.screenshot({ path: join(photos, name + '.png') });
 	const catalog = page.getByRole('main', { name: 'Catálogo' });
+	const primaryNavigation = page.getByRole('navigation', { name: 'Principal' });
+	const search = page.getByRole('searchbox', { name: 'Buscar filamentos' });
+	const filters = button('Filtros');
+	const colorSearch = button('Buscar por color');
+	const gridView = button('Ver cuadrícula');
+	const tableView = button('Ver tabla');
+	const sort = page.getByRole('combobox', { name: 'Ordenar filamentos' });
+	const hex = page.getByRole('textbox', { name: 'Color HEX', exact: true });
+	const viewSelected = (name) => page.getByRole('button', { name, pressed: true }).waitFor();
 
 	const firestoreRequests = `http://${address(firestore)}/**`;
 	const pendingCatalog = Promise.withResolvers();
@@ -62,10 +72,12 @@ try {
 	pendingCatalog.resolve();
 	await page.unroute(firestoreRequests, delayCatalog);
 	await page.getByText('Todavía no hay filamentos registrados', { exact: false }).waitFor();
+	await count(0);
+	assert.equal(await sort.inputValue(), 'recent');
 	assert.equal(page.url(), origin + '/');
 	assert.equal(await page.title(), 'FILBASE');
 	assert.equal(await button('Continuar con Google').count(), 0);
-	assert.equal(await link('Nuevo filamento').count(), 0);
+	assert.equal(await addFilament.count(), 0);
 	assert.equal(await link('Cuenta').getAttribute('href'), '/acceso');
 	assert.equal(await catalog.getByRole('heading', { name: 'Catálogo', level: 1 }).count(), 1);
 	assert.equal(
@@ -128,7 +140,7 @@ try {
 	await page.goto(origin);
 	await catalog.waitFor();
 	await link('Cuenta').waitFor();
-	assert.equal(await link('Nuevo filamento').count(), 0);
+	assert.equal(await addFilament.count(), 0);
 	assert.equal(await profile.count(), 0);
 	await page.goto(origin + '/admin/cuenta');
 	await link('Ir a acceso').click();
@@ -151,10 +163,13 @@ try {
 	await link('Cuenta').click();
 	await signIn();
 	await page.waitForURL(origin + '/');
-	await link('Nuevo filamento').waitFor();
+	await addFilament.waitFor();
+	assert.equal(await primaryNavigation.getByRole('link', { name: 'Nuevo filamento' }).count(), 0);
+	assert.equal(await addFilament.getAttribute('href'), '/admin/filamentos/nuevo');
+	assert.equal(await addFilament.evaluate((el) => getComputedStyle(el).position), 'static');
 	await page.goto(origin);
 	await catalog.waitFor();
-	await link('Nuevo filamento').waitFor();
+	await addFilament.waitFor();
 	assert.equal(await page.title(), 'FILBASE');
 	const avatar = profile.locator('img');
 	await avatar.waitFor();
@@ -181,7 +196,7 @@ try {
 	await profile.press('Enter');
 	await page.keyboard.press('Shift+Tab');
 	await options.waitFor({ state: 'hidden' });
-	assert.ok(await link('Nuevo filamento').evaluate((el) => el === document.activeElement));
+	assert.ok(await wordmark.evaluate((el) => el === document.activeElement));
 
 	await page.route(avatarURL, (route) =>
 		route.fulfill({ contentType: 'image/png', body: 'imagen ficticia inválida' })
@@ -266,7 +281,8 @@ try {
 	await edited.waitFor({ state: 'hidden' });
 
 	async function create(name, hex, material, code) {
-		await link('Nuevo filamento').click();
+		await wordmark.click();
+		await addFilament.click();
 		await page.getByRole('textbox', { name: 'Nombre comercial del color' }).fill(name);
 		for (const [label, value] of [
 			['Fabricante', 'Marca de prueba'],
@@ -304,9 +320,9 @@ try {
 	await count(2);
 	assert.equal(await background(), darkBackground);
 	await screenshot('escritorio');
-	const search = page.getByRole('searchbox', { name: 'Buscar filamentos' });
 	await search.fill('salvia');
 	await count(1);
+	assert.equal(new URL(page.url()).searchParams.get('q'), 'salvia');
 	await button('Ver Salvia editada, FIL-001').click();
 	const quickView = page.getByRole('dialog');
 	await quickView.getByRole('button', { name: 'Copiar HEX' }).click();
@@ -322,25 +338,135 @@ try {
 
 	await search.fill('');
 	await count(2);
-	await button('Filtros').click();
-	await page.getByRole('checkbox', { name: 'PETG', exact: true }).check();
+	for (const [control, label] of [
+		[filters, 'Filtros'],
+		[colorSearch, 'Buscar por color'],
+		[gridView, 'Ver cuadrícula'],
+		[tableView, 'Ver tabla'],
+		[addFilament, 'Nuevo filamento']
+	]) {
+		assert.equal((await control.textContent()).trim(), '');
+		assert.equal(await control.getAttribute('title'), label);
+		const rect = await control.boundingBox();
+		assert.ok(rect.width >= 44 && rect.height >= 44, label);
+	}
+	const toolbarX = await Promise.all(
+		[filters, colorSearch, search].map(async (control) => (await control.boundingBox()).x)
+	);
+	assert.deepEqual(
+		toolbarX,
+		toolbarX.toSorted((a, b) => a - b)
+	);
+	const filterPanel = page.getByRole('region', { name: 'Filtros del catálogo' });
+	await filters.press('Enter');
+	assert.equal(await filters.getAttribute('aria-expanded'), 'true');
+	assert.equal(await filters.getAttribute('aria-controls'), await filterPanel.getAttribute('id'));
+	assert.equal(await filters.evaluate((el) => getComputedStyle(el).outlineStyle), 'solid');
+	const filterColumns = () =>
+		filterPanel.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+	assert.equal(await filterColumns(), 5);
+	const petg = page.getByRole('checkbox', { name: 'PETG', exact: true });
+	const pla = page.getByRole('checkbox', { name: 'PLA', exact: true });
+	await petg.check();
 	await count(1);
-	await button('Ver tabla').click();
+	await pla.check();
+	await count(2);
+	assert.equal(new URL(page.url()).searchParams.getAll('material').length, 2);
+	await button('Quitar filtro PLA').click();
+	await count(1);
+	await filters.press('Space');
+	await filterPanel.waitFor({ state: 'hidden' });
+	assert.equal(await filters.getAttribute('aria-expanded'), 'false');
+	assert.ok(await filters.evaluate((el) => el.classList.contains('active')));
+	await filters.press('Enter');
+	assert.equal(await petg.isChecked(), true);
+	await screenshot('catalogo-filtros-escritorio');
+	await tableView.press('Space');
+	await viewSelected('Ver tabla');
+	assert.equal(await gridView.getAttribute('aria-pressed'), 'false');
+	assert.equal(new URL(page.url()).searchParams.get('view'), 'table');
 	assert.match(await page.locator('tbody').innerText(), /Coral ficticio/);
 	await button('Limpiar filtros').click();
 	await count(2);
-	await button('Buscar por color').click();
-	await page.getByRole('textbox', { name: 'Color HEX', exact: true }).fill('#FF7000');
-	await page.waitForURL((url) => url.searchParams.get('color') === '#FF7000');
-	assert.match(await page.locator('tbody tr').first().innerText(), /Coral ficticio/);
+	assert.equal(new URL(page.url()).searchParams.has('material'), false);
+	const firstRow = page.locator('tbody tr').first();
+	assert.match(await firstRow.innerText(), /Salvia editada/);
+	for (const option of ['recent', 'name']) {
+		await sort.selectOption(option);
+		await page.waitForURL((url) => url.searchParams.get('sort') === option);
+		assert.match(await firstRow.innerText(), /Coral ficticio/);
+	}
+	await page.reload();
+	await count(2);
+	assert.equal(await sort.inputValue(), 'name');
+	assert.equal(await tableView.getAttribute('aria-pressed'), 'true');
+	await colorSearch.click();
+	await hex.fill('mal');
+	await page.getByRole('alert').filter({ hasText: 'Usa un HEX válido' }).waitFor();
+	assert.equal(await hex.getAttribute('aria-invalid'), 'true');
+	await hex.fill('#A5B9AC');
+	await page.waitForURL((url) => url.searchParams.get('color') === '#A5B9AC');
+	await page.getByText('Similitud de color', { exact: true }).waitFor();
+	assert.equal(await sort.count(), 0);
+	assert.match(await firstRow.innerText(), /Salvia editada/);
+	assert.equal(new URL(page.url()).searchParams.get('sort'), 'name');
+	await colorSearch.click();
+	assert.ok(await colorSearch.evaluate((el) => el.classList.contains('active')));
+	await button('Quitar color').click();
+	await sort.waitFor();
+	assert.equal(await sort.inputValue(), 'name');
+	assert.match(await firstRow.innerText(), /Coral ficticio/);
 	await search.fill('inexistente');
 	await heading('Sin coincidencias').waitFor();
+	await count(0);
 	await button('Mostrar todos los filamentos').click();
 	await count(2);
 
-	await page.setViewportSize({ width: 390, height: 844 });
-	assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+	const mobileEmulation = await context.newCDPSession(page);
+	for (const width of [320, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		const safeAreaBottom = width === 390 ? 34 : 0;
+		await mobileEmulation.send('Emulation.setSafeAreaInsetsOverride', {
+			insets: { bottom: safeAreaBottom }
+		});
+		const countBox = await page.locator('.results-count').boundingBox();
+		const orderBox = await sort.boundingBox();
+		assert.ok(Math.abs(countBox.y + countBox.height / 2 - orderBox.y - orderBox.height / 2) < 2);
+		await filters.tap();
+		await filterPanel.waitFor();
+		assert.ok((await filterColumns()) <= 2);
+		assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+		const add = await addFilament.boundingBox();
+		const content = await filterPanel.boundingBox();
+		assert.ok(add.x > content.x + content.width, 'El control flotante queda fuera del contenido');
+		assert.ok(add.x + add.width <= width - 12);
+		assert.equal(844 - add.y - add.height, 12 + safeAreaBottom);
+		assert.equal(await addFilament.evaluate((el) => getComputedStyle(el).position), 'fixed');
+		await screenshot(`catalogo-filtros-${width}`);
+		await filters.tap();
+		await search.tap();
+		await addFilament.waitFor({ state: 'hidden' });
+		await search.blur();
+		await addFilament.waitFor();
+		await colorSearch.tap();
+		await hex.tap();
+		await addFilament.waitFor({ state: 'hidden' });
+		await colorSearch.tap();
+		await addFilament.waitFor();
+		await tableView.tap();
+		await viewSelected('Ver tabla');
+		assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+		await gridView.tap();
+		await viewSelected('Ver cuadrícula');
+	}
 	await screenshot('inicio-movil-oscuro');
+	await addFilament.tap();
+	await page.waitForURL((url) => url.pathname === '/admin/filamentos/nuevo');
+	await mobileEmulation.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
+	await mobileEmulation.detach();
+	await page.getByRole('textbox', { name: 'Nombre comercial del color' }).waitFor();
+	await wordmark.tap();
+	await count(2);
 	await button('Ver Coral ficticio, FIL-003').click();
 	await page.getByRole('dialog').waitFor();
 	assert.equal(Math.round((await page.getByRole('dialog').boundingBox()).width), 390);
@@ -365,6 +491,9 @@ try {
 	assert.ok(await link('Cuenta').evaluate((el) => el === document.activeElement));
 	await page.goto(origin + '/admin/filamentos/FIL-001');
 	await link('Ir a acceso').waitFor();
+	await page.goto(origin);
+	await count(2);
+	assert.equal(await addFilament.count(), 0);
 	await page.goto(origin + detail('FIL-001'));
 	await heading('Salvia editada').waitFor();
 	assert.equal(await link('Editar').count(), 0);
@@ -398,6 +527,7 @@ try {
 			.click();
 		await direct.getByRole('main', { name: 'Catálogo' }).getByRole('searchbox').waitFor();
 		assert.equal(direct.url(), origin + '/');
+		assert.equal(await direct.getByRole('link', { name: 'Nuevo filamento' }).count(), 0);
 
 		const invalidFixture = `http://${address(firestore)}/v1/projects/${project}/databases/(default)/documents/manufacturers/invalid-browser-fixture`;
 		const headers = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
@@ -430,7 +560,7 @@ try {
 	await page.waitForURL(origin + '/');
 	await catalog.waitFor();
 	await link('Cuenta').waitFor();
-	assert.equal(await link('Nuevo filamento').count(), 0);
+	assert.equal(await addFilament.count(), 0);
 	assert.equal(await button('Continuar con Google').count(), 0);
 	await link('Cuenta').click();
 	await button('Continuar con Google').waitFor();
