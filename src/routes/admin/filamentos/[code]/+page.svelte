@@ -1,7 +1,7 @@
 <script lang="ts">
-	import FilamentForm from '#lib/components/FilamentForm.svelte';
-	import type { PageProps } from './$types';
-	let { data, form }: PageProps = $props();
+	import FirebaseFilamentEditor from '#lib/components/FirebaseFilamentEditor.svelte';
+
+	let { params }: { params: { code: string } } = $props();
 </script>
 
-{#key data.item?.code}<FilamentForm {data} {form} />{/key}
+{#key params.code}<FirebaseFilamentEditor code={params.code} />{/key}

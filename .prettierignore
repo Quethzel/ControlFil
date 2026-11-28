@@ -1,6 +1,6 @@
 node_modules
 .svelte-kit
 build
+build-firebase
 data
-drizzle/meta
 package-lock.json

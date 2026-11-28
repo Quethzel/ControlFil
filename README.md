@@ -1,87 +1,44 @@
-# Filbase
+# FILBASE
 
-Catálogo de filamentos y muestras físicas. La aplicación actual funciona en local y está en transición hacia Firebase.
+Catálogo de filamentos y muestras físicas con consulta pública y administración mediante Google autorizado. Incluye cuadrícula, tabla, búsqueda, filtros, similitud cromática OKLab, fichas compartibles por código y modo oscuro. La PWA está publicada en [Firebase Hosting](https://filbase.web.app).
 
-## Colaboración con agentes
+## Desarrollo local
 
-Para desarrollar Issues con Codex u otros agentes, consulta [AGENTS.md](AGENTS.md): reglas permanentes sobre arquitectura, seguridad de datos, ramas, PR, validaciones y fuentes de verdad. Los requisitos particulares siguen en los Issues.
-
-## Plan y seguimiento
-
-- [Backlog y roadmap completos](PLAN_CONTROLFIL.md)
-- [GitHub Project privado — ControlFil](https://github.com/users/Quethzel/projects/2)
-- [Issues con criterios de aceptación y dependencias](https://github.com/Quethzel/ControlFil/issues)
-- [Cinco milestones sin fechas comprometidas](https://github.com/Quethzel/ControlFil/milestones)
-
-## Arquitectura en transición
-
-La aplicación heredada usa SvelteKit + TypeScript con adaptador Node, SQLite, Drizzle, Vitest, una cuenta administrativa con sesiones y Argon2id, y Docker Compose para acceso en LAN.
-
-La variante Firebase incluye catálogo público, fichas directas por código y administración con Google autorizado. `npm run build:firebase` compila la PWA estática para Firebase Hosting tradicional. `npm run firebase:hosting:emulator` la sirve localmente con Auth y Firestore ficticios. La [guía de Firebase y Emulator Suite](docs/FIREBASE.md) incluye las variables públicas, el despliegue manual y el rollback web.
-
-## Estado
-
-El catálogo público incluye cuadrícula, tabla, búsqueda, filtros, similitud OKLab, vista rápida y ficha completa. La administración local permite crear cuenta, iniciar sesión, gestionar catálogos y crear o editar filamentos. El build actual incluye Dark Mode, consulta y administración sobre SQLite. La [validación local](docs/VALIDACION_LOCAL.md) y la [guía de Docker](docs/DESPLIEGUE_DOCKER.md) registran la evidencia de la línea heredada.
-
-El [modelo y diseño aprobados](docs/MODELO_Y_DISENO_V1.md) documenta las fuentes recuperadas. El backlog conserva separadas las decisiones originales, los criterios de implementación y las tareas aún pendientes.
-
-## Desarrollo local (Mac)
-
-Requisitos: Node.js 22.17 o posterior compatible (ver `.nvmrc`) y npm. No se necesita Docker para desarrollar en el Mac.
+Usa la versión de Node.js indicada en `.nvmrc`, npm y Java 21 para Firestore Emulator. Puedes abrir la carpeta en VS Code y trabajar con Codex siguiendo [AGENTS.md](AGENTS.md) y el Issue asignado. Las extensiones recomendadas están en [.vscode/extensions.json](.vscode/extensions.json).
 
 ```sh
 npm ci
-npm run db:migrate
-npm run dev
+npm run firebase:emulators
 ```
 
-Abrir http://127.0.0.1:5173. El servidor de desarrollo solo escucha en el equipo local por defecto. La base predeterminada `data/controlfil.db` comienza vacía. La interfaz muestra el estado de catálogo vacío hasta que existan registros; no se cargan productos automáticamente. Para empezar a cargar tus datos, ejecuta `npm run admin:setup` y sigue el enlace privado. Consulta [Administración local](docs/ADMINISTRACION.md).
+En otra terminal, ejecuta `npm run dev` y abre [FILBASE local](http://127.0.0.1:5173/). El desarrollo usa Auth y Firestore en `127.0.0.1` con el proyecto ficticio `demo-filbase`. El catálogo local comienza vacío. La [guía de Firebase](docs/FIREBASE.md) explica cómo autorizar una identidad ficticia para probar la administración.
 
-Para probar con datos ficticios en una base separada:
+Para servir el build estático con el emulador de Hosting, detén los emuladores anteriores y ejecuta `npm run firebase:hosting:emulator`. Abre [Hosting local](http://127.0.0.1:5006/).
 
-```sh
-npm run db:seed-demo
-DATABASE_PATH=./data/demo.db DEMO_MODE=true npm run dev
-```
-
-La carga de demostración solo admite un archivo llamado `demo.db` y rechaza sobrescribirlo si ya contiene filamentos. Sus marcas y colores son ilustrativos, no datos comerciales verificados. `DEMO_MODE=true` muestra un aviso visible.
+## Pruebas
 
 ```sh
 npm run check
 npm test
-npm run build
+npm run test:firebase
+npm run test:hosting
 ```
 
-Las pruebas comprueban migraciones, persistencia, restricciones, numeración y rollback, búsqueda, filtros, paginación, referencias numéricas OKLab y autenticación/sesiones, catálogos administrativos y edición. Usan bases temporales y no crean una cuenta administrativa.
+Las pruebas de Firebase ejecutan las reglas, el acceso y la administración contra Emulator Suite. Las pruebas de Hosting comprueban rutas directas, recursos estáticos y PWA. Libera los puertos locales antes de ejecutar estas suites. Consulta [Firebase y Emulator Suite](docs/FIREBASE.md#ejecutar-las-pruebas) para más detalles.
 
-Para probar el servidor compilado:
+## Arquitectura y publicación
 
-```sh
-HOST=127.0.0.1 PORT=3000 ORIGIN=http://127.0.0.1:3000 npm start
-```
+SvelteKit y TypeScript generan una aplicación estática con `adapter-static`. El navegador usa el SDK web de Firebase para Authentication y Cloud Firestore. Firestore Security Rules autorizan las operaciones y protegen los códigos FIL y las referencias de catálogo. La aplicación se sirve con Firebase Hosting tradicional.
 
-Abrir http://127.0.0.1:3000 y `/health`. Esta última ruta solo verifica que el servidor responde.
+`npm run build` genera `build-firebase/` con las variables públicas de la app web. `npm run build:emulator` genera ese mismo artefacto para `demo-filbase`. La [guía de compilación y publicación](docs/FIREBASE.md#compilación-y-despliegue-manual) explica la configuración, la comprobación del proyecto de destino y el rollback de Hosting.
 
-Los comandos de desarrollo, migración y arranque leen `.env` si existe; `.env.example` documenta sus variables sin secretos. Los datos locales y respaldos se excluyen de Git. No copiar `node_modules` ni binarios de macOS a la Raspberry Pi: se instalarán o construirán para Linux ARM64.
+La versión visible se define en `package.json` y se incorpora al compilar. Para preparar un release, actualiza los manifiestos con `npm version <versión> --no-git-tag-version`. Tras integrar el cambio, crea un tag coincidente, por ejemplo `v0.1.1`, y la release de GitHub desde ese tag. Compila desde el tag para publicar.
 
-## Docker y despliegue manual
+En **Configuración → Apariencia**, la preferencia inicial sigue el sistema. **Claro** y **Oscuro** se guardan en el navegador y se aplican también al catálogo público.
 
-La imagen de producción y el proyecto Compose independiente conservan SQLite y sus archivos WAL/SHM en `./data`, fuera del ciclo de vida del contenedor. La guía [Despliegue, respaldo y recuperación con Docker Compose](docs/DESPLIEGUE_DOCKER.md) documenta configuración LAN, tags inmutables, respaldo SQLite consistente, actualización bloqueada por verificación, restauración explícita y recuperación desde copia externa. Los despliegues siguen siendo manuales; no se añaden Actions, Watchtower ni actualizaciones desatendidas.
+## Seguimiento e historial
 
-Si npm 10.9.2 falla con `edgesOut` al resolver dependencias, puede usarse `npm exec --yes --package=npm@11 -- npm ci` sin actualizar npm globalmente.
-
-## Versionamiento y releases
-
-La versión se define en `package.json`. Vite la incorpora al compilar y el pie de página muestra la versión del build en uso.
-
-1. Al preparar una liberación, actualiza ambos manifiestos con `npm version <versión> --no-git-tag-version`. Para CF-25 la versión acordada es `0.1.1`.
-2. Una vez integrado el cambio en `main`, crea y publica un tag que coincida con la versión, por ejemplo `v0.1.1`, sobre el commit que vas a liberar. Crea la release de GitHub desde ese tag y resume los cambios.
-3. Compila desde ese tag y despliega el build. La versión del pie cambia al servir la nueva compilación.
-
-## Apariencia
-
-En SQLite puedes elegir la apariencia en **Configuración → Cuenta → Apariencia**. En Firebase, el mismo selector aparece en **Configuración**, debajo de los catálogos. **Automático (sistema)** es el valor inicial. Una elección de **Claro** u **Oscuro** se guarda en el navegador y se aplica también al catálogo público. Volver a Automático elimina la elección guardada.
-
-## Próximos pasos
-
-La validación del MVP Firebase parte de un Firestore vacío y requiere el despliegue autorizado y las pruebas del propietario. [CF-31](https://github.com/Quethzel/ControlFil/issues/37) · [Decisiones](docs/DECISIONES.md) · [Base de datos SQLite](docs/BASE_DE_DATOS.md)
+- [Roadmap y backlog](PLAN_CONTROLFIL.md)
+- [GitHub Project](https://github.com/users/Quethzel/projects/2)
+- [Modelo y diseño aprobados](docs/MODELO_Y_DISENO_V1.md)
+- [Decisiones de arquitectura](docs/DECISIONES.md)

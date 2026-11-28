@@ -5,15 +5,9 @@ declare global {
 	const __FIREBASE_CONFIG__: import('firebase/app').FirebaseOptions | null;
 
 	namespace App {
-		// interface Error {}
-		interface Locals {
-			admin: boolean;
-		}
-		// interface PageData {}
 		interface PageState {
 			firebaseNotice?: 'filamentSaved' | 'filamentDeleted';
 		}
-		// interface Platform {}
 	}
 }
 

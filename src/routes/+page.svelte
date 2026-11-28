@@ -1,8 +1,13 @@
 <script lang="ts">
-	import PublicCatalog from '#lib/components/PublicCatalog.svelte';
-	import type { PageProps } from './$types';
+	import Welcome from './Welcome.svelte';
+	import CatalogPage from './CatalogPage.svelte';
+	import { getAccessContext } from './access-context';
 
-	let { data }: PageProps = $props();
+	const access = getAccessContext();
 </script>
 
-<PublicCatalog {data} />
+{#if access.welcome}
+	<Welcome />
+{:else}
+	<CatalogPage />
+{/if}
