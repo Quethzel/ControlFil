@@ -210,6 +210,27 @@ h3 {
 	background: var(--selected);
 	border-color: var(--text);
 }
+.outline-button.search-tool {
+	position: relative;
+	flex: 0 0 44px;
+	min-height: 44px;
+	padding: 0;
+}
+.search-tool.active {
+	color: var(--accent);
+	background: var(--selected);
+	border-color: var(--accent);
+}
+.search-tool.active::after {
+	content: '';
+	position: absolute;
+	inset-block-start: 6px;
+	inset-inline-end: 6px;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: currentColor;
+}
 .filter-panel,
 .color-panel {
 	padding: 22px;
@@ -220,8 +241,12 @@ h3 {
 }
 .filter-panel {
 	display: grid;
-	grid-template-columns: repeat(5, 1fr);
+	grid-template-columns: repeat(5, minmax(0, 1fr));
 	gap: 20px;
+}
+.filter-panel[hidden],
+.color-panel[hidden] {
+	display: none;
 }
 .filter-panel fieldset {
 	border: 0;
@@ -241,6 +266,9 @@ h3 {
 	font-size: 13px;
 	margin: 10px 0;
 	color: var(--text);
+}
+.filter-panel label span {
+	overflow-wrap: anywhere;
 }
 input:is([type='checkbox'], [type='radio']) {
 	accent-color: var(--accent);
@@ -291,11 +319,14 @@ input:is([type='checkbox'], [type='radio']) {
 	display: flex;
 	align-items: center;
 	gap: 6px;
+	max-width: 100%;
 	border: 1px solid var(--border);
 	background: var(--soft);
 	border-radius: 4px;
 	padding: 6px 9px;
 	font-size: 12px;
+	text-align: start;
+	overflow-wrap: anywhere;
 }
 .chip-swatch {
 	width: 12px;
@@ -306,41 +337,90 @@ input:is([type='checkbox'], [type='radio']) {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	margin: 27px 0 24px;
-	gap: 12px;
+	flex-wrap: wrap;
+	margin: 20px 0 16px;
+	gap: 0 12px;
+}
+.results-summary {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0 6px;
+	font-size: 14px;
+	color: var(--muted);
 }
 .results-count {
+	color: var(--text);
 	font-weight: 700;
-	font-size: 16px;
 	margin: 0;
 }
-.view-controls {
+.sort-control {
+	position: relative;
+}
+.sort-control select {
+	appearance: none;
+	min-height: 44px;
+	padding: 0 20px 0 2px;
+	border: 0;
+	border-radius: 3px;
+	background: transparent;
+	color: var(--text);
+	font-weight: 600;
+	cursor: pointer;
+}
+.sort-control svg {
+	position: absolute;
+	inset-inline-end: 2px;
+	inset-block-start: 50%;
+	transform: translateY(-50%);
+	pointer-events: none;
+}
+.color-sort {
 	display: flex;
 	align-items: center;
-	gap: 18px;
+	min-height: 44px;
 }
-.line-field > .sort-select {
-	min-width: 180px;
-}
+.view-controls,
 .view-toggle {
 	display: flex;
-	border: 1px solid var(--control-border);
-	border-radius: 4px;
-	overflow: hidden;
-}
-.view-toggle button {
-	padding: 7px 10px;
-	display: flex;
 	align-items: center;
 }
-.view-toggle button + button {
-	border-left: 1px solid var(--control-border);
+.view-controls {
+	gap: 8px;
+	margin-inline-start: auto;
+}
+.view-toggle button,
+.catalog-create {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border-radius: 5px;
+}
+.view-toggle button {
+	position: relative;
+	color: var(--muted);
+}
+.view-toggle button:hover {
+	background: var(--soft);
 }
 .view-toggle button[aria-pressed='true'] {
+	color: var(--text);
 	background: var(--selected);
 }
-.view-toggle button:focus-visible {
-	outline-offset: -3px;
+.view-toggle button[aria-pressed='true']::after {
+	content: '';
+	position: absolute;
+	inset-block-end: 5px;
+	width: 12px;
+	height: 2px;
+	background: currentColor;
+}
+.catalog-create {
+	background: var(--primary);
+	color: var(--primary-text);
 }
 .filament-grid {
 	display: grid;
@@ -636,7 +716,7 @@ dialog::backdrop {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 	.filter-panel {
-		grid-template-columns: repeat(3, 1fr);
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 	.header-nav {
 		gap: 18px;
@@ -673,41 +753,50 @@ dialog::backdrop {
 		letter-spacing: -0.8px;
 	}
 	.search-toolbar {
-		display: grid;
-		grid-template-columns: 1fr 1.2fr;
-		gap: 10px;
-	}
-	.search-field {
-		grid-column: 1/-1;
+		gap: 6px;
 	}
 	.outline-button {
 		font-size: 13px;
 		padding: 11px 12px;
 	}
 	.filter-panel {
-		grid-template-columns: repeat(2, 1fr);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr));
 		padding: 15px;
 		gap: 15px;
 	}
-	.results-toolbar {
-		align-items: flex-start;
-		margin: 24px 0 20px;
+	.filter-panel label {
+		min-height: 44px;
+		margin: 0;
 	}
-	.results-count {
-		font-size: 14px;
-		padding-top: 9px;
+	.filter-clear {
+		min-height: 44px;
 	}
-	.view-controls {
-		gap: 8px;
-		flex-direction: column;
-		align-items: flex-end;
+	.results-summary {
+		gap: 0 4px;
+		font-size: 13px;
 	}
-	.line-field > .sort-select {
-		font-size: 12px;
-		min-width: 145px;
+	.shell:has(.catalog-create) {
+		--create-size: 48px;
+		--create-end: calc(12px + env(safe-area-inset-right, 0px));
+		/* Leave room alongside the catalog and footer at any scroll position. */
+		--create-clearance: calc(var(--create-end) + var(--create-size) + 12px - 20px);
 	}
-	.view-toggle button {
-		padding: 6px 10px;
+	.catalog-page:has(.catalog-create),
+	.shell:has(.catalog-create) .app-footer {
+		padding-inline-end: var(--create-clearance);
+	}
+	.catalog-create {
+		position: fixed;
+		z-index: 2;
+		right: var(--create-end);
+		bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+		width: var(--create-size);
+		height: var(--create-size);
+		border-radius: 50%;
+		box-shadow: 0 2px 8px var(--shadow);
+	}
+	.catalog-page:has(:is(input[type='search'], .hex-input):focus) .catalog-create {
+		display: none;
 	}
 	.filament-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -723,6 +812,9 @@ dialog::backdrop {
 		font-size: 12px;
 		line-height: 1.4;
 	}
+	.card-info {
+		overflow-wrap: anywhere;
+	}
 	.card-code {
 		font-size: 11px;
 	}
@@ -731,6 +823,7 @@ dialog::backdrop {
 		line-height: 1.5;
 	}
 	.pagination {
+		flex-wrap: wrap;
 		gap: 12px;
 	}
 	.pagination a {
@@ -741,9 +834,18 @@ dialog::backdrop {
 	}
 	.color-panel {
 		gap: 10px;
+		padding: 15px;
 	}
 	.hex-field {
 		width: 120px;
+	}
+}
+@media (max-width: 375px) {
+	.catalog-page:has(.catalog-create) .search-field {
+		--field-start: 6px;
+	}
+	.catalog-page:has(.catalog-create) .search-field svg {
+		display: none;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
@@ -807,6 +909,12 @@ dialog::backdrop {
 	font: inherit;
 	font-size: 14px;
 	color: inherit;
+}
+@media (max-width: 640px) {
+	.search-field > input,
+	.hex-field > input {
+		font-size: 16px;
+	}
 }
 .line-field > select {
 	appearance: none;

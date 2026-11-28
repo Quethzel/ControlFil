@@ -99,9 +99,6 @@
 <AppShell>
 	{#snippet navigation()}
 		{#if !accessPage}
-			{#if session.status === 'administrator'}
-				<a href="/admin/filamentos/nuevo">Nuevo filamento</a>
-			{/if}
 			<AccountNavigation user={session.user} {busy} signOut={returnToCatalog} />
 		{/if}
 	{/snippet}
