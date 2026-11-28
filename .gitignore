@@ -29,6 +29,7 @@ Thumbs.db
 /firebase-debug*.log
 /firestore-debug.log
 /ui-debug.log
+/gha-creds-*.json
 
 # Vite
 vite.config.js.timestamp-*

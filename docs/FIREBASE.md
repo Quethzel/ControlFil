@@ -7,7 +7,7 @@ FILBASE usa Cloud Firestore, Firebase Authentication con Google y Firebase Hosti
 Usa la versión de Node.js del repositorio, npm y Java JDK 21 disponible en `PATH` o mediante `JAVA_HOME`. La CLI y el SDK se instalan desde el lockfile. La primera ejecución puede descargar binarios de Emulator Suite. El identificador `demo-filbase` y la clave ficticia del SDK están en el código y no requieren iniciar sesión en Firebase.
 
 ```sh
-npm ci
+MODE=firebase-emulator npm ci
 npm run firebase:emulators
 ```
 
@@ -89,9 +89,11 @@ La [validación funcional del MVP publicado](https://github.com/Quethzel/Control
 
 ## Compilación y despliegue manual
 
+El flujo habitual de publicación de Hosting se inicia con una GitHub Release. Consulta la [guía de releases](RELEASES.md) para configurar Actions y OIDC, rastrear un despliegue y reintentar una ejecución. Los pasos de esta sección sirven para la configuración inicial y operaciones manuales autorizadas.
+
 ### Requisitos y configuración de Firebase Console
 
-Usa la versión de Node.js del repositorio, npm, `npm ci` y una cuenta con acceso al proyecto Firebase y permisos para administrar Authentication, Firestore y Hosting. Las siguientes operaciones de consola requieren autorización del propietario y afectan al proyecto real.
+Usa la versión de Node.js del repositorio, instala dependencias con `MODE=firebase-emulator npm ci` y usa una cuenta con acceso al proyecto Firebase y permisos para administrar Authentication, Firestore y Hosting. Las siguientes operaciones de consola requieren autorización del propietario y afectan al proyecto real.
 
 1. Crea o selecciona el proyecto dedicado a FILBASE. En **Hosting**, prepara el sitio tradicional predeterminado y anota su dominio. Registra una app web en **Configuración del proyecto → General** y copia la configuración del SDK web. [Configurar una app web](https://firebase.google.com/docs/web/setup) · [Sitio predeterminado de Hosting](https://firebase.google.com/docs/hosting/default-site)
 2. En **Authentication → Sign-in method**, habilita Google y selecciona un correo de asistencia. En **Authentication → Settings → Authorized domains**, verifica el dominio donde se abrirá FILBASE. Añade el dominio personalizado si lo usas. [Google Sign-In](https://firebase.google.com/docs/auth/web/google-signin)
