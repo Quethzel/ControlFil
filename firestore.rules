@@ -130,18 +130,56 @@ service cloud.firestore {
         && referencesChanged('finishes', before.get('finishId', null), after.get('finishId', null), code);
     }
 
+    function duplicateRevisionPath() {
+      return /databases/$(database)/documents/filamentDuplicateState/revision;
+    }
+
+    function duplicateFieldsChanged(before, after) {
+      return after.diff(before).affectedKeys().hasAny(['familyId', 'colorName', 'externalId']);
+    }
+
+    function advancesDuplicateRevision(code) {
+      let path = duplicateRevisionPath();
+      let previous = exists(path) ? get(path).data.version : 0;
+      let next = getAfter(path).data;
+      return next.code == code && next.version == previous + 1;
+    }
+
+    function changesDuplicateState(code) {
+      let path = catalogPath('filaments', code);
+      let before = exists(path);
+      let after = existsAfter(path);
+      return before != after || (before && duplicateFieldsChanged(get(path).data, getAfter(path).data));
+    }
+
+    function validDuplicateRevision(previous) {
+      let next = request.resource.data;
+      return next.keys().hasOnly(['version', 'code'])
+        && next.version is int && next.version == previous + 1 && next.version <= 9007199254740991
+        && validId(next.code) && changesDuplicateState(next.code);
+    }
+
+    match /filamentDuplicateState/revision {
+      allow get: if isAdmin();
+      allow create: if isAdmin() && validDuplicateRevision(0);
+      allow update: if isAdmin() && validDuplicateRevision(resource.data.version);
+    }
+
     match /filaments/{code} {
       allow read: if true;
       allow create: if isAdmin() && validFilament(request.resource.data)
         && request.resource.data.createdAt == request.time && request.resource.data.available == true
-        && allocatedCode(code) && filamentReferences({}, request.resource.data, code);
+        && advancesDuplicateRevision(code) && allocatedCode(code)
+        && filamentReferences({}, request.resource.data, code);
       allow update: if isAdmin() && validFilament(request.resource.data)
         && request.resource.data.id == resource.data.id
         && request.resource.data.createdAt == resource.data.createdAt
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['available'])
           || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['available', 'updatedAt']))
+        && (!duplicateFieldsChanged(resource.data, request.resource.data) || advancesDuplicateRevision(code))
         && filamentReferences(resource.data, request.resource.data, code);
-      allow delete: if isAdmin() && filamentReferences(resource.data, {}, code);
+      allow delete: if isAdmin() && advancesDuplicateRevision(code)
+        && filamentReferences(resource.data, {}, code);
     }
 
     function scope(kind, data) {

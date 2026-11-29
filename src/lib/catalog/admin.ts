@@ -28,4 +28,5 @@ export type FilamentFeedback = {
 	message?: string;
 	errors?: Record<string, string>;
 	duplicate?: string[];
+	confirmation?: string;
 };

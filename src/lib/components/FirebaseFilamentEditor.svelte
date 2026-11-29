@@ -53,11 +53,12 @@
 		try {
 			const result = await saveFirestoreFilament(getFirebaseClient().db, values, {
 				code,
-				confirmDuplicate: data.get('confirmDuplicate') === 'yes'
+				confirmDuplicate: data.get('confirmDuplicate') === 'yes' ? form?.confirmation : undefined
 			});
 			if (result.duplicate) {
 				form = {
 					duplicate: result.duplicate,
+					confirmation: result.confirmation,
 					message: 'Ya existe un filamento parecido. Revisa los códigos antes de guardar otro.'
 				};
 				return;

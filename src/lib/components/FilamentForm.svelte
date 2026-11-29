@@ -125,10 +125,13 @@
 						{form.message}
 					</p>{/if}
 				{#if form?.duplicate}<p>Posibles duplicados: {form.duplicate.join(', ')}</p>
-					<label class="check-label"
-						><input type="checkbox" name="confirmDuplicate" value="yes" required />He revisado los
-						registros y quiero guardar este filamento.</label
-					>{/if}
+					{#key form.duplicate}
+						<label class="check-label"
+							><input type="checkbox" name="confirmDuplicate" value="yes" />He revisado los
+							registros y quiero guardar este filamento.</label
+						>
+					{/key}
+				{/if}
 				<div class="form-grid">
 					<CatalogSelect
 						label="Fabricante"
