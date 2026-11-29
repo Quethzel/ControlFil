@@ -1,6 +1,6 @@
 # Releases de FILBASE
 
-GitHub Actions ejecuta **Check and unit tests** para los PR hacia `main`. La publicación de una GitHub Release estable e inmutable inicia **Release to Firebase Hosting**. El workflow comprueba que el tag `vMAJOR.MINOR.PATCH` corresponde al SHA del evento, que ese commit pertenece al historial de `main` y que la versión coincide con ambos manifiestos de npm. Después ejecuta las pruebas unitarias, los emuladores de Firebase y Hosting, y la compilación de producción. Si todo pasa, el job de despliegue comprueba de nuevo la release, obtiene credenciales temporales por OIDC y ejecuta Firebase CLI desde ese mismo SHA. El `predeploy` de Hosting vuelve a compilar y comprueba que `GCLOUD_PROJECT` coincide con `PUBLIC_FIREBASE_PROJECT_ID`.
+GitHub Actions ejecuta **Check and unit tests** para los PR hacia `main`. La publicación de una GitHub Release estable e inmutable inicia **Release to Firebase**. El workflow comprueba que el tag `vMAJOR.MINOR.PATCH` corresponde al SHA del evento, que ese commit pertenece al historial de `main` y que la versión coincide con ambos manifiestos de npm. Después ejecuta la comprobación de tipos, las pruebas unitarias, los emuladores de Firebase y Hosting, y la compilación de producción. Si todo pasa, el job de despliegue comprueba de nuevo la release, obtiene credenciales temporales por OIDC y usa Firebase CLI desde ese mismo SHA. Ejecuta `firebase deploy --only firestore:rules --project filbase --non-interactive` para la base `(default)`. Solo tras el éxito de ese paso ejecuta `firebase deploy --only hosting --project filbase --non-interactive`. El `predeploy` de Hosting vuelve a compilar y comprueba que `GCLOUD_PROJECT` coincide con `PUBLIC_FIREBASE_PROJECT_ID`.
 
 ## Configurar GitHub
 
@@ -21,9 +21,9 @@ GitHub Actions ejecuta **Check and unit tests** para los PR hacia `main`. La pub
 
 ## Configurar Google Cloud
 
-El propietario o un administrador de IAM configura un pool dedicado en el proyecto `filbase`. El sitio predeterminado de Hosting debe existir y su API estar habilitada. La cuenta de despliegue recibe **Firebase Hosting Admin** y **API Keys Viewer**, los roles documentados para publicar con Firebase CLI. El principal federado recibe `roles/iam.workloadIdentityUser` solo sobre esa cuenta de servicio. Firebase CLI usa las credenciales de aplicación temporales que exporta la acción de Google. [Federación para GitHub Actions](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) · [Roles de Firebase Hosting](https://firebase.google.com/docs/projects/iam/roles-predefined-product#firebase-hosting-roles)
+El propietario o un administrador de IAM configura un pool dedicado en el proyecto `filbase`. La cuenta `github-hosting-deploy` conserva **Firebase Hosting Admin** y **API Keys Viewer**, los roles documentados para publicar Hosting con Firebase CLI. El principal federado recibe `roles/iam.workloadIdentityUser` sobre esa cuenta de servicio. Firebase CLI usa las credenciales de aplicación temporales que exporta y limpia la acción de Google. La base Firestore Standard `(default)` y el sitio predeterminado de Hosting deben existir. Ambos admiten el uso en Spark dentro de sus cuotas. La publicación selectiva de reglas y Hosting y el intercambio OIDC mediante IAM de Google Cloud no requieren pasar a Blaze ni crear claves de cuenta de servicio. El proveedor, el pool y las políticas de organización deben permitir el intercambio del token. Los cambios en la federación y en los bindings pueden tardar varios minutos en propagarse. [Federación para GitHub Actions](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) · [Roles de Firebase Hosting](https://firebase.google.com/docs/projects/iam/roles-predefined-product#firebase-hosting-roles) · [Planes de Firebase](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)
 
-En una sesión autorizada de `gcloud`, ejecuta estos comandos una vez. La condición acepta tokens del repositorio y propietario identificados por sus IDs de GitHub, del usuario `Quethzel` y del archivo de workflow de release en el tag del evento.
+Para una instalación nueva, ejecuta estos comandos una vez en una sesión autorizada de `gcloud`. La condición acepta tokens del repositorio y propietario identificados por sus IDs de GitHub, del usuario `Quethzel` y del archivo de workflow de release en el tag del evento. Si la federación ya está configurada, conserva ese pool, proveedor y cuenta, y continúa con la sección de permisos de reglas.
 
 ```sh
 PROJECT=filbase
@@ -62,10 +62,42 @@ printf 'FIREBASE_WIF_PROVIDER=projects/%s/locations/global/workloadIdentityPools
 printf 'FIREBASE_DEPLOY_SERVICE_ACCOUNT=%s\n' "$ACCOUNT_EMAIL"
 ```
 
+### Dar permiso para publicar reglas
+
+Reutiliza `github-hosting-deploy` si su acceso federado está dedicado al workflow de release y coincide con la condición anterior. Ambos despliegues ya comparten commit, actor, workflow y autorización. Si la cuenta se comparte con otras automatizaciones, usa una cuenta dedicada a este workflow con los mismos permisos de Hosting y reglas. Para aislarla, limita también qué proveedor puede emitir la identidad que recibe `roles/iam.workloadIdentityUser` y ajusta `FIREBASE_DEPLOY_SERVICE_ACCOUNT` antes de la primera release coordinada.
+
+El administrador verifica que `firestore.googleapis.com`, `firebaserules.googleapis.com` y `firebasehosting.googleapis.com` estén habilitadas en `filbase` y que `(default)` tenga reglas publicadas. Luego crea un rol personalizado de proyecto `filbaseFirestoreRulesDeployer` y lo asigna a la cuenta dedicada. La tabla recoge las operaciones que realiza Firebase CLI 15.37.0 al actualizar una publicación existente. `firebase.projects.get`, que la CLI comprueba al inicio, ya forma parte de `roles/firebasehosting.admin`. [Permisos de Firebase](https://firebase.google.com/docs/projects/iam/permissions#required_permissions) · [IAM de Firestore](https://cloud.google.com/firestore/native/docs/security/iam) · [API de Firebase Rules](https://firebase.google.com/docs/reference/rules/rest) · [Service Usage](https://cloud.google.com/service-usage/docs/access-control)
+
+| Permiso adicional | Uso |
+| --- | --- |
+| `serviceusage.services.get`, `serviceusage.services.use` | Comprueba que la API de Firestore esté habilitada usando `filbase` como proyecto consumidor. |
+| `datastore.databases.getMetadata` | Comprueba la existencia de `(default)`. |
+| `firebaserules.rulesets.test` | Comprueba que el archivo compile. |
+| `firebaserules.releases.list`, `firebaserules.rulesets.get` | Lee la publicación actual y compara el archivo con el ruleset activo. |
+| `firebaserules.rulesets.create` | Carga un ruleset cuando cambia el contenido. |
+| `firebaserules.releases.update` | Activa el ruleset en la publicación existente. |
+
+```sh
+PROJECT=filbase
+ACCOUNT_EMAIL=github-hosting-deploy@filbase.iam.gserviceaccount.com
+RULES_ROLE=filbaseFirestoreRulesDeployer
+RULES_PERMISSIONS=serviceusage.services.get,serviceusage.services.use,datastore.databases.getMetadata,firebaserules.rulesets.test,firebaserules.releases.list,firebaserules.rulesets.get,firebaserules.rulesets.create,firebaserules.releases.update
+
+gcloud services enable firestore.googleapis.com firebaserules.googleapis.com --project="$PROJECT"
+gcloud iam roles create "$RULES_ROLE" --project="$PROJECT" \
+  --title="FILBASE Firestore Rules Deployer" --stage=GA --permissions="$RULES_PERMISSIONS"
+gcloud projects add-iam-policy-binding "$PROJECT" \
+  --member="serviceAccount:$ACCOUNT_EMAIL" --role="projects/$PROJECT/roles/$RULES_ROLE"
+```
+
+Si todavía falta la publicación de reglas de `(default)`, créala como administrador durante la configuración inicial. Esa operación requiere `firebaserules.releases.create`. Firebase CLI también intenta crear la publicación si la actualización falla. Ante un error, comprueba primero que exista y que la cuenta pueda actualizarla. [Primera publicación de reglas](https://firebase.google.com/docs/firestore/security/get-started#deploying_rules)
+
+Los permisos `firebaserules.*` de la tabla se conceden sobre el proyecto. El selector de Firebase CLI y `firebase.json` delimitan la operación de este workflow a las reglas de Firestore de `(default)`. El rol personalizado excluye borrado de releases y rulesets, escrituras de índices, acceso a documentos, creación de bases, cambios de Authentication y habilitación de APIs. La comprobación preliminar genérica de Firebase CLI 15.37.0 consulta permisos de índices incluso con `--only firestore:rules`. La CLI registra esa comprobación en modo debug y continúa. La ruta de despliegue selectivo omite las operaciones de índices. Revisa este comportamiento cuando actualices `firebase-tools`. [Comprobación IAM de la CLI](https://github.com/firebase/firebase-tools/blob/v15.37.0/src/requirePermissions.ts) · [Despliegue selectivo](https://firebase.google.com/docs/rules/manage-deploy#deploy_your_updates)
+
 ## Preparar y publicar una versión
 
 1. El propietario elige el siguiente número **MAJOR.MINOR.PATCH**. En una rama, ejecuta `npm version <versión> --no-git-tag-version` con el árbol limpio. Revisa el cambio a `package.json` y `package-lock.json` y envíalo mediante PR. La versión del pie se incorpora durante el build. [Semantic Versioning](https://semver.org/lang/es/)
-2. Tras integrar el PR, identifica el **SHA exacto** aprobado. Sustituye los valores de ejemplo y comprueba el SHA y sus manifiestos. Continúa cuando `git merge-base` devuelva éxito y el tag sea nuevo.
+2. Tras integrar el PR, identifica el **SHA exacto** aprobado. La release ejecuta el workflow de ese commit. Para la primera publicación coordinada, comprueba que el SHA ya incluye el paso de reglas. Sustituye los valores de ejemplo y comprueba el SHA y sus manifiestos. Continúa cuando `git merge-base` devuelva éxito y el tag sea nuevo.
 
    ```sh
    VERSION=0.2.1
@@ -88,11 +120,16 @@ printf 'FIREBASE_DEPLOY_SERVICE_ACCOUNT=%s\n' "$ACCOUNT_EMAIL"
 
 ## Verificar qué commit está en producción
 
-1. En **Actions → Release to Firebase Hosting**, abre la ejecución del tag. El resumen muestra el tag y SHA completo después de que Firebase CLI confirme el despliegue. Si falla la validación, una prueba o la compilación, el job de Hosting se omite. Si el job de Hosting falla o se interrumpe, comprueba el historial de Hosting antes de reintentar.
-2. En **Firebase Console → filbase → Hosting → Historial de versiones**, identifica la versión activa y coteja el tag y SHA con el resumen. El [mensaje de la publicación](https://firebase.google.com/docs/hosting/manage-hosting-resources#add_a_comment_to_a_deploy) incluye también el ID de ejecución e intento de Actions. Abre el sitio, verifica la versión visible y prueba una ruta pública directa. [Sitio de FILBASE](https://filbase.web.app)
+1. En **Actions → Release to Firebase**, abre la ejecución del tag. El resumen del job de despliegue registra tag, SHA completo y resultado de cada paso. Un fallo en validación, pruebas o compilación omite el job. Un fallo en reglas deja el paso de Hosting en `skipped`.
+2. En **Firebase Console → filbase → Firestore Database → Rules**, selecciona `(default)` y coteja las reglas activas con `git show SHA_APROBADO:firestore.rules`. La confirmación de la CLI indica que Firebase aceptó la publicación. Las reglas pueden tardar hasta un minuto para consultas y listeners nuevos y hasta diez minutos para listeners activos. [Propagación de reglas](https://firebase.google.com/docs/firestore/security/get-started#deploying_rules)
+3. En **Firebase Console → filbase → Hosting → Historial de versiones**, identifica la versión activa y coteja el tag y SHA con el resumen. El mensaje de la publicación incluye también el ID de ejecución e intento de Actions. Abre el sitio, verifica la versión visible y prueba una ruta pública directa. [Mensaje de despliegue](https://firebase.google.com/docs/hosting/manage-hosting-resources#add_a_comment_to_a_deploy) · [Sitio de FILBASE](https://filbase.web.app)
+
+Cada release ejecuta el paso de reglas, incluso si el PR solo cambió Hosting. Firebase CLI 15.37.0 compila el archivo, compara nombre y contenido con las reglas activas, reutiliza el ruleset cuando coinciden y vuelve a aplicar su referencia. Esto mantiene el mismo origen para el sitio y sus reglas y corrige cambios manuales que diverjan de Git. Las releases sin cambios de reglas también dependen de la disponibilidad de la API y de los permisos del rol.
 
 ## Reintento y rollback
 
-Para recuperar una ejecución por un fallo transitorio o una configuración corregida, el propietario puede usar **Re-run all jobs** en la ejecución original, hasta 30 días después. El reintento nativo mantiene fijos el SHA y la referencia del evento. El workflow vuelve a validar la release y ejecutar todas las pruebas. Antes de reintentar, revisa el historial activo de Hosting y las releases más recientes para evitar reemplazarlas accidentalmente. Si el código, los manifiestos o el tag publicado requieren una corrección, prepara la siguiente versión. [Reintentar ejecuciones en GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
+Firestore Rules y Hosting se publican por separado. Si la CLI falla o la ejecución se interrumpe, verifica ambos recursos activos en consola antes de actuar. La API pudo aceptar una operación antes de que terminara el paso. Si las reglas nuevas están activas mientras sigue el sitio anterior, sus escrituras pueden fallar. En v1.0.0 afecta a las altas, bajas y ediciones de filamentos que cambian los campos usados para detectar duplicados. Tras publicar Hosting y mientras se propagan las reglas, verifica el acceso y recarga las pestañas administrativas. [Compatibilidad de la nueva revisión de duplicados](FIREBASE.md#integridad-de-las-escrituras)
 
-Para restaurar una versión que ya estuvo operativa, espera a que termine cualquier ejecución de publicación y cancela las pendientes que el propietario haya decidido descartar. En **Firebase Console → filbase → Hosting → Historial de versiones**, localiza la versión anterior gracias a su tag y SHA o al registro histórico de la publicación manual. Abre el menú de esa versión, selecciona **Roll back** y confirma. Verifica la versión activa, la versión visible y las rutas directas pública y administrativa. La operación restaura archivos y configuración de Hosting. Firestore, sus reglas e índices y las cuentas de Authentication quedan intactos. [Rollback de Firebase Hosting](https://firebase.google.com/docs/hosting/manage-hosting-resources#roll_back_to_a_previous_version_of_your_site)
+Para completar una publicación tras un fallo transitorio o una configuración corregida, el propietario puede usar **Re-run all jobs** en la ejecución original hasta 30 días después. El reintento mantiene fijos el SHA y la referencia y repite validación, pruebas y despliegues en el mismo orden. Comprueba primero que sea la release que debe seguir activa. Si se requiere corregir el código, los manifiestos o el tag publicado, prepara la siguiente versión. [Reintentar ejecuciones en GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
+
+Para volver a un par de reglas y sitio conocido como compatible, espera a que termine cualquier publicación activa y coordina una ventana de mantenimiento con el propietario. Consulta el historial de publicaciones para identificar ambos estados anteriores. Si las reglas nuevas están activas, revisa que las reglas anteriores sigan siendo seguras y compatibles con los documentos actuales. Con autorización explícita, y desde un checkout limpio del SHA anterior, ejecuta `npm exec --no -- firebase deploy --only firestore:rules --project filbase --non-interactive` con la CLI instalada para ese commit. También puedes publicar ese archivo en **Firestore Database → Rules** en `(default)`. Si también cambió el sitio, restaura la versión correspondiente mediante **Hosting → Historial de versiones → Roll back**. Revisa ambos estados, espera la propagación y verifica las rutas pública y administrativa. El rollback de Hosting solo restaura archivos y configuración del sitio. Si las reglas anteriores requieren una corrección para seguir siendo compatibles, publica una nueva versión coordinada. [Gestionar versiones de reglas](https://firebase.google.com/docs/rules/manage-deploy) · [Rollback de Firebase Hosting](https://firebase.google.com/docs/hosting/manage-hosting-resources#roll_back_to_a_previous_version_of_your_site)

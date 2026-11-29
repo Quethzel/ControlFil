@@ -1,4 +1,4 @@
-name: Release to Firebase Hosting
+name: Release to Firebase
 
 on:
   release:
@@ -59,7 +59,7 @@ jobs:
         run: npm run build:deploy
 
   deploy:
-    name: Deploy only Firebase Hosting
+    name: Deploy Firestore rules and Hosting
     needs: verify
     if: ${{ github.repository == 'Quethzel/ControlFil' && github.triggering_actor == 'Quethzel' }}
     runs-on: ubuntu-latest
@@ -93,7 +93,12 @@ jobs:
           workload_identity_provider: ${{ vars.FIREBASE_WIF_PROVIDER }}
           service_account: ${{ vars.FIREBASE_DEPLOY_SERVICE_ACCOUNT }}
           create_credentials_file: true
+      - name: Publish the release commit's Firestore rules
+        id: firestore_rules
+        run: npm exec --no -- firebase deploy --only firestore:rules --project filbase --non-interactive
       - name: Publish the release commit to Hosting
+        id: hosting
+        if: ${{ success() && steps.firestore_rules.outcome == 'success' }}
         env:
           PUBLIC_FIREBASE_API_KEY: ${{ vars.PUBLIC_FIREBASE_API_KEY }}
           PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.PUBLIC_FIREBASE_AUTH_DOMAIN }}
@@ -102,5 +107,11 @@ jobs:
         run: |
           npm exec --no -- firebase deploy --only hosting --project filbase --non-interactive \
             --message "$GITHUB_REF_NAME $GITHUB_SHA (Actions $GITHUB_RUN_ID, intento $GITHUB_RUN_ATTEMPT)"
-          printf 'Publicado `%s` (`%s`) en [Firebase Hosting](https://filbase.web.app).\n' \
-            "$GITHUB_REF_NAME" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Record deployment results
+        if: ${{ always() }}
+        env:
+          RULES_RESULT: ${{ steps.firestore_rules.outcome }}
+          HOSTING_RESULT: ${{ steps.hosting.outcome }}
+        run: |
+          printf 'Versión `%s` · SHA `%s`\n\n- Firestore Rules: `%s`\n- [Firebase Hosting](https://filbase.web.app): `%s`\n' \
+            "$GITHUB_REF_NAME" "$GITHUB_SHA" "$RULES_RESULT" "$HOSTING_RESULT" >> "$GITHUB_STEP_SUMMARY"
