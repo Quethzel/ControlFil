@@ -44,6 +44,11 @@ import type {
 	NewFirestoreFilament
 } from './model.js';
 
+vi.mock('firebase/firestore', async (importOriginal) => {
+	const firestore = await importOriginal<typeof import('firebase/firestore')>();
+	return { ...firestore, getDocsFromServer: vi.fn(firestore.getDocsFromServer) };
+});
+
 const fixture = {
 	familyId: 'demo-family',
 	materialId: 'demo-pla',
@@ -577,17 +582,97 @@ describe('administración con reglas activas', () => {
 			})
 		).rejects.toThrow();
 		const second = { ...duplicate, colorName: 'ÁMBAR', externalId: 'ABC', finishId: 'new:Brillo' };
-		await expect(saveFirestoreFilament(db, second)).resolves.toEqual({ duplicate: ['FIL-001'] });
+		const warning = await saveFirestoreFilament(db, second);
+		expect(warning.duplicate).toEqual(['FIL-001']);
 		expect((await getDocsFromServer(collection(db, 'finishes'))).size).toBe(1);
 		await expect(
-			saveFirestoreFilament(db, second, { confirmDuplicate: true })
+			saveFirestoreFilament(db, second, { confirmDuplicate: warning.confirmation })
 		).resolves.toMatchObject({ code: 'FIL-002' });
 		await expect(
 			saveFirestoreFilament(db, { ...duplicate, colorName: 'Azul' }, { code: 'FIL-001' })
 		).resolves.toMatchObject({ code: 'FIL-001' });
-		await expect(saveFirestoreFilament(db, duplicate, { code: 'FIL-001' })).resolves.toEqual({
+		await expect(saveFirestoreFilament(db, duplicate, { code: 'FIL-001' })).resolves.toMatchObject({
 			duplicate: ['FIL-002']
 		});
+	});
+
+	test('solo una de dos ediciones simultáneas guarda un posible duplicado sin confirmar', async () => {
+		const firstTab = admin();
+		const secondTab = admin();
+		await saveFirestoreFilament(firstTab, inlineValues);
+		await saveFirestoreFilament(secondTab, { ...inlineValues, colorName: 'Azul original' });
+		const values = { ...inlineValues, colorName: 'Ámbar', externalId: 'ABC' };
+		const alternate = { ...values, colorName: 'ÁMBAR', externalId: 'abc' };
+		const firestore =
+			await vi.importActual<typeof import('firebase/firestore')>('firebase/firestore');
+		const bothQueriesRead = Promise.withResolvers<void>();
+		const queries = vi.mocked(getDocsFromServer);
+		let reads = 0;
+		// Hold both server snapshots until each tab has checked the family before either can commit.
+		queries.mockImplementation(async (...args) => {
+			const snapshot = await firestore.getDocsFromServer(...args);
+			if (++reads === 2) bothQueriesRead.resolve();
+			await bothQueriesRead.promise;
+			return snapshot;
+		});
+		const edits = Promise.all([
+			saveFirestoreFilament(firstTab, values, { code: 'FIL-001' }),
+			saveFirestoreFilament(secondTab, alternate, { code: 'FIL-002' })
+		]);
+		const results = await edits.finally(() => queries.mockReset());
+		const [saved] = results.filter((result) => result.code);
+		const warningIndex = results.findIndex((result) => result.duplicate);
+		expect(warningIndex).not.toBe(-1);
+		const warning = results[warningIndex];
+		expect(warning.duplicate).toEqual([saved.code]);
+		const [db, pending, code] =
+			warningIndex === 0
+				? ([firstTab, values, 'FIL-001'] as const)
+				: ([secondTab, alternate, 'FIL-002'] as const);
+		const previous = await getFirestoreFilament(db, code);
+		expect(previous?.externalId).toBeNull();
+		await expect(
+			saveFirestoreFilament(db, pending, {
+				code,
+				confirmDuplicate: warning.confirmation
+			})
+		).resolves.toMatchObject({ code });
+		await expect(getFirestoreFilament(db, code)).resolves.toMatchObject({
+			id: previous?.id,
+			createdAt: previous?.createdAt,
+			colorName: pending.colorName,
+			externalId: pending.externalId
+		});
+	});
+
+	test('pide otra confirmación si otra pestaña añade un duplicado a los códigos revisados', async () => {
+		const firstTab = admin();
+		const secondTab = admin();
+		await saveFirestoreFilament(firstTab, inlineValues);
+		await saveFirestoreFilament(firstTab, { ...inlineValues, colorName: 'Azul original' });
+		const options = { code: 'FIL-002' };
+		const warning = await saveFirestoreFilament(firstTab, inlineValues, options);
+		expect(warning.duplicate).toEqual(['FIL-001']);
+		const otherWarning = await saveFirestoreFilament(secondTab, inlineValues);
+		await expect(
+			saveFirestoreFilament(secondTab, inlineValues, {
+				confirmDuplicate: otherWarning.confirmation
+			})
+		).resolves.toMatchObject({ code: 'FIL-003' });
+		const nextWarning = await saveFirestoreFilament(firstTab, inlineValues, {
+			...options,
+			confirmDuplicate: warning.confirmation
+		});
+		expect(nextWarning.duplicate).toEqual(['FIL-001', 'FIL-003']);
+		await expect(getFirestoreFilament(firstTab, 'FIL-002')).resolves.toMatchObject({
+			colorName: 'Azul original'
+		});
+		await expect(
+			saveFirestoreFilament(firstTab, inlineValues, {
+				...options,
+				confirmDuplicate: nextWarning.confirmation
+			})
+		).resolves.toMatchObject(options);
 	});
 
 	test('la carga pública refleja altas, renombres, edición, disponibilidad y bajas en la misma sesión', async () => {
@@ -660,6 +745,43 @@ describe('administración con reglas activas', () => {
 		await assertFails(updateDoc(original, { materialId: 'missing', updatedAt: serverTimestamp() }));
 		await assertFails(deleteDoc(original));
 		expect((await getDocFromServer(counter)).get('lastValue')).toBe(1);
+	});
+
+	test('protege la revisión y exige que avance con el cambio de familia, color o ID externo', async () => {
+		const db = admin();
+		const path = 'filamentDuplicateState/revision';
+		const revision = doc(db, path);
+		await saveFirestoreFilament(db, inlineValues);
+		await assertFails(getDocFromServer(doc(guest(), path)));
+		await assertFails(getDocFromServer(doc(uninvited(), path)));
+		await assertFails(setDoc(doc(uninvited(), path), { version: 2, code: 'FIL-001' }));
+		await assertFails(setDoc(revision, { version: 2, code: 'FIL-001' }));
+		await assertFails(deleteDoc(revision));
+		const filament = doc(db, 'filaments', 'FIL-001');
+		await assertFails(updateDoc(filament, { colorName: 'Otro', updatedAt: serverTimestamp() }));
+		const batch = writeBatch(db);
+		batch.set(revision, { version: 3, code: 'FIL-001' });
+		batch.update(filament, { externalId: 'ABC', updatedAt: serverTimestamp() });
+		await assertFails(batch.commit());
+		await setFirestoreAvailability(db, 'FIL-001', false);
+		await saveFirestoreFilament(db, { ...inlineValues, notes: 'Nota' }, { code: 'FIL-001' });
+		expect((await getDocFromServer(revision)).get('version')).toBe(1);
+		await saveFirestoreFilament(db, { ...inlineValues, externalId: 'ABC' }, { code: 'FIL-001' });
+		expect((await getDocFromServer(revision)).get('version')).toBe(2);
+	});
+
+	test('detecta duplicados de un catálogo existente antes de crear la revisión', async () => {
+		const db = admin();
+		const revision = doc(db, 'filamentDuplicateState', 'revision');
+		await saveFirestoreFilament(db, inlineValues);
+		await withTestFirestore((setup) => deleteDoc(doc(setup, revision.path)));
+		const warning = await saveFirestoreFilament(db, inlineValues);
+		expect(warning.duplicate).toEqual(['FIL-001']);
+		expect((await getDocFromServer(revision)).exists()).toBe(false);
+		await expect(
+			saveFirestoreFilament(db, inlineValues, { confirmDuplicate: warning.confirmation })
+		).resolves.toMatchObject({ code: 'FIL-002' });
+		expect((await getDocFromServer(revision)).data()).toEqual({ version: 1, code: 'FIL-002' });
 	});
 
 	test('bloquea borrar referencias en uso, falsificar usos y eludir nombres canónicos', async () => {

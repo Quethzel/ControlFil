@@ -429,6 +429,7 @@ input:is([type='checkbox'], [type='radio']) {
 	row-gap: 34px;
 }
 .filament-card {
+	align-self: start;
 	text-align: left;
 	padding: 0;
 	display: block;

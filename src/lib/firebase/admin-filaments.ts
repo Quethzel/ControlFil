@@ -31,11 +31,12 @@ const selections = [
 export async function saveFirestoreFilament(
 	db: Firestore,
 	values: FilamentFormValues,
-	options: { code?: string; confirmDuplicate?: boolean } = {}
+	options: { code?: string; confirmDuplicate?: string } = {}
 ) {
 	const fields = formFields.parse(values);
 	const code = options.code === undefined ? undefined : filamentCode.parse(options.code);
 	const counterRef = doc(db, 'counters', 'filament');
+	const revisionRef = doc(db, 'filamentDuplicateState', 'revision');
 	const uuid = globalThis.crypto.randomUUID();
 	const result = await runAdminTransaction(db, async (tx) => {
 		const itemRef = code ? doc(db, 'filaments', code) : undefined;
@@ -68,21 +69,25 @@ export async function saveFirestoreFilament(
 			}
 		}
 		const { familyId, materialId, finishId } = ids;
-		if (!options.confirmDuplicate) {
-			const siblings = await getDocsFromServer(
-				query(collection(db, 'filaments'), where('familyId', '==', familyId))
-			);
-			const color = casefold(fields.colorName);
-			const externalId = casefold(fields.externalId ?? '');
-			const duplicate = siblings.docs
-				.filter(
-					(item) =>
-						item.id !== code &&
-						casefold(item.get('colorName')) === color &&
-						casefold(item.get('externalId') ?? '') === externalId
-				)
-				.map((item) => item.id);
-			if (duplicate.length) return { duplicate } as const;
+		// Read the revision before the query. Firestore verifies it when the transaction commits.
+		const revision = (await tx.get(revisionRef)).get('version') ?? 0;
+		const siblings = await getDocsFromServer(
+			query(collection(db, 'filaments'), where('familyId', '==', familyId))
+		);
+		const color = casefold(fields.colorName);
+		const externalId = casefold(fields.externalId ?? '');
+		const duplicate = siblings.docs
+			.filter(
+				(item) =>
+					item.id !== code &&
+					casefold(item.get('colorName')) === color &&
+					casefold(item.get('externalId') ?? '') === externalId
+			)
+			.map((item) => item.id)
+			.sort();
+		const confirmation = JSON.stringify([code ?? null, familyId, color, externalId, duplicate]);
+		if (duplicate.length && options.confirmDuplicate !== confirmation) {
+			return { duplicate, confirmation } as const;
 		}
 
 		const nextValue = code
@@ -108,6 +113,14 @@ export async function saveFirestoreFilament(
 			notes: fields.notes || null,
 			updatedAt: timestamp
 		};
+		if (
+			!current ||
+			current.familyId !== data.familyId ||
+			current.colorName !== data.colorName ||
+			current.externalId !== data.externalId
+		) {
+			tx.set(revisionRef, { version: revision + 1, code: allocated });
+		}
 		if (code) tx.update(target, data);
 		else {
 			tx.set(target, { ...data, id: uuid, available: true, createdAt: timestamp });
@@ -130,14 +143,17 @@ export async function setFirestoreAvailability(db: Firestore, code: string, avai
 
 export async function deleteFirestoreFilament(db: Firestore, code: string) {
 	const ref = doc(db, 'filaments', filamentCode.parse(code));
+	const revisionRef = doc(db, 'filamentDuplicateState', 'revision');
 	await runAdminTransaction(db, async (tx) => {
 		const snapshot = await tx.get(ref);
 		if (!snapshot.exists()) throw new AdminInputError('El filamento ya no existe.');
+		const revision = (await tx.get(revisionRef)).get('version') ?? 0;
 		const changes = catalogChanges(db, tx);
 		for (const [kind, field] of selections.slice(1)) {
 			changes.change(kind, code, snapshot.get(field));
 		}
 		await changes.write();
+		tx.set(revisionRef, { version: revision + 1, code });
 		tx.delete(ref);
 	});
 	invalidatePublicCatalog(db, 'filaments');
