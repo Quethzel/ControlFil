@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import viteConfig from '../vite.config.js';
 
@@ -46,5 +47,12 @@ it('el desarrollo y el build de emuladores ignoran el destino y las variables de
 	expect(configForMode('firebase-emulator').define?.__FIREBASE_CONFIG__).toBe('null');
 	expect(viteConfig({ command: 'serve', mode: 'development' }).define?.__FIREBASE_CONFIG__).toBe(
 		'null'
+	);
+});
+
+it('propaga el modo de emulador al análisis posterior de SvelteKit', () => {
+	const packageJson = JSON.parse(readFileSync('package.json', 'utf8'));
+	expect(packageJson.scripts['build:emulator']).toBe(
+		'MODE=firebase-emulator vite build --mode firebase-emulator'
 	);
 });
