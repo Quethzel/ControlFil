@@ -97,6 +97,9 @@ export async function saveFirestoreFilament(
 		const allocated = code ?? `FIL-${String(nextValue).padStart(3, '0')}`;
 		const target = itemRef ?? doc(db, 'filaments', allocated);
 		if (!code && (await tx.get(target)).exists()) {
+			// A concurrent allocation may have advanced the counter after the first read.
+			// The SDK aborts and retries the transaction if this read sees a different version.
+			await tx.get(counterRef);
 			throw new AdminInputError(`El código ${allocated} ya existe. Revisa el contador FIL.`);
 		}
 		changes.change('families', allocated, current?.familyId, familyId);

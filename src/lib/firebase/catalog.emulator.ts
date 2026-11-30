@@ -472,11 +472,16 @@ describe('administración con reglas activas', () => {
 
 	test('crea FIL-001, asigna en concurrencia y nunca reutiliza ni desordena códigos', async () => {
 		const db = admin();
-		const results = await Promise.all([
+		// Let all saves finish before the next test can clear Firestore, even if one fails.
+		const settled = await Promise.allSettled([
 			saveFirestoreFilament(db, inlineValues),
 			saveFirestoreFilament(db, { ...inlineValues, colorName: 'Azul' }),
 			saveFirestoreFilament(db, { ...inlineValues, colorName: 'Rojo' })
 		]);
+		const results = settled.map((result) => {
+			if (result.status === 'rejected') throw result.reason;
+			return result.value;
+		});
 		expect(results.map((result) => result.code).toSorted()).toEqual([
 			'FIL-001',
 			'FIL-002',
@@ -524,6 +529,28 @@ describe('administración con reglas activas', () => {
 		).rejects.toThrow('El código FIL-1000 ya existe.');
 		expect((await getDocFromServer(counter)).data()).toEqual(boundary);
 		expect((await getDocsFromServer(collection(db, 'finishes'))).size).toBe(1);
+	});
+
+	test('reintenta el alta si otro cliente ocupa el código después de leer el contador', async () => {
+		const firstTab = admin();
+		const secondTab = admin();
+		const firestore =
+			await vi.importActual<typeof import('firebase/firestore')>('firebase/firestore');
+		const queries = vi.mocked(getDocsFromServer);
+		queries.mockImplementationOnce(async (...args) => {
+			// The first tab has read the counter. Commit the second tab before it reads FIL-001.
+			await expect(saveFirestoreFilament(secondTab, inlineValues)).resolves.toMatchObject({
+				code: 'FIL-001'
+			});
+			return firestore.getDocsFromServer(...args);
+		});
+		try {
+			await expect(
+				saveFirestoreFilament(firstTab, { ...inlineValues, colorName: 'Azul' })
+			).resolves.toMatchObject({ code: 'FIL-002' });
+		} finally {
+			queries.mockReset();
+		}
 	});
 
 	test('edita todas las relaciones, conserva identidad y disponibilidad, y libera referencias antiguas', async () => {
