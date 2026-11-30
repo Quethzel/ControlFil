@@ -11,7 +11,7 @@
     "dev": "vite dev --host 127.0.0.1 --strictPort",
     "build": "vite build",
     "build:deploy": "vite build --mode firebase-deploy",
-    "build:emulator": "vite build --mode firebase-emulator",
+    "build:emulator": "MODE=firebase-emulator vite build --mode firebase-emulator",
     "preview": "vite preview",
     "prepare": "svelte-kit sync",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc --noEmit -p src/service-worker/tsconfig.json",
