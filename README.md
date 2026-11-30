@@ -30,9 +30,9 @@ npm run test:hosting
 
 SvelteKit y TypeScript generan una aplicación estática con `adapter-static`. El navegador usa el SDK web de Firebase para Authentication y Cloud Firestore. Firestore Security Rules autorizan las operaciones y protegen los códigos FIL y las referencias de catálogo. La aplicación se sirve con Firebase Hosting tradicional.
 
-`npm run build` genera `build-firebase/` con las variables públicas de la app web. `npm run build:emulator` genera ese mismo artefacto para `demo-filbase`. Los PR a `main` ejecutan la comprobación de tipos y las pruebas unitarias en GitHub Actions. La publicación de una GitHub Release estable e inmutable ejecuta la validación completa y publica exclusivamente Firebase Hosting.
+`npm run build` genera `build-firebase/` con las variables públicas de la app web. `npm run build:emulator` genera ese mismo artefacto para `demo-filbase`. Los PR a `main` ejecutan la comprobación de tipos y las pruebas unitarias en GitHub Actions. La publicación de una GitHub Release estable e inmutable ejecuta la validación completa y publica las reglas de Firestore antes de Firebase Hosting.
 
-La versión visible se define en `package.json` y se incorpora al compilar. El propietario decide cuándo incrementarla siguiendo SemVer. Consulta la [guía de releases](docs/RELEASES.md) para configurar OIDC, preparar una versión, verificar el commit desplegado y recuperar Hosting.
+La versión visible se define en `package.json` y se incorpora al compilar. El propietario decide cuándo incrementarla siguiendo SemVer. Consulta la [guía de releases](docs/RELEASES.md) para configurar OIDC, preparar una versión, verificar el commit desplegado y recuperar las reglas y Hosting.
 
 En **Cuenta → Apariencia**, la preferencia inicial sigue el sistema. **Claro** y **Oscuro** se guardan en el navegador y se aplican también al catálogo público.
 

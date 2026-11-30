@@ -89,7 +89,7 @@ La [validación funcional del MVP publicado](https://github.com/Quethzel/Control
 
 ## Compilación y despliegue manual
 
-El flujo habitual de publicación de Hosting se inicia con una GitHub Release. Consulta la [guía de releases](RELEASES.md) para configurar Actions y OIDC, rastrear un despliegue y reintentar una ejecución. Los pasos de esta sección sirven para la configuración inicial y operaciones manuales autorizadas.
+El flujo habitual de publicación de reglas de Firestore y Hosting se inicia con una GitHub Release. Consulta la [guía de releases](RELEASES.md) para configurar Actions y OIDC, rastrear un despliegue y reintentar una ejecución. Los pasos de esta sección sirven para la configuración inicial y operaciones manuales autorizadas.
 
 ### Requisitos y configuración de Firebase Console
 
@@ -164,7 +164,7 @@ Las reglas exigen que los cambios pertinentes avancen la revisión en el mismo c
 
 Cada intento de guardar o borrar añade una lectura directa de la revisión. Las altas, las bajas y las ediciones pertinentes añaden una escritura de ese documento. Las reglas de ambas operaciones pueden requerir lecturas dependientes. Cada confirmación vuelve a consultar la familia y los reintentos por contención pueden repetir lecturas. La revisión global puede causar reintentos entre familias. La consulta pública y los cambios de disponibilidad conservan su costo de operaciones. El mecanismo usa Firestore Standard en Spark. [Facturación de Cloud Firestore](https://firebase.google.com/docs/firestore/pricing)
 
-Para una publicación futura, coordina las reglas y Hosting del mismo commit. Publica las reglas primero y recarga las pestañas administrativas tras publicar la web. Durante ese intervalo, las altas, bajas y ediciones pertinentes realizadas desde la versión anterior serán rechazadas. La nueva web requiere las nuevas reglas para leer la revisión. Los filamentos existentes se incluyen en la consulta desde el primer intento y la revisión ausente empieza en cero, así que no se requiere migración de datos.
+El workflow publica las reglas primero y luego Hosting desde el mismo commit. Recarga las pestañas administrativas tras publicar la web. Durante ese intervalo, las altas, bajas y ediciones pertinentes realizadas desde la versión anterior serán rechazadas. La nueva web requiere las nuevas reglas para leer la revisión. Los filamentos existentes se incluyen en la consulta desde el primer intento y la revisión ausente empieza en cero, así que no se requiere migración de datos. [Recuperar una publicación parcial](RELEASES.md#reintento-y-rollback)
 
 ## Código y persistencia
 
