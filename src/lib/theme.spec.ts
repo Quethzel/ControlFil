@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readThemePreference, setThemePreference } from './theme.js';
+import { readThemePreference, resolveTheme, setThemePreference, toggleTheme } from './theme.js';
 
 const template = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
 const bootstrap = template.match(/<script>([\s\S]+?)<\/script>/)?.[1] ?? '';
@@ -44,6 +44,19 @@ describe('theme before hydration', () => {
 });
 
 describe('theme selection', () => {
+	it('resolves and leaves the automatic system preference on the opposite explicit theme', () => {
+		const { root, localStorage } = createBrowser();
+		expect(resolveTheme(root, true)).toBe('dark');
+		expect(toggleTheme(root, true)).toBe('light');
+		expect(localStorage.getItem('filbase-theme')).toBe('light');
+		expect(resolveTheme(root, true)).toBe('light');
+
+		setThemePreference(root, 'auto');
+		expect(resolveTheme(root, false)).toBe('light');
+		expect(toggleTheme(root, false)).toBe('dark');
+		expect(localStorage.getItem('filbase-theme')).toBe('dark');
+	});
+
 	it.each(['light', 'dark'] as const)('applies and persists %s through a reload', (theme) => {
 		const { root, localStorage } = createBrowser();
 		setThemePreference(root, theme);

@@ -379,17 +379,22 @@
 	bind:this={dialog}
 	class="quick-detail"
 	aria-label="Vista rápida del filamento"
+	onclick={(event) => {
+		if (event.target === dialog) closeDetail();
+	}}
 	onclose={() => (selected = null)}
 >
-	{#if selected}<div class="detail-topbar">
-			<span>Vista rápida</span><button
-				class="icon-button"
-				aria-label="Cerrar vista rápida"
-				onclick={closeDetail}><X size={21} /></button
+	{#if selected}<div class="quick-detail-panel">
+			<div class="detail-topbar">
+				<span>Vista rápida</span><button
+					class="icon-button"
+					aria-label="Cerrar vista rápida"
+					onclick={closeDetail}><X size={21} /></button
+				>
+			</div>
+			<FilamentDetails item={selected} /><a
+				class="outline-button quick-link"
+				href={detailHref(selected.code)}>Ver ficha completa<ArrowUpRight size={17} /></a
 			>
-		</div>
-		<FilamentDetails item={selected} /><a
-			class="outline-button quick-link"
-			href={detailHref(selected.code)}>Ver ficha completa<ArrowUpRight size={17} /></a
-		>{/if}
+		</div>{/if}
 </dialog>
