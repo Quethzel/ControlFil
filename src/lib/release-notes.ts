@@ -6,9 +6,9 @@ export type ReleaseNote = {
 };
 
 export const releaseNotes: Readonly<Record<string, ReleaseNote>> = {
-	'1.0.2': {
-		version: '1.0.2',
-		publishedOn: '2026-11-30',
+	'1.1.0': {
+		version: '1.1.0',
+		publishedOn: '2026-12-01',
 		summary: 'Primera actualización funcional posterior a la publicación estable de FILBASE.',
 		changes: [
 			'Navigation de cuenta simplificada, mostrando nombre y primer apellido.',
