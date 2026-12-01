@@ -136,7 +136,6 @@ h3 {
 .app-header {
 	flex-shrink: 0;
 	height: 76px;
-	border-bottom: 1px solid var(--border);
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -215,11 +214,14 @@ h3 {
 	flex: 0 0 44px;
 	min-height: 44px;
 	padding: 0;
+	border-color: transparent;
+}
+.outline-button.search-tool:hover {
+	background: var(--soft);
 }
 .search-tool.active {
 	color: var(--accent);
 	background: var(--selected);
-	border-color: var(--accent);
 }
 .search-tool.active::after {
 	content: '';
@@ -548,14 +550,27 @@ input:is([type='checkbox'], [type='radio']) {
 }
 .app-footer {
 	flex-shrink: 0;
-	border-top: 1px solid var(--border);
 	padding: 22px 0 28px;
 	margin-top: 20px;
 	color: var(--muted);
 	font-size: 12px;
 	display: flex;
-	justify-content: space-between;
-	gap: 20px;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+}
+.footer-info {
+	display: inline-grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	margin-block: -12px;
+	border-radius: 50%;
+	color: var(--muted);
+}
+.footer-info:hover {
+	color: var(--text);
+	background: var(--soft);
 }
 dialog {
 	color: var(--text);
@@ -573,6 +588,9 @@ dialog.quick-detail {
 	padding: 0;
 	overflow-y: auto;
 	box-shadow: -10px 0 50px var(--shadow);
+}
+.quick-detail-panel {
+	min-height: 100%;
 }
 dialog::backdrop {
 	background: var(--overlay);
