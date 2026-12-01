@@ -30,6 +30,8 @@ Estas reglas orientan el trabajo en el repositorio. Consulta el Issue asignado y
 
 ## Comprobaciones antes de entregar
 
-- Ejecuta `npm run check` y `npm test`. Para compilación y rutas directas usa `npm run build:emulator` y `npm run test:hosting`. Ejecuta `npm run test:firebase` para validar acceso, persistencia y reglas.
+- Aplica validación proporcional al riesgo. Por defecto ejecuta `npm run check` y `npm test`; son la base para cambios de código y no es necesario lanzar todas las suites en cada ajuste.
+- Añade `npm run test:firebase` cuando el cambio alcance Firestore Security Rules, Authentication, acceso, persistencia, transacciones, integridad de datos o configuración de Firebase. Añade `npm run build:emulator` y `npm run test:hosting` cuando alcance compilación estática, rutas directas, rewrites o headers de Hosting, service worker, PWA o configuración de build. Ejecuta la regresión de navegador y las comprobaciones responsive cuando cambien flujos o comportamiento visible. Usa el build de producción cuando se modifiquen su configuración, el proceso de release o el despliegue y existan las variables necesarias.
+- Cumple siempre las suites adicionales exigidas por el Issue o sus criterios de aceptación. Los workflows de release conservan la validación completa antes de publicar; esta política no autoriza a eliminar, desactivar ni reducir cobertura existente.
 - Añade regresiones según el cambio, incluidas operaciones rechazadas y rollback cuando aplique. En UI verifica responsive y los estados de carga, vacío y error.
-- Reporta los comandos, los resultados y los límites de la validación. Deja los requisitos funcionales en el Issue y el estado de trabajo en GitHub Project.
+- Reporta los comandos, los resultados, las suites adicionales aplicadas o no aplicables y los límites de la validación. Deja los requisitos funcionales en el Issue y el estado de trabajo en GitHub Project.
