@@ -17,14 +17,21 @@ Para servir el build estático con el emulador de Hosting, detén los emuladores
 
 ## Pruebas
 
+La validación habitual y proporcional al riesgo comienza con:
+
 ```sh
 MODE=firebase-emulator npm run check
 npm test
+```
+
+Ejecuta suites adicionales cuando el alcance lo requiera:
+
+```sh
 npm run test:firebase
 npm run test:hosting
 ```
 
-`MODE=firebase-emulator` permite que SvelteKit genere tipos sin configuración de producción. Las pruebas de Firebase ejecutan las reglas, el acceso y la administración contra Emulator Suite. Las pruebas de Hosting comprueban rutas directas, recursos estáticos y PWA. Libera los puertos locales antes de ejecutar estas suites. Consulta [Firebase y Emulator Suite](docs/FIREBASE.md#ejecutar-las-pruebas) para más detalles.
+`MODE=firebase-emulator` permite ejecutar la comprobación en un checkout limpio sin variables de producción; el comando validado sigue siendo `npm run check`. Las pruebas de Firebase corresponden a cambios en reglas, acceso, persistencia, transacciones o integridad de datos. Las de Hosting corresponden a compilación estática, rutas directas, rewrites, recursos y PWA. Los criterios de aceptación de un Issue pueden exigir suites adicionales; las releases ejecutan la validación completa antes de publicar. Libera los puertos locales antes de usar Emulator Suite. Consulta [Firebase y Emulator Suite](docs/FIREBASE.md#ejecutar-las-pruebas) y [AGENTS.md](AGENTS.md#comprobaciones-antes-de-entregar) para más detalles.
 
 ## Arquitectura y publicación
 

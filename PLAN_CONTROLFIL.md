@@ -1,6 +1,6 @@
 # FILBASE — Roadmap y backlog
 
-**Actualizado:** 28 de noviembre de 2026.  
+**Actualizado:** 1 de diciembre de 2026.
 **Fuente de verdad para estados:** [GitHub Project](https://github.com/users/Quethzel/projects/2) y [GitHub Issues](https://github.com/Quethzel/ControlFil/issues). Este documento expresa el rumbo aprobado; los estados de la tabla son una instantánea y no reemplazan el tablero.
 
 ## Visión y alcance
@@ -41,22 +41,30 @@ No se han establecido fechas de entrega. Los hitos originales describen el desar
 | Administración | CRUD protegido, validaciones, reservas de nombres y secuencia FIL | **Done — CF-29** |
 | Publicación web | Firebase Hosting, enlaces directos, HTTPS y PWA | **Done — CF-30** |
 | Validación del MVP | Pruebas reales de acceso, seguridad, CRUD, diseño adaptable y PWA | **Done — CF-31** |
-| Simplificación técnica | Retirar implementación heredada y documentación de arquitectura obsoleta | **In Progress — CF-32** |
-| Línea física | Verificar tablilla y etiqueta asociadas al catálogo | **Backlog — CF-19 y CF-20** |
+| Simplificación técnica | Retirar implementación heredada y documentación de arquitectura obsoleta | **Done — CF-32** |
+| Entrega automatizada | CI en PR, releases inmutables y publicación coordinada de reglas y Hosting | **Done — CF-33** |
+| Refinamientos del producto | Inicio en catálogo, controles responsive, navegación y cuenta Google | **Done — CF-34 a CF-37** |
+| Refinamiento UI/UX | Cabecera, footer, tema, modal de información y vista rápida | **Issue abierto — CF-40** |
+| Recuperación de datos | Diseñar exportación y restauración recuperable de Firestore | **Issue abierto — CF-38** |
+| Etiquetas desde FILBASE | Evaluar generación de etiquetas físicas sin doble captura | **Issue abierto — CF-39** |
+| Línea física | Verificar tablilla y etiqueta asociadas al catálogo | **Issues abiertos — CF-19 y CF-20** |
 
 **MVP de software validado:** la aplicación se desplegó en Firebase, se probó como invitado y administrador, se comprobó una cuenta Google no autorizada, la revocación y restauración de permisos, el CRUD, la secuencia de códigos, filtros y ordenamientos, Dark Mode, diseño adaptable y la PWA en iPhone y Chrome en incógnito. Registro de aceptación: [CF-31](https://github.com/Quethzel/ControlFil/issues/37).
 
-## Trabajo actual: CF-32
+## Trabajo abierto
 
-[CF-32 — Retirar implementación heredada](https://github.com/Quethzel/ControlFil/issues/38) es la siguiente tarea de ingeniería:
+Al corte de este documento, GitHub Issues conserva los siguientes frentes abiertos. El estado operativo de cada uno —Backlog, Ready o In Progress— se consulta en el Project; un Issue abierto no implica por sí solo que esté en ejecución.
 
-1. Eliminar código, adaptadores, dependencias, scripts, migraciones y autenticación que ya no utilice la aplicación Firebase.
-2. Revisar documentación y archivos de orientación del repositorio para que describan exclusivamente la arquitectura vigente.
-3. Preservar lógica de negocio, UI/UX, reglas de seguridad, pruebas y compilación estática.
-4. Validar el proyecto con pruebas y build y presentar un PR independiente hacia `main`.
-5. No modificar sistemas desplegados fuera de Firebase ni borrar datos de la instalación histórica.
+- [CF-40 — Refinar cabecera, footer e interacciones del catálogo](https://github.com/Quethzel/ControlFil/issues/68): mejora visual y accesible sin cambiar Firebase, reglas, autenticación, infraestructura ni despliegue.
+- [CF-38 — Diseñar exportación y restauración recuperable](https://github.com/Quethzel/ControlFil/issues/52): definir formato, integridad, seguridad y restauración verificable antes de implementar.
+- [CF-39 — Evaluar generación de etiquetas físicas](https://github.com/Quethzel/ControlFil/issues/53): comparar el flujo actual con una posible generación PDF o SVG, sin decisión de implementación.
+- [CF-19 — Tablilla de muestra](https://github.com/Quethzel/ControlFil/issues/19) y [CF-20 — Etiqueta física](https://github.com/Quethzel/ControlFil/issues/20): completar la verificación de la línea física.
 
-**Fuera de alcance de CF-32:** migrar datos históricos, reiniciar datos de prueba de Firestore, crear funcionalidades, añadir respaldos o automatizar el despliegue. El reinicio excepcional de los datos de prueba queda **pospuesto** por decisión del propietario y requiere un procedimiento separado y explícito.
+## Entregas recientes completadas
+
+- [CF-32](https://github.com/Quethzel/ControlFil/issues/38) retiró SQLite, Drizzle, la autenticación local y la operación heredada del árbol vigente. Ese material permanece únicamente en el historial de Git.
+- [CF-33](https://github.com/Quethzel/ControlFil/issues/47) incorporó CI para Pull Requests y releases inmutables con validación completa, OIDC y publicación ordenada de Firestore Security Rules y Hosting. FILBASE alcanzó la serie estable 1.0.x.
+- [CF-34 a CF-37](https://github.com/Quethzel/ControlFil/issues/48) consolidaron el catálogo como inicio, refinaron sus controles y navegación e incorporaron el menú de perfil y la pantalla de cuenta Google.
 
 ## Backlog físico independiente
 
@@ -80,9 +88,12 @@ La implementación inicial permitió validar modelo de datos, numeración, inter
 | Configuración de red histórica completada | CF-23 |
 | Apariencia y versionamiento completados | CF-25 |
 | Arquitectura y despliegue Firebase completados | CF-26 a CF-31 |
+| Simplificación de la implementación heredada completada | CF-32 |
+| CI, releases y despliegue coordinado completados | CF-33 |
+| Refinamientos de catálogo, navegación y cuenta completados | CF-34 a CF-37 |
 | Objetivos sustituidos por Firebase y cerrados como **Not planned** | CF-17, CF-18, CF-21, CF-22, CF-24 |
+| Pendientes posteriores a 1.0.x conservados | CF-38, CF-39, CF-40 |
 | Pendientes físicos conservados | CF-19, CF-20 |
-| Simplificación técnica activa | CF-32 |
 
 Los números `CF-##` y los números `#` de GitHub son distintos debido a Pull Requests y otras entradas intermedias.
 
@@ -99,5 +110,13 @@ Los números `CF-##` y los números `#` de GitHub son distintos debido a Pull Re
 - [CF-30 / #36 — Hosting y PWA](https://github.com/Quethzel/ControlFil/issues/36)
 - [CF-31 / #37 — Validación MVP](https://github.com/Quethzel/ControlFil/issues/37)
 - [CF-32 / #38 — Simplificación técnica](https://github.com/Quethzel/ControlFil/issues/38)
+- [CF-33 / #47 — CI, releases y despliegue](https://github.com/Quethzel/ControlFil/issues/47)
+- [CF-34 / #48 — Identidad FILBASE e inicio](https://github.com/Quethzel/ControlFil/issues/48)
+- [CF-35 / #49 — Controles del catálogo](https://github.com/Quethzel/ControlFil/issues/49)
+- [CF-36 / #50 — Navegación tras guardar](https://github.com/Quethzel/ControlFil/issues/50)
+- [CF-37 / #51 — Perfil y cuenta Google](https://github.com/Quethzel/ControlFil/issues/51)
+- [CF-38 / #52 — Recuperación de datos Firestore](https://github.com/Quethzel/ControlFil/issues/52)
+- [CF-39 / #53 — Etiquetas físicas desde FILBASE](https://github.com/Quethzel/ControlFil/issues/53)
+- [CF-40 / #68 — Refinamiento UI/UX](https://github.com/Quethzel/ControlFil/issues/68)
 
 Para futuras ampliaciones, revisar Issues abiertos y cerrados antes de crear uno nuevo. No reactivar tareas canceladas sin una decisión explícita que justifique el cambio.
