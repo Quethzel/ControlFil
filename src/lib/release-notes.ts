@@ -9,12 +9,15 @@ export const releaseNotes: Readonly<Record<string, ReleaseNote>> = {
 	'1.0.2': {
 		version: '1.0.2',
 		publishedOn: '2026-11-30',
-		summary:
-			'Versión de mantenimiento que corrige un problema de compilación detectado durante la publicación automatizada.',
+		summary: 'Primera actualización funcional posterior a la publicación estable de FILBASE.',
 		changes: [
-			'Corrige el modo de Firebase Emulator durante el postbuild de SvelteKit.',
-			'Mejora la compatibilidad del build con el entorno limpio de GitHub Actions.',
-			'Conserva las validaciones estrictas del build de producción y no cambia la interfaz ni el catálogo.'
+			'Navigation de cuenta simplificada, mostrando nombre y primer apellido.',
+			'Acceso de invitados representado únicamente mediante el icono de cuenta.',
+			'Nuevo control de tema claro/oscuro directamente en la cabecera, disponible sin iniciar sesión.',
+			'Footer minimalista con información de versión.',
+			'Nueva ventana de información con secciones About y Release notes.',
+			'La vista rápida de filamentos ahora se cierra al pulsar fuera del panel.',
+			'Interfaz más limpia mediante la eliminación de bordes en cabecera, footer y controles de búsqueda.'
 		]
 	}
 };
