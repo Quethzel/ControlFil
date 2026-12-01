@@ -3,6 +3,7 @@
 	import { ChevronDown, UserRound } from '@lucide/svelte';
 	import type { User } from 'firebase/auth';
 	import { tick } from 'svelte';
+	import { accountNavigationName } from '#lib/account.js';
 
 	let {
 		user,
@@ -14,7 +15,7 @@
 		signOut: () => Promise<void>;
 	} = $props();
 	const menuId = $props.id();
-	const name = $derived(user?.displayName?.trim() || 'Cuenta');
+	const name = $derived(accountNavigationName(user?.displayName));
 	const photoURL = $derived(user?.photoURL);
 	let failedPhoto = $state<string>();
 	let open = $state(false);
@@ -96,9 +97,14 @@
 			</li>
 		</ul>
 	{:else}
-		<a bind:this={visitorLink} class="account-trigger" href="/acceso">
+		<a
+			bind:this={visitorLink}
+			class="account-trigger"
+			href="/acceso"
+			aria-label="Cuenta"
+			title="Cuenta"
+		>
 			{@render avatar()}
-			Cuenta
 		</a>
 	{/if}
 </div>

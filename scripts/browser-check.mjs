@@ -65,6 +65,8 @@ try {
 	const search = page.getByRole('searchbox', { name: 'Buscar filamentos' });
 	const filters = button('Filtros');
 	const colorSearch = button('Buscar por color');
+	const appInfo = button('Información de FILBASE');
+	const themeToggle = page.locator('.theme-toggle');
 	const gridView = button('Ver cuadrícula');
 	const tableView = button('Ver tabla');
 	const sort = page.getByRole('combobox', { name: 'Ordenar filamentos' });
@@ -90,6 +92,12 @@ try {
 	assert.equal(await button('Continuar con Google').count(), 0);
 	assert.equal(await addFilament.count(), 0);
 	assert.equal(await link('Cuenta').getAttribute('href'), '/acceso');
+	assert.equal((await link('Cuenta').textContent()).trim(), '');
+	assert.equal(await link('Cuenta').getAttribute('title'), 'Cuenta');
+	assert.equal(
+		await page.locator('.app-header').evaluate((el) => getComputedStyle(el).borderBottomWidth),
+		'0px'
+	);
 	assert.equal(await catalog.getByRole('heading', { name: 'Catálogo', level: 1 }).count(), 1);
 	assert.equal(
 		await heading('Catálogo').evaluate((el) => getComputedStyle(el).clip),
@@ -102,6 +110,43 @@ try {
 			parseFloat(getComputedStyle(el).letterSpacing) / parseFloat(getComputedStyle(el).fontSize)
 	);
 	assert.ok(spacing >= 0.1 && spacing <= 0.14);
+	await button('Cambiar a tema oscuro').click();
+	await button('Cambiar a tema claro').waitFor();
+	assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+	assert.equal(await page.evaluate(() => localStorage.getItem('filbase-theme')), 'dark');
+	await page.evaluate(() => {
+		localStorage.removeItem('filbase-theme');
+		delete document.documentElement.dataset.theme;
+	});
+	await page.reload();
+	await button('Cambiar a tema oscuro').waitFor();
+	assert.match(
+		(await page.locator('.app-footer').textContent()).trim(),
+		/^FILBASE • v1\.0\.2 \| \d{4}$/
+	);
+	assert.equal(
+		await page.locator('.app-footer').evaluate((el) => getComputedStyle(el).borderTopWidth),
+		'0px'
+	);
+	await appInfo.click();
+	const infoDialog = page.getByRole('dialog', { name: 'Información de FILBASE' });
+	await infoDialog.waitFor();
+	assert.equal(
+		await infoDialog.getByRole('tab', { name: 'About' }).getAttribute('aria-selected'),
+		'true'
+	);
+	await infoDialog.getByRole('button', { name: 'Cerrar información' }).click();
+	await infoDialog.waitFor({ state: 'hidden' });
+	await appInfo.click();
+	await infoDialog.getByRole('tab', { name: 'Release notes' }).click();
+	await infoDialog.getByRole('heading', { name: 'Versión v1.0.2' }).waitFor();
+	await infoDialog.getByText('30 de noviembre de 2026', { exact: true }).waitFor();
+	await screenshot('informacion-release-notes');
+	await page.keyboard.press('Escape');
+	await infoDialog.waitFor({ state: 'hidden' });
+	await appInfo.click();
+	await page.mouse.click(2, 2);
+	await infoDialog.waitFor({ state: 'hidden' });
 	await screenshot('inicio-claro');
 	await link('Cuenta').click();
 	await button('Continuar con Google').waitFor();
@@ -109,9 +154,10 @@ try {
 	assert.equal(await page.title(), 'FILBASE');
 
 	const email = 'cf37-browser@example.test';
-	const displayName = 'Administradora ' + 'Nombremuylargo'.repeat(8);
+	const displayName = 'Juan Carlos Pérez García';
+	const navigationName = 'Juan Pérez';
 	const avatarURL = origin + '/icons/filbase-192.png?perfil=cf37';
-	const profile = button(displayName);
+	const profile = button(navigationName);
 	const options = page.locator('.account-options');
 	async function signIn({
 		newAccount = false,
@@ -207,7 +253,7 @@ try {
 	await profile.press('Enter');
 	await page.keyboard.press('Shift+Tab');
 	await options.waitFor({ state: 'hidden' });
-	assert.ok(await wordmark.evaluate((el) => el === document.activeElement));
+	assert.ok(await themeToggle.evaluate((el) => el === document.activeElement));
 
 	await page.route(avatarURL, (route) =>
 		route.fulfill({ contentType: 'image/png', body: 'imagen ficticia inválida' })
@@ -247,6 +293,13 @@ try {
 		await page.reload();
 		assert.equal(await enabledTheme.inputValue(), value);
 		assert.equal(await page.locator('html').getAttribute('data-theme'), attribute);
+		const resolved =
+			value === 'auto'
+				? (await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches))
+					? 'dark'
+					: 'light'
+				: value;
+		await button(resolved === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro').waitFor();
 	}
 
 	await page.emulateMedia({ colorScheme: 'dark' });
@@ -471,7 +524,11 @@ try {
 	await button('Ver Salvia editada, FIL-001').click();
 	const quickView = page.getByRole('dialog');
 	await quickView.getByRole('button', { name: 'Copiar HEX' }).click();
+	await quickView.waitFor();
 	assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '#A5B9AC');
+	await page.mouse.click(20, 450);
+	await quickView.waitFor({ state: 'hidden' });
+	await button('Ver Salvia editada, FIL-001').click();
 	await quickView.getByRole('link', { name: 'Ver ficha completa' }).click();
 	await page.getByRole('heading', { name: 'Salvia editada', exact: true, level: 1 }).waitFor();
 	await page
@@ -494,6 +551,12 @@ try {
 		assert.equal(await control.getAttribute('title'), label);
 		const rect = await control.boundingBox();
 		assert.ok(rect.width >= 44 && rect.height >= 44, label);
+	}
+	for (const control of [filters, colorSearch]) {
+		assert.equal(
+			await control.evaluate((el) => getComputedStyle(el).borderTopColor),
+			'rgba(0, 0, 0, 0)'
+		);
 	}
 	const toolbarX = await Promise.all(
 		[filters, colorSearch, search].map(async (control) => (await control.boundingBox()).x)
@@ -567,6 +630,9 @@ try {
 	await button('Mostrar todos los filamentos').click();
 	await count(2);
 
+	await page.setViewportSize({ width: 768, height: 900 });
+	assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+	await screenshot('catalogo-768');
 	const mobileEmulation = await context.newCDPSession(page);
 	for (const width of [320, 390]) {
 		await page.setViewportSize({ width, height: 844 });
@@ -605,6 +671,13 @@ try {
 		await viewSelected('Ver cuadrícula');
 	}
 	await screenshot('inicio-movil-oscuro');
+	await appInfo.tap();
+	const mobileInfo = await infoDialog.boundingBox();
+	assert.ok(mobileInfo.x >= 12 && mobileInfo.x + mobileInfo.width <= 378);
+	assert.ok(mobileInfo.y >= 12 && mobileInfo.y + mobileInfo.height <= 832);
+	await screenshot('informacion-movil');
+	await infoDialog.getByRole('button', { name: 'Cerrar información' }).tap();
+	await infoDialog.waitFor({ state: 'hidden' });
 	await addFilament.tap();
 	await page.waitForURL((url) => url.pathname === '/admin/filamentos/nuevo');
 	await mobileEmulation.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
@@ -711,7 +784,7 @@ try {
 	await button('Continuar con Google').waitFor();
 	assert.equal(await page.getByRole('alert').count(), 0);
 
-	const noPhoto = 'Administradora sin foto';
+	const noPhoto = 'Ada Lovelace';
 	const { localId: noPhotoUid } = await signIn({
 		newAccount: true,
 		accountEmail: 'cf37-sin-foto@example.test',

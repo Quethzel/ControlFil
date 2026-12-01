@@ -1,11 +1,26 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { readThemePreference, setThemePreference, type ThemePreference } from '#lib/theme.js';
+	import {
+		readThemePreference,
+		setThemePreference,
+		THEME_CHANGE_EVENT,
+		type ThemePreference
+	} from '#lib/theme.js';
 
 	let preference = $state<ThemePreference>();
 
 	onMount(() => {
-		preference = readThemePreference(document.documentElement);
+		const update = () => (preference = readThemePreference(document.documentElement));
+		const updateFromStorage = (event: StorageEvent) => {
+			if (event.key === 'filbase-theme') update();
+		};
+		update();
+		window.addEventListener(THEME_CHANGE_EVENT, update);
+		window.addEventListener('storage', updateFromStorage);
+		return () => {
+			window.removeEventListener(THEME_CHANGE_EVENT, update);
+			window.removeEventListener('storage', updateFromStorage);
+		};
 	});
 </script>
 
