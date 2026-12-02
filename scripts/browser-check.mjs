@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import config from '../firebase.json' with { type: 'json' };
+import appPackage from '../package.json' with { type: 'json' };
 
 const project = 'demo-filbase';
 const { auth, firestore, hosting } = config.emulators;
@@ -120,28 +121,33 @@ try {
 	});
 	await page.reload();
 	await button('Cambiar a tema oscuro').waitFor();
-	assert.match(
+	assert.equal(
 		(await page.locator('.app-footer').textContent()).trim(),
-		/^FILBASE • v1\.0\.2 \| \d{4}$/
+		`FILBASE • v${appPackage.version} | ${new Date().getFullYear()}`
 	);
 	assert.equal(
 		await page.locator('.app-footer').evaluate((el) => getComputedStyle(el).borderTopWidth),
 		'0px'
 	);
-	await appInfo.click();
+	await appInfo.press('Enter');
 	const infoDialog = page.getByRole('dialog', { name: 'Información de FILBASE' });
+	const closeInfo = infoDialog.getByRole('button', { name: 'Cerrar información' });
+	const repository = infoDialog.getByRole('link', { name: 'Repositorio en GitHub' });
 	await infoDialog.waitFor();
-	assert.equal(
-		await infoDialog.getByRole('tab', { name: 'About' }).getAttribute('aria-selected'),
-		'true'
-	);
-	await infoDialog.getByRole('button', { name: 'Cerrar información' }).click();
+	await infoDialog.getByText('FILBASE', { exact: true }).waitFor();
+	await infoDialog
+		.getByText(
+			'Catálogo digital para organizar y consultar filamentos y muestras físicas de impresión 3D.'
+		)
+		.waitFor();
+	assert.equal(await repository.getAttribute('href'), 'https://github.com/Quethzel/ControlFil');
+	assert.equal(await infoDialog.getByRole('tablist').count(), 0);
+	assert.equal(await closeInfo.evaluate((el) => el === document.activeElement), true);
+	await screenshot('informacion');
+	await closeInfo.click();
 	await infoDialog.waitFor({ state: 'hidden' });
+	assert.equal(await appInfo.evaluate((el) => el === document.activeElement), true);
 	await appInfo.click();
-	await infoDialog.getByRole('tab', { name: 'Release notes' }).click();
-	await infoDialog.getByRole('heading', { name: 'Versión v1.0.2' }).waitFor();
-	await infoDialog.getByText('30 de noviembre de 2026', { exact: true }).waitFor();
-	await screenshot('informacion-release-notes');
 	await page.keyboard.press('Escape');
 	await infoDialog.waitFor({ state: 'hidden' });
 	await appInfo.click();
@@ -676,7 +682,7 @@ try {
 	assert.ok(mobileInfo.x >= 12 && mobileInfo.x + mobileInfo.width <= 378);
 	assert.ok(mobileInfo.y >= 12 && mobileInfo.y + mobileInfo.height <= 832);
 	await screenshot('informacion-movil');
-	await infoDialog.getByRole('button', { name: 'Cerrar información' }).tap();
+	await closeInfo.tap();
 	await infoDialog.waitFor({ state: 'hidden' });
 	await addFilament.tap();
 	await page.waitForURL((url) => url.pathname === '/admin/filamentos/nuevo');
