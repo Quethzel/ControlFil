@@ -24,3 +24,13 @@ it.each([{ colorName: ' ' }, { hexColor: '#ABCD' }, { hexColor: '#FFFFFFFF' }, {
 		expect(firestoreFilamentInput.safeParse({ ...input, ...fields }).success).toBe(false);
 	}
 );
+
+it.each([
+	{ path: 'colorName', value: '   ', message: 'Escribe el nombre comercial del color.' },
+	{ path: 'colorName', value: 'A'.repeat(201), message: 'Usa un nombre de hasta 200 caracteres.' },
+	{ path: 'externalId', value: 'A'.repeat(201), message: 'Usa un código de hasta 200 caracteres.' },
+	{ path: 'notes', value: 'A'.repeat(10001), message: 'Usa notas de hasta 10 000 caracteres.' }
+])('explica en español el error de $path: $message', ({ path, value, message }) => {
+	const result = firestoreFilamentInput.safeParse({ ...input, [path]: value });
+	expect(result.error?.issues).toEqual([expect.objectContaining({ path: [path], message })]);
+});
