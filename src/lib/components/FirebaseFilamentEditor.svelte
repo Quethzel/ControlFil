@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { z } from 'zod';
 	import type { FilamentFeedback, FilamentFormValues } from '#lib/catalog/admin.js';
+	import { catalogBackHref, withCatalogReturnTo } from '#lib/catalog/navigation.js';
 	import { adminError } from '#lib/firebase/admin-feedback.js';
 	import { saveFirestoreFilament } from '#lib/firebase/admin-filaments.js';
 	import { getFirebaseClient } from '#lib/firebase/client.js';
@@ -10,12 +11,8 @@
 	import FilamentForm from './FilamentForm.svelte';
 
 	let { code }: { code?: string } = $props();
-	const catalogHref = '/';
-	const returnTo = $derived(page.url.searchParams.get('returnTo'));
-	const back = $derived(returnTo?.startsWith(catalogHref + '?') ? returnTo : catalogHref);
-	const detailHref = $derived(
-		code ? `/filamentos/${code}?returnTo=${encodeURIComponent(back)}` : undefined
-	);
+	const back = $derived(catalogBackHref(page.url.searchParams.get('returnTo')));
+	const detailHref = $derived(code ? withCatalogReturnTo(`/filamentos/${code}`, back) : undefined);
 	let form = $state<FilamentFeedback | null>(null);
 	let request = $state<ReturnType<typeof load>>();
 

@@ -6,6 +6,7 @@
 	import FilamentBreadcrumbs from '#lib/components/FilamentBreadcrumbs.svelte';
 	import FilamentDetails from '#lib/components/FilamentDetails.svelte';
 	import SavedToast from '#lib/components/SavedToast.svelte';
+	import { catalogBackHref, withCatalogReturnTo } from '#lib/catalog/navigation.js';
 	import { adminError } from '#lib/firebase/admin-feedback.js';
 	import {
 		deleteFirestoreFilament,
@@ -17,9 +18,7 @@
 
 	let { params }: { params: { code: string } } = $props();
 	const access = getAccessContext();
-	const catalogHref = '/';
-	const returnTo = $derived(page.url.searchParams.get('returnTo'));
-	const back = $derived(returnTo?.startsWith(catalogHref + '?') ? returnTo : catalogHref);
+	const back = $derived(catalogBackHref(page.url.searchParams.get('returnTo')));
 	let request = $state<ReturnType<typeof getPublicFilament>>();
 	let toast = $state('');
 	let deleteDialog = $state<HTMLDialogElement>();
@@ -88,8 +87,7 @@
 							<div class="detail-actions">
 								<a
 									class="primary"
-									href={`/admin/filamentos/${item.code}?returnTo=${encodeURIComponent(back)}`}
-									>Editar</a
+									href={withCatalogReturnTo(`/admin/filamentos/${item.code}`, back)}>Editar</a
 								>
 								<button
 									type="button"
