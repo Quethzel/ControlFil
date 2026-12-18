@@ -16,6 +16,7 @@
 		ArrowUpRight
 	} from '@lucide/svelte';
 	import FilamentDetails from '#lib/components/FilamentDetails.svelte';
+	import { withCatalogReturnTo } from '#lib/catalog/navigation.js';
 	import type { CatalogOptions, CatalogPage, CatalogQuery, Filament } from '#lib/catalog/search.js';
 
 	let {
@@ -133,11 +134,10 @@
 		dialog.close();
 		selected = null;
 	}
-	const returnTo = $derived(encodeURIComponent(page.url.pathname + page.url.search));
-	const detailHref = (code: string) => `/filamentos/${code}?returnTo=${returnTo}`;
-	const createHref = $derived(
-		page.url.search ? `${newFilamentHref}?returnTo=${returnTo}` : newFilamentHref
-	);
+	const currentCatalog = $derived(page.url.pathname + page.url.search);
+	const detailHref = (code: string) =>
+		withCatalogReturnTo(`/filamentos/${code}`, currentCatalog, catalogHref);
+	const createHref = $derived(withCatalogReturnTo(newFilamentHref, currentCatalog, catalogHref));
 </script>
 
 <main id="catalogo" class="catalog-page" aria-labelledby="catalog-title">
