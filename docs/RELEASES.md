@@ -2,6 +2,56 @@
 
 GitHub Actions ejecuta **Check and unit tests** para los PR hacia `main`. La publicación de una GitHub Release estable e inmutable inicia **Release to Firebase**. El workflow comprueba que el tag `vMAJOR.MINOR.PATCH` corresponde al SHA del evento, que ese commit pertenece al historial de `main` y que la versión coincide con ambos manifiestos de npm. Después ejecuta la comprobación de tipos, las pruebas unitarias, los emuladores de Firebase y Hosting, y la compilación de producción. Si todo pasa, el job de despliegue comprueba de nuevo la release, obtiene credenciales temporales por OIDC y usa Firebase CLI desde ese mismo SHA. Ejecuta `firebase deploy --only firestore:rules --project filbase --non-interactive` para la base `(default)`. Solo tras el éxito de ese paso ejecuta `firebase deploy --only hosting --project filbase --non-interactive`. El `predeploy` de Hosting vuelve a compilar y comprueba que `GCLOUD_PROJECT` coincide con `PUBLIC_FIREBASE_PROJECT_ID`.
 
+## Guía rápida de publicación
+
+### 1. Actualiza la versión en tu rama
+
+Con el árbol de trabajo limpio, sustituye `1.1.1` por la versión elegida sin el prefijo `v`. El script actualiza ambos manifiestos sin crear el commit ni el tag.
+
+```bash
+VERSION=1.1.1
+npm run version:set -- "$VERSION"
+git diff -- package.json package-lock.json
+```
+
+Revisa el diff y confirma que ambos archivos indican la misma versión.
+
+```bash
+git add package.json package-lock.json
+git commit -m "chore: bump version to $VERSION"
+git push -u origin HEAD
+```
+
+Abre o actualiza el PR hacia `main`. Cuando pase **Check and unit tests**, integra el PR y copia el SHA del commit resultante en `main`.
+
+### 2. Verifica el commit y crea el tag anotado
+
+En la misma terminal, sustituye `SHA_APROBADO` por el SHA que copiaste. Si cambiaste de terminal, vuelve a definir `VERSION`.
+
+```bash
+git switch main
+git pull --ff-only origin main
+git fetch origin --tags
+COMMIT=SHA_APROBADO
+git merge-base --is-ancestor "$COMMIT" origin/main && echo "Commit verificado en main"
+git show "$COMMIT:package.json" | head -n 8
+git show "$COMMIT:package-lock.json" | head -n 14
+git tag -l "v$VERSION"
+```
+
+Continúa solo si aparece la confirmación del commit, ambos manifiestos coinciden con `$VERSION` y el último comando no devuelve ningún tag.
+
+```bash
+git tag -a "v$VERSION" "$COMMIT" -m "FILBASE v$VERSION" &&
+  git push origin "refs/tags/v$VERSION"
+```
+
+### 3. Publica y verifica
+
+1. En GitHub, abre **Releases → Draft a new release**, selecciona el tag que acabas de subir y añade las notas. Publica la release como estable para iniciar el despliegue.
+2. En **Actions → Release to Firebase**, confirma el tag, el SHA y el éxito de los pasos de Firestore y Hosting.
+3. [Verifica la publicación en Firebase](#verificar-qué-commit-está-en-producción), comprueba la versión en FILBASE y abre una ficha mediante su URL directa.
+
 ## Configurar GitHub
 
 1. En **Settings → General → Releases**, activa **Enable release immutability** antes de publicar la primera release automatizada. El workflow consulta la API de GitHub y exige `immutable: true`. GitHub bloquea el tag asociado y reserva su nombre incluso si se elimina la release. Conserva los tags y versiones históricas, incluida `v0.2.0`. [Releases inmutables](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
