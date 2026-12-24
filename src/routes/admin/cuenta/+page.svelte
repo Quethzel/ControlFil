@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Breadcrumbs from '#lib/components/Breadcrumbs.svelte';
+	import SoundSetting from '#lib/components/SoundSetting.svelte';
 	import ThemeSetting from '#lib/components/ThemeSetting.svelte';
 	import { getAccessContext } from '../../access-context';
 
@@ -20,6 +21,7 @@
 		</div>
 	</dl>
 	<ThemeSetting />
+	<SoundSetting />
 </main>
 
 <style>
