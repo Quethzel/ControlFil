@@ -27,6 +27,7 @@ export type CatalogOptions<Id = string | number> = {
 
 export const casefold = (value: string) => value.normalize('NFC').trim().toLocaleLowerCase('es');
 export const pageSize = 12;
+export type CatalogView = 'grid' | 'table' | 'carousel';
 
 export function parseCatalogQuery<Id extends string | number>(
 	params: URLSearchParams,
@@ -43,6 +44,9 @@ export function parseCatalogQuery<Id extends string | number>(
 	const color = params.get('color')?.trim() || '';
 	const hex = color ? hexSchema.safeParse(color) : null;
 	const sort = z.enum(['recent', 'name', 'code']).catch('recent').parse(params.get('sort'));
+	const rawView = params.get('view');
+	const explicitView: CatalogView | null =
+		rawView === 'table' || rawView === 'grid' || rawView === 'carousel' ? rawView : null;
 	return {
 		q: (params.get('q') || '').trim().slice(0, 200),
 		manufacturer: ids('manufacturer'),
@@ -54,9 +58,20 @@ export function parseCatalogQuery<Id extends string | number>(
 		colorInput: color,
 		colorError: hex && !hex.success ? 'Usa un HEX válido, por ejemplo #A5B9AC.' : '',
 		sort,
-		view: params.get('view') === 'table' ? ('table' as const) : ('grid' as const),
+		view: explicitView ?? ('grid' as CatalogView),
+		explicitView,
 		page: Math.max(1, Math.min(1000000, Number(params.get('page')) || 1))
 	};
+}
+
+export function resolveCatalogView(
+	query: Pick<CatalogQuery, 'view' | 'explicitView'>,
+	isMobile: boolean
+): CatalogView {
+	if (isMobile) {
+		return query.explicitView === 'grid' ? 'grid' : 'carousel';
+	}
+	return query.explicitView === 'table' ? 'table' : 'grid';
 }
 
 export type CatalogQuery<Id extends string | number = string | number> = ReturnType<
@@ -86,6 +101,7 @@ export function paginateCatalog(rows: Filament[], query: CatalogQuery) {
 	const page = Math.min(Math.trunc(query.page), pages);
 	return {
 		items: ordered.slice((page - 1) * pageSize, page * pageSize),
+		allItems: ordered,
 		total,
 		page,
 		pages

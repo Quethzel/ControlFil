@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import {
 		Search,
 		SlidersHorizontal,
 		Pipette,
+		GalleryHorizontal,
 		LayoutGrid,
 		List,
 		Plus,
@@ -15,9 +16,17 @@
 		ChevronRight,
 		ArrowUpRight
 	} from '@lucide/svelte';
+	import FilamentCarousel from '#lib/components/FilamentCarousel.svelte';
 	import FilamentDetails from '#lib/components/FilamentDetails.svelte';
+	import { carouselScopeKey } from '#lib/catalog/carousel-position.js';
 	import { withCatalogReturnTo } from '#lib/catalog/navigation.js';
-	import type { CatalogOptions, CatalogPage, CatalogQuery, Filament } from '#lib/catalog/search.js';
+	import {
+		resolveCatalogView,
+		type CatalogOptions,
+		type CatalogPage,
+		type CatalogQuery,
+		type Filament
+	} from '#lib/catalog/search.js';
 
 	let {
 		data,
@@ -39,11 +48,26 @@
 		colorText = $state(untrack(() => data.query.colorInput));
 	let selected = $state<Filament | null>(null),
 		dialog: HTMLDialogElement;
+	const mobileMediaQuery = '(max-width: 640px)';
+	let isMobile = $state(
+		typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+			? window.matchMedia(mobileMediaQuery).matches
+			: false
+	);
 	let searchTimer: ReturnType<typeof setTimeout>, colorTimer: ReturnType<typeof setTimeout>;
+	onMount(() => {
+		if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+		const media = window.matchMedia(mobileMediaQuery);
+		const update = () => (isMobile = media.matches);
+		update();
+		media.addEventListener('change', update);
+		return () => media.removeEventListener('change', update);
+	});
 	onDestroy(() => {
 		clearTimeout(searchTimer);
 		clearTimeout(colorTimer);
 	});
+	const activeView = $derived(resolveCatalogView(data.query, isMobile));
 	afterNavigate(({ type }) => {
 		if (type !== 'goto') {
 			searchText = data.query.q;
@@ -135,6 +159,7 @@
 		selected = null;
 	}
 	const currentCatalog = $derived(page.url.pathname + page.url.search);
+	const scopeKey = $derived(carouselScopeKey(page.url.pathname, page.url.search));
 	const detailHref = (code: string) =>
 		withCatalogReturnTo(`/filamentos/${code}`, currentCatalog, catalogHref);
 	const createHref = $derived(withCatalogReturnTo(newFilamentHref, currentCatalog, catalogHref));
@@ -283,22 +308,41 @@
 		</div>
 		<div class="view-controls">
 			<div class="view-toggle" role="group" aria-label="Vista del catálogo">
-				<button
-					aria-label="Ver cuadrícula"
-					title="Ver cuadrícula"
-					aria-pressed={data.query.view === 'grid'}
-					onclick={() => setParam('view', 'grid', false)}
-				>
-					<LayoutGrid size={20} aria-hidden="true" />
-				</button>
-				<button
-					aria-label="Ver tabla"
-					title="Ver tabla"
-					aria-pressed={data.query.view === 'table'}
-					onclick={() => setParam('view', 'table', false)}
-				>
-					<List size={20} aria-hidden="true" />
-				</button>
+				{#if isMobile}
+					<button
+						aria-label="Ver carrusel"
+						title="Ver carrusel"
+						aria-pressed={activeView === 'carousel'}
+						onclick={() => setParam('view', 'carousel', false)}
+					>
+						<GalleryHorizontal size={20} aria-hidden="true" />
+					</button>
+					<button
+						aria-label="Ver cuadrícula"
+						title="Ver cuadrícula"
+						aria-pressed={activeView === 'grid'}
+						onclick={() => setParam('view', 'grid', false)}
+					>
+						<LayoutGrid size={20} aria-hidden="true" />
+					</button>
+				{:else}
+					<button
+						aria-label="Ver cuadrícula"
+						title="Ver cuadrícula"
+						aria-pressed={activeView === 'grid'}
+						onclick={() => setParam('view', 'grid', false)}
+					>
+						<LayoutGrid size={20} aria-hidden="true" />
+					</button>
+					<button
+						aria-label="Ver tabla"
+						title="Ver tabla"
+						aria-pressed={activeView === 'table'}
+						onclick={() => setParam('view', 'table', false)}
+					>
+						<List size={20} aria-hidden="true" />
+					</button>
+				{/if}
 			</div>
 			{#if data.admin}
 				<a
@@ -330,7 +374,12 @@
 					}}>Mostrar todos los filamentos</button
 				>{/if}
 		</section>
-	{:else if data.query.view === 'grid'}<section class="filament-grid" aria-label="Filamentos">
+	{:else if activeView === 'carousel'}<FilamentCarousel
+			items={data.allItems ?? data.items}
+			{scopeKey}
+			onSelect={(item) => (selected = item)}
+		/>
+	{:else if activeView === 'grid'}<section class="filament-grid" aria-label="Filamentos">
 			{#each data.items as item (item.code)}<button
 					class="filament-card"
 					aria-label={`Ver ${item.colorName}, ${item.code}`}
@@ -368,7 +417,7 @@
 				>
 			</table>
 		</div>{/if}
-	{#if data.total}<nav class="pagination" aria-label="Paginación">
+	{#if data.total && activeView !== 'carousel'}<nav class="pagination" aria-label="Paginación">
 			{#if data.page > 1}<a href={pageLink(data.page - 1)}><ChevronLeft size={16} />Anterior</a
 				>{/if}<span>Página {data.page} de {data.pages}</span>{#if data.page < data.pages}<a
 					href={pageLink(data.page + 1)}>Siguiente<ChevronRight size={16} /></a
