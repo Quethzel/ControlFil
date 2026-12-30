@@ -7,6 +7,10 @@ export type Filament = {
 	colorName: string;
 	hexColor: string;
 	externalId: string | null;
+	printTempMinC: number | null;
+	printTempMaxC: number | null;
+	dryingTempC: number | null;
+	dryingHours: number | null;
 	available: boolean;
 	notes: string | null;
 	createdAt: number;

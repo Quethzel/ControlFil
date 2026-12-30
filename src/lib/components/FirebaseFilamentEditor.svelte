@@ -42,6 +42,10 @@
 			'colorName',
 			'hexColor',
 			'externalId',
+			'printTempMinC',
+			'printTempMaxC',
+			'dryingTempC',
+			'dryingHours',
 			'notes'
 		] as const;
 		const values = Object.fromEntries(
