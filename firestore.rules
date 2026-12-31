@@ -112,14 +112,36 @@ service cloud.firestore {
         && !value.matches('(?s)(' + space + '.*|.*' + space + ')');
     }
 
+    function validPrintTemp(data) {
+      let minC = data.get('printTempMinC', null);
+      let maxC = data.get('printTempMaxC', null);
+      return (minC == null && maxC == null)
+        || (minC is int && maxC is int
+          && minC >= 100 && minC <= 500
+          && maxC >= 100 && maxC <= 500
+          && minC <= maxC);
+    }
+
+    function validDryingConditions(data) {
+      let tempC = data.get('dryingTempC', null);
+      let hours = data.get('dryingHours', null);
+      return (tempC == null && hours == null)
+        || (tempC is int && hours is int
+          && tempC >= 20 && tempC <= 200
+          && hours >= 1 && hours <= 72);
+    }
+
     function validFilament(data) {
       return data.keys().hasOnly(['id', 'familyId', 'materialId', 'finishId', 'colorName',
-          'hexColor', 'externalId', 'available', 'notes', 'createdAt', 'updatedAt'])
+          'hexColor', 'externalId', 'printTempMinC', 'printTempMaxC', 'dryingTempC',
+          'dryingHours', 'available', 'notes', 'createdAt', 'updatedAt'])
         && data.id is string && data.id.matches('[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}')
         && validId(data.familyId) && validId(data.materialId) && validId(data.finishId)
         && validText(data.colorName, 200)
         && data.hexColor is string && data.hexColor.matches('#[0-9A-F]{6}')
         && (data.externalId == null || validText(data.externalId, 200))
+        && validPrintTemp(data)
+        && validDryingConditions(data)
         && (data.notes == null || validText(data.notes, 10000))
         && data.available is bool && data.updatedAt == request.time;
     }

@@ -26,6 +26,10 @@
 						materialId: CatalogId;
 						finishId: CatalogId;
 						externalId?: string | null;
+						printTempMinC?: number | null;
+						printTempMaxC?: number | null;
+						dryingTempC?: number | null;
+						dryingHours?: number | null;
 						notes?: string | null;
 				  })
 				| null
@@ -46,6 +50,18 @@
 	let colorName = $state(initial.item?.colorName ?? '');
 	let hex = $state(initial.item?.hexColor ?? '#A5B9AC');
 	let external = $state(initial.item?.externalId ?? '');
+	let printTempMinC = $state(
+		initial.item?.printTempMinC != null ? String(initial.item.printTempMinC) : ''
+	);
+	let printTempMaxC = $state(
+		initial.item?.printTempMaxC != null ? String(initial.item.printTempMaxC) : ''
+	);
+	let dryingTempC = $state(
+		initial.item?.dryingTempC != null ? String(initial.item.dryingTempC) : ''
+	);
+	let dryingHours = $state(
+		initial.item?.dryingHours != null ? String(initial.item.dryingHours) : ''
+	);
 	let notes = $state(initial.item?.notes ?? '');
 	let dirty = $state(false),
 		saving = $state(false);
@@ -185,9 +201,75 @@
 				<label class="line-field"
 					><input placeholder=" " name="externalId" bind:value={external} maxlength="200" /><span
 						class="field-label"
-						>Código de color del fabricante <span class="field-optional">(opcional)</span></span
+						>Código del fabricante <span class="field-optional">(opcional)</span></span
 					></label
-				><label class="line-field"
+				>
+				<fieldset class="thermal-group">
+					<legend>Temperatura de impresión <span class="field-optional">(opcional)</span></legend>
+					<div class="form-grid">
+						<label class="line-field"
+							><input
+								placeholder=" "
+								name="printTempMinC"
+								type="text"
+								inputmode="numeric"
+								autocomplete="off"
+								maxlength="3"
+								bind:value={printTempMinC}
+								aria-invalid={!!form?.errors?.printTempMinC}
+							/><span class="field-label">Mínima (°C)</span>{#if form?.errors?.printTempMinC}<span
+									class="form-error">{form.errors.printTempMinC}</span
+								>{/if}</label
+						><label class="line-field"
+							><input
+								placeholder=" "
+								name="printTempMaxC"
+								type="text"
+								inputmode="numeric"
+								autocomplete="off"
+								maxlength="3"
+								bind:value={printTempMaxC}
+								aria-invalid={!!form?.errors?.printTempMaxC}
+							/><span class="field-label">Máxima (°C)</span>{#if form?.errors?.printTempMaxC}<span
+									class="form-error">{form.errors.printTempMaxC}</span
+								>{/if}</label
+						>
+					</div>
+				</fieldset>
+				<fieldset class="thermal-group">
+					<legend>Condiciones de secado <span class="field-optional">(opcional)</span></legend>
+					<div class="form-grid">
+						<label class="line-field"
+							><input
+								placeholder=" "
+								name="dryingTempC"
+								type="text"
+								inputmode="numeric"
+								autocomplete="off"
+								maxlength="3"
+								bind:value={dryingTempC}
+								aria-invalid={!!form?.errors?.dryingTempC}
+							/><span class="field-label">Temperatura (°C)</span
+							>{#if form?.errors?.dryingTempC}<span class="form-error"
+									>{form.errors.dryingTempC}</span
+								>{/if}</label
+						><label class="line-field"
+							><input
+								placeholder=" "
+								name="dryingHours"
+								type="text"
+								inputmode="numeric"
+								autocomplete="off"
+								maxlength="2"
+								bind:value={dryingHours}
+								aria-invalid={!!form?.errors?.dryingHours}
+							/><span class="field-label">Duración (h)</span>{#if form?.errors?.dryingHours}<span
+									class="form-error">{form.errors.dryingHours}</span
+								>{/if}</label
+						>
+					</div>
+				</fieldset>
+				<label class="line-field"
 					><textarea placeholder=" " name="notes" bind:value={notes} maxlength="10000" rows="5"
 					></textarea><span class="field-label"
 						>Notas <span class="field-optional">(opcional)</span></span

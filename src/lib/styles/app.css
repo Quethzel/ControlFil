@@ -632,6 +632,7 @@ dialog::backdrop {
 }
 .detail-content > .muted {
 	font-size: 14px;
+	overflow-wrap: break-word;
 }
 .copy-actions {
 	display: flex;
@@ -666,6 +667,22 @@ dialog::backdrop {
 .specifications dd {
 	margin: 0;
 	text-align: right;
+}
+.quick-thermal {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: -8px 0 20px;
+	color: var(--muted);
+	font-family: ui-monospace, monospace;
+	font-size: 12px;
+	line-height: 1.4;
+}
+.quick-thermal-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
 }
 .color-note {
 	color: var(--muted);
@@ -1047,6 +1064,18 @@ dialog::backdrop {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
 	gap: 24px;
+}
+.thermal-group {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+.thermal-group legend {
+	padding: 0;
+	margin-bottom: 10px;
+	font-size: 13px;
+	color: var(--muted);
 }
 .filament-editor .admin-form {
 	margin-top: 0;

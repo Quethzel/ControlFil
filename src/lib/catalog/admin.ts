@@ -22,6 +22,10 @@ export type FilamentFormValues = {
 	colorName: string;
 	hexColor: string;
 	externalId: string;
+	printTempMinC?: string;
+	printTempMaxC?: string;
+	dryingTempC?: string;
+	dryingHours?: string;
 	notes: string;
 };
 export type FilamentFeedback = {

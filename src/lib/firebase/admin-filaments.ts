@@ -11,16 +11,11 @@ import { z } from 'zod';
 import type { FilamentFormValues } from '../catalog/admin.js';
 import { casefold } from '../catalog/search.js';
 import { AdminInputError, catalogChanges } from './admin-catalogs.js';
-import { filamentCode, filamentCounter, firestoreFilamentInput } from './model.js';
+import { filamentCode, filamentCounter, firestoreFilamentFormFields } from './model.js';
 import { invalidatePublicCatalog } from './public-catalog.js';
 import { runAdminTransaction } from './admin-transaction.js';
 
-const formFields = firestoreFilamentInput.omit({
-	familyId: true,
-	materialId: true,
-	finishId: true,
-	available: true
-});
+const formFields = firestoreFilamentFormFields;
 const selections = [
 	['manufacturers', 'manufacturerId'],
 	['families', 'familyId'],
@@ -113,6 +108,10 @@ export async function saveFirestoreFilament(
 			materialId,
 			finishId,
 			externalId: fields.externalId || null,
+			printTempMinC: fields.printTempMinC ?? null,
+			printTempMaxC: fields.printTempMaxC ?? null,
+			dryingTempC: fields.dryingTempC ?? null,
+			dryingHours: fields.dryingHours ?? null,
 			notes: fields.notes || null,
 			updatedAt: timestamp
 		};

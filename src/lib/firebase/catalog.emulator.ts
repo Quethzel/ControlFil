@@ -907,6 +907,92 @@ describe('administración con reglas activas', () => {
 		expect((await getFirestoreFilament(db, item.code))?.notes).toBeNull();
 	});
 
+	test('persiste, actualiza, limpia y valida en reglas los parámetros térmicos y documentos legados', async () => {
+		const db = admin();
+		const created = await saveFirestoreFilament(db, {
+			...inlineValues,
+			printTempMinC: '190',
+			printTempMaxC: '230',
+			dryingTempC: '55',
+			dryingHours: '8'
+		});
+		expect(created.code).toBe('FIL-001');
+		await expect(getPublicFilament(guest(), 'FIL-001')).resolves.toMatchObject({
+			printTempMinC: 190,
+			printTempMaxC: 230,
+			dryingTempC: 55,
+			dryingHours: 8
+		});
+
+		const stored = await getFirestoreFilament(db, 'FIL-001');
+		expect(stored).not.toBeNull();
+		await saveFirestoreFilament(
+			db,
+			{
+				manufacturerId: (await getPublicCatalog(db)).options.manufacturers[0].id,
+				familyId: stored!.familyId,
+				materialId: stored!.materialId,
+				finishId: stored!.finishId,
+				colorName: stored!.colorName,
+				hexColor: stored!.hexColor,
+				externalId: stored!.externalId ?? '',
+				printTempMinC: '',
+				printTempMaxC: '',
+				dryingTempC: '65',
+				dryingHours: '6',
+				notes: ''
+			},
+			{ code: 'FIL-001' }
+		);
+		await expect(getPublicFilament(guest(), 'FIL-001')).resolves.toMatchObject({
+			printTempMinC: null,
+			printTempMaxC: null,
+			dryingTempC: 65,
+			dryingHours: 6
+		});
+
+		const ref = doc(db, 'filaments', 'FIL-001');
+		for (const invalid of [
+			{ printTempMinC: 190, printTempMaxC: null },
+			{ printTempMinC: 240, printTempMaxC: 220 },
+			{ printTempMinC: 99, printTempMaxC: 220 },
+			{ dryingTempC: 55, dryingHours: null },
+			{ dryingTempC: 55, dryingHours: 0 },
+			{ dryingTempC: 205, dryingHours: 8 },
+			{ printTempMinC: 190.5, printTempMaxC: 230 }
+		]) {
+			await assertFails(updateDoc(ref, { ...invalid, updatedAt: serverTimestamp() }));
+		}
+
+		// Legacy filament without thermal fields still allows reading and toggling availability.
+		await withTestFirestore((setup) =>
+			setDoc(doc(setup, 'filaments', 'FIL-002'), {
+				id: crypto.randomUUID(),
+				familyId: stored!.familyId,
+				materialId: stored!.materialId,
+				finishId: stored!.finishId,
+				colorName: 'Legado sin térmicos',
+				hexColor: '#334455',
+				externalId: null,
+				notes: null,
+				available: true,
+				createdAt: Timestamp.now(),
+				updatedAt: Timestamp.now()
+			})
+		);
+		await expect(getPublicFilament(guest(), 'FIL-002')).resolves.toMatchObject({
+			printTempMinC: null,
+			printTempMaxC: null,
+			dryingTempC: null,
+			dryingHours: null,
+			available: true
+		});
+		await setFirestoreAvailability(db, 'FIL-002', false);
+		await expect(getPublicFilament(guest(), 'FIL-002')).resolves.toMatchObject({
+			available: false
+		});
+	});
+
 	test('revoca escrituras en la sesión activa y bloquea las operaciones REST anónimas y no autorizadas', async () => {
 		const db = admin();
 		const { app, auth } = connectEmulators();

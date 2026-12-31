@@ -12,3 +12,13 @@ export function withCatalogReturnTo(
 	const back = catalogBackHref(target, base);
 	return back === base ? href : `${href}?returnTo=${encodeURIComponent(back)}`;
 }
+
+export function filamentDetailUrl(code: string, origin?: string | null): string {
+	const path = `/filamentos/${encodeURIComponent(code.trim())}`;
+	if (!origin) return path;
+	try {
+		return new URL(path, origin).toString();
+	} catch {
+		return path;
+	}
+}
